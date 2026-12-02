@@ -29,6 +29,7 @@ Gleiche Markennamen auf RapidAPI bedeuten nicht dieselbe API. Vor der Live-Beta 
 | `/api/parse-trip` | gpt-4 | Reiseangaben aus Text | 4000 Zeichen, 15 s, keine Retries, Ausgabe validiert |
 | `/api/ai-correct-city` | gpt-4o | Rechtschreibkorrektur von Städten | 120 Zeichen, nur für lokal unbekannte Städte, Cache pro Instanz |
 | `/api/ai` | gpt-4o | 3 beste Flüge aus max. 15 Angeboten | nur IDs, Fallback ohne KI |
+| `/api/itinerary` | gpt-4o | KI-Tagesplan (bis 14 Tage) | nur auf Knopfdruck, 30 s, max. 4000 Tokens, keine Preise/Links, Ausgabe validiert (Tageszahl, Längen, keine URLs) |
 
 Kosten pro Suche (Richtwert): 1 parse-trip (nur mit Prompt), 0–2 Korrekturen (nur bei unbekannten Städten), 1 Ranking. Kein echter Kostenwert gemessen, da kein Guthaben.
 

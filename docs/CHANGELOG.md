@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-02 – Branch `claude/ai-day-plan`
+
+- KI-Tagesplan aus dem früheren PR #1 zurückgeholt: Interessen wählen, Plan für bis zu 14 Tage (Vormittag/Nachmittag/Abend, Tipps). Nur auf Knopfdruck, Rate Limit, Ausgabe geprüft (richtige Tageszahl, keine Links, keine Preise). Datenschutztext ergänzt.
+
 ## 2026-11-28 – Branch `claude/beta-readiness`
 
 - `/api/status` meldet nur, ob Such- und KI-Schlüssel gesetzt sind (keine Anbieteraufrufe, keine Werte).

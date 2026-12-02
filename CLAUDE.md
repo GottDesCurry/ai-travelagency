@@ -9,7 +9,7 @@ AI TravelAgency (Arbeitsmarke «Book Repeat»): KI-gestützte Reisesuche. Next.j
 ## Verbindliche Regeln des Betreibers
 
 1. Beta-Anbieter: **nur Booking.com über RapidAPI** plus **OpenAI**. Kein Amadeus, Skyscanner, Kiwi oder andere Anbieter, auch keine Platzhalter.
-2. Bestehende OpenAI-Funktionen nie entfernen: `/api/parse-trip`, `/api/ai-correct-city`, `/api/ai` (Ranking).
+2. Bestehende OpenAI-Funktionen nie entfernen: `/api/parse-trip`, `/api/ai-correct-city`, `/api/ai` (Ranking), `/api/itinerary` (Tagesplan).
 3. Keine erfundenen Angebote, Preise, Verfügbarkeiten, Tags, Bewertungen oder Buchungslinks. Die KI wählt nur vorhandene Angebots-IDs; Originaldaten werden serverseitig zugeordnet.
 4. Kein `any`, keine abgeschalteten ESLint-/TS-Regeln, Laufzeitvalidierung für alle externen Daten (`unknown` + Type Guards).
 5. Keine Schlüssel im Code, in Logs, Docs oder mit `NEXT_PUBLIC_`. Nur `RAPIDAPI_KEY` und `OPENAI_API_KEY`, serverseitig.

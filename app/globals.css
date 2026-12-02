@@ -221,3 +221,22 @@ main>section:not(.hero):not(.section-wrap),main>div.max-w-5xl { margin-top:30px;
 /* Beta-Status vor der Suche */
 .service-notice { margin:0 0 18px; padding:14px 18px; border-radius:14px; border:1px solid #ffd27a55; background:#3a2a0a99; color:#ffe9bf; font-size:14px; line-height:1.6; }
 .service-notice p { margin:0; }
+
+/* KI-Tagesplan */
+.day-plan { display:grid; gap:18px; }
+.interest-chips { display:flex; flex-wrap:wrap; gap:8px; border:0; padding:0; margin:0; }
+.interest-chips legend { width:100%; margin-bottom:8px; }
+.interest-chip { min-height:44px; padding:8px 16px; border-radius:99px; border:1px solid #9bcaff40; background:#0b1a33aa; color:#cfe6ff; font-size:13px; cursor:pointer; }
+.interest-chip.is-on { background:#2589bb55; border-color:#60d5ff; color:#fff; }
+.interest-chip:focus-visible { outline:2px solid #9eeaff; outline-offset:2px; }
+.day-plan-actions { display:flex; flex-wrap:wrap; gap:10px; }
+.itinerary { display:grid; gap:14px; }
+.itinerary > p { margin:0; font-size:14px; line-height:1.7; }
+.day-list { list-style:none; margin:0; padding:0; display:grid; gap:12px; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); }
+.day-card { padding:18px 20px; border-radius:15px; border:1px solid #9bcaff2e; background:#0d1c36cc; overflow-wrap:anywhere; }
+.day-card h3 { margin:2px 0 10px; font-size:16px; }
+.day-card ul { margin:0; padding-left:18px; font-size:13px; line-height:1.7; color:var(--muted); }
+.day-number { margin:0; font-size:10px; letter-spacing:2px; color:#9eeaff; }
+.day-slots { margin:0; display:grid; gap:8px; }
+.day-slots dt { font-size:10px; letter-spacing:1.5px; text-transform:uppercase; color:#9eeaff; }
+.day-slots dd { margin:0; font-size:13px; line-height:1.6; color:var(--muted); }

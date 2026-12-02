@@ -7,6 +7,7 @@ import FlightCard from '@/components/FlightCard'
 import HotelCard from '@/components/HotelCard'
 import SavedSearches from '@/components/SavedSearches'
 import ServiceNotice from '@/components/ServiceNotice'
+import DayPlan from '@/components/DayPlan'
 import FavoritesPanel from '@/components/FavoritesPanel'
 import { useFavorites } from '@/components/useFavorites'
 import { favoriteFromFlight, favoriteFromHotel, favoriteKey } from '@/lib/favorites'
@@ -220,6 +221,7 @@ export default function Home() {
     if (flightSort === 'stops') return (a.stops + (a.returnLeg?.stops || 0)) - (b.stops + (b.returnLeg?.stops || 0)) || a.price - b.price
     return a.price - b.price
   }), [flightResults, directOnly, flightSort])
+  const planDestination = useMemo(() => { const found = resolveCity(destination); return found.kind === 'found' ? found.city : destination.trim() }, [destination])
   const combination = useMemo(() => cheapestCombination(flightResults, hotelResults), [flightResults, hotelResults])
   const fieldAccessibility = (id: string) => ({
     'aria-invalid': invalidFields.includes(id) || undefined,
@@ -311,6 +313,7 @@ export default function Home() {
       <div className="offer-grid">{hotelResults.map(hotel => <HotelCard key={hotel.id} hotel={hotel} favorite={{ saved: favorites.has(favoriteKey('hotel', hotel.id || hotel.name)), disabled: !favorites.ready, onToggle: () => favorites.toggle(favoriteFromHotel(hotel)) }}/>)}</div>
     </section>}
     <FavoritesPanel items={favorites.items} message={favorites.message} onRemove={favorites.remove} onClear={favorites.clear}/>
+    <DayPlan destination={planDestination} date={date} returnDate={returnDate} people={people}/>
     <TravelLanding />
     <DestinationIdeas onChoose={chooseDestination} disabled={loading}/>
   </>

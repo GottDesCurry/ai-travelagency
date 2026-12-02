@@ -22,7 +22,7 @@ Wir geben Ihre Daten nur weiter, wenn:
 - dies für die Nutzung von Partnerdiensten erforderlich ist (Flug-/Hotelsuche über die konfigurierten RapidAPI-Anbieterprodukte), oder
 - wir gesetzlich dazu verpflichtet sind.
 
-Bei Nutzung der optionalen KI-Funktionen werden die dafür eingegebenen Reisebeschreibungen oder Ortsnamen an OpenAI übermittelt. Die Auswahl von Flugangeboten nutzt Angebotsdaten aus der Suche. Bitte geben Sie keine Ausweis-, Karten- oder anderen vertraulichen Daten in Reisebeschreibungen ein. Die technische Bereitstellung erfolgt über Vercel.
+Bei Nutzung der optionalen KI-Funktionen werden die dafür eingegebenen Reisebeschreibungen oder Ortsnamen an OpenAI übermittelt. Für den KI-Tagesplan sind das Reiseziel, Reisedaten, Personenanzahl und die gewählten Interessen. Die Auswahl von Flugangeboten nutzt Angebotsdaten aus der Suche. Bitte geben Sie keine Ausweis-, Karten- oder anderen vertraulichen Daten in Reisebeschreibungen ein. Die technische Bereitstellung erfolgt über Vercel.
 
 **5. Cookies und Tracking**
 Unsere Website verwendet nur technisch notwendige Cookies. Eine weitergehende Analyse Ihres Nutzerverhaltens erfolgt nicht ohne ausdrückliche Zustimmung.
