@@ -25,6 +25,8 @@ async function run() {
   const contact=await (await fetch(base+'/kontakt')).text();assert.ok(!contact.includes('<form'));assert.ok(contact.includes('mailto:info@book-repeat.ch'))
   const home=await (await fetch(base)).text();for(const path of ['/partner','/firmeninfo'])assert.ok(!home.includes('href="'+path+'"'))
   const status=await (await fetch(base+'/api/status')).json();assert.deepEqual(status,{search:false,ai:false})
+  const plan=await fetch(base+'/api/itinerary',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({destination:'Berlin',date:'2099-01-01',returnDate:'2099-01-03',people:1,interests:[]})});assert.equal(plan.status,503)
+  const badPlan=await fetch(base+'/api/itinerary',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});assert.equal(badPlan.status,400)
   const cases=[
    ['/api/flights?origin=ZRH&destination=BER&date=2099-01-01',503],
    ['/api/flights?origin=invalid&destination=BER&date=2099-01-01',400],
