@@ -8,6 +8,8 @@ import HotelCard from '@/components/HotelCard'
 import SavedSearches from '@/components/SavedSearches'
 import ServiceNotice from '@/components/ServiceNotice'
 import DayPlan from '@/components/DayPlan'
+import TripBar from '@/components/TripBar'
+import { useMyTrip } from '@/components/useMyTrip'
 import FavoritesPanel from '@/components/FavoritesPanel'
 import { useFavorites } from '@/components/useFavorites'
 import { favoriteFromFlight, favoriteFromHotel, favoriteKey } from '@/lib/favorites'
@@ -80,6 +82,7 @@ export default function Home() {
   const [hotelDone, setHotelDone] = useState(false)
   const [today, setToday] = useState('')
   const favorites = useFavorites()
+  const myTrip = useMyTrip()
   // Set after mount so server and client render the same markup.
   useEffect(() => { setToday(new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Zurich' })) }, [])
   const searchInProgress = useRef(false)
@@ -222,6 +225,8 @@ export default function Home() {
     return a.price - b.price
   }), [flightResults, directOnly, flightSort])
   const planDestination = useMemo(() => { const found = resolveCity(destination); return found.kind === 'found' ? found.city : destination.trim() }, [destination])
+  const tripContext = { destination: planDestination, date, returnDate, people }
+  const tripMatches = !!myTrip.trip && myTrip.trip.destination === planDestination && myTrip.trip.date === date && myTrip.trip.returnDate === returnDate && myTrip.trip.people === people
   const combination = useMemo(() => cheapestCombination(flightResults, hotelResults), [flightResults, hotelResults])
   const fieldAccessibility = (id: string) => ({
     'aria-invalid': invalidFields.includes(id) || undefined,
@@ -305,15 +310,16 @@ export default function Home() {
       </div>
       <p className="subtle-note">Empfehlungen vergleichen eine Auswahl der günstigsten Angebote. Bei KI-Ausfall zählen Preis und Zwischenstopps.</p>
       {visibleFlights.length === 0 ? <div className="empty-results"><p>Keine Direktflüge in diesen Angeboten gefunden.</p><button type="button" onClick={() => setDirectOnly(false)} className="secondary-button">Alle Flüge anzeigen</button></div> : <div className="offer-grid">{visibleFlights.map(flight => <div key={flight.id} className="offer-wrap">
-        <FlightCard flight={flight} recommended={recommendedFlightIds.includes(flight.id)} favorite={{ saved: favorites.has(favoriteKey('flight', flight.id)), disabled: !favorites.ready, onToggle: () => favorites.toggle(favoriteFromFlight(flight)) }}/>
+        <FlightCard flight={flight} recommended={recommendedFlightIds.includes(flight.id)} favorite={{ saved: favorites.has(favoriteKey('flight', flight.id)), disabled: !favorites.ready, onToggle: () => favorites.toggle(favoriteFromFlight(flight)) }} tripChoice={{ selected: tripMatches && myTrip.trip?.flight?.key === favoriteKey('flight', flight.id), disabled: !myTrip.ready, onSelect: () => myTrip.add(tripContext, { flight: favoriteFromFlight(flight) }, 'Flug') }}/>
       </div>)}</div>}
     </section>}
     {hotelResults.length > 0 && <section className="section-wrap" aria-labelledby="hotels-title">
       <div className="section-heading"><h2 id="hotels-title">Hotels · {hotelResults.length} Angebote</h2><p>Für deinen angefragten Aufenthalt.</p></div>
-      <div className="offer-grid">{hotelResults.map(hotel => <HotelCard key={hotel.id} hotel={hotel} favorite={{ saved: favorites.has(favoriteKey('hotel', hotel.id || hotel.name)), disabled: !favorites.ready, onToggle: () => favorites.toggle(favoriteFromHotel(hotel)) }}/>)}</div>
+      <div className="offer-grid">{hotelResults.map(hotel => <HotelCard key={hotel.id} hotel={hotel} favorite={{ saved: favorites.has(favoriteKey('hotel', hotel.id || hotel.name)), disabled: !favorites.ready, onToggle: () => favorites.toggle(favoriteFromHotel(hotel)) }} tripChoice={{ selected: tripMatches && myTrip.trip?.hotel?.key === favoriteKey('hotel', hotel.id || hotel.name), disabled: !myTrip.ready, onSelect: () => myTrip.add(tripContext, { hotel: favoriteFromHotel(hotel) }, 'Hotel') }}/>)}</div>
     </section>}
     <FavoritesPanel items={favorites.items} message={favorites.message} onRemove={favorites.remove} onClear={favorites.clear}/>
-    <DayPlan destination={planDestination} date={date} returnDate={returnDate} people={people}/>
+    <DayPlan destination={planDestination} date={date} returnDate={returnDate} people={people} saved={false} onSave={plan => myTrip.add(tripContext, { plan }, 'Tagesplan')}/>
+    <TripBar trip={myTrip.trip} message={myTrip.message}/>
     <TravelLanding />
     <DestinationIdeas onChoose={chooseDestination} disabled={loading}/>
   </>

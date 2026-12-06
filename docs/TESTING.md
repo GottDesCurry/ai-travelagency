@@ -8,7 +8,7 @@
 | `npm run smoke` | startet den Production-Build ohne Schlüssel und prüft Seite + API-Fehlerfälle |
 | `npm run e2e` | Playwright Desktop + iPhone 13; alle `/api/*`-Antworten gemockt |
 
-Stand 02.12.2026: 64 Node-Tests, Smoke, 42 Browsertests grün. CI (`.github/workflows/ci.yml`) führt dieselben Schritte bei jedem PR aus.
+Stand 02.12.2026: 67 Node-Tests, Smoke, 44 Browsertests grün. CI (`.github/workflows/ci.yml`) führt dieselben Schritte bei jedem PR aus.
 
 ## Abgedeckte Fälle (Mock)
 

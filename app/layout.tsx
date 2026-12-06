@@ -34,6 +34,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <nav aria-label="Hauptnavigation">
             <Link href="/#reise-suche">Reise planen</Link>
             <Link href="/#entdecken">Entdecken</Link>
+            <Link href="/meine-reise">Meine Reise</Link>
             <Link href="/hilfe" className="help-nav">Hilfe</Link>
             <span className="beta-label">BETA</span>
           </nav>

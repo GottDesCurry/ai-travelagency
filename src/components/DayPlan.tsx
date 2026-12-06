@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import { requestJson } from '@/lib/search-client'
 import { INTERESTS, MAX_PLAN_DAYS, isItinerary, planDays, type Interest, type Itinerary } from '@/lib/itinerary'
 
-export default function DayPlan({ destination, date, returnDate, people }: { destination: string; date: string; returnDate: string; people: number }) {
+export default function DayPlan({ destination, date, returnDate, people, onSave, saved = false }: { destination: string; date: string; returnDate: string; people: number; onSave?: (plan: Itinerary) => void; saved?: boolean }) {
   const [interests, setInterests] = useState<Interest[]>([])
   const [plan, setPlan] = useState<Itinerary | null>(null)
   const [error, setError] = useState('')
@@ -43,6 +43,7 @@ export default function DayPlan({ destination, date, returnDate, people }: { des
       {plan && <div className="itinerary" aria-live="polite">
         <p>{plan.summary}</p>
         <p className="subtle-note">KI-Vorschlag: Öffnungszeiten, Wege und Verfügbarkeit bitte vor Ort prüfen. Nichts davon ist gebucht.</p>
+        {onSave && <button type="button" className="secondary-button" disabled={saved} onClick={() => onSave(plan)}>{saved ? '✓ In «Meine Reise»' : 'Tagesplan in «Meine Reise» übernehmen'}</button>}
         <ol className="day-list">{plan.days.map(day => <li key={day.day} className="day-card">
           <p className="day-number">TAG {String(day.day).padStart(2, '0')}</p><h3>{day.title}</h3>
           <dl className="day-slots"><div><dt>Vormittag</dt><dd>{day.morning}</dd></div><div><dt>Nachmittag</dt><dd>{day.afternoon}</dd></div><div><dt>Abend</dt><dd>{day.evening}</dd></div></dl>
