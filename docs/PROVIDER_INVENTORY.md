@@ -2,9 +2,9 @@
 
 | Route | Dienst | Verwendung | Technische Grenzen |
 |---|---|---|---|
-| /api/flights, /api/flights-aggregated, /api/search-flights, /api/flights-booking | booking-com18.p.rapidapi.com/flights/search | Flugangebote; kein Ticketing | 15 s Timeout, zentrale Validierung und Normalisierung, Return-Legs erforderlich bei Roundtrip |
-| /api/hotels | booking-com18.p.rapidapi.com/stays/auto-complete und /stays/search | Hotelangebote | Zwei Anfragen, jeweils 15 s Timeout; normalisierte Angebote |
-| /api/hotels-location | booking-com.p.rapidapi.com/v1/hotels/locations | Legacy-Ortssuche | Separates Anbieterprodukt; 15 s Timeout, codierter Ortsname, geprüftes Array |
+| /api/flights, /api/flights-aggregated, /api/search-flights, /api/flights-booking | booking-com15.p.rapidapi.com/api/v1/flights/searchFlights | Flugangebote; kein Ticketing | 15 s Timeout, zentrale Validierung und Normalisierung, Return-Legs erforderlich bei Roundtrip |
+| /api/hotels | booking-com15.p.rapidapi.com/api/v1/hotels/searchDestination und /searchHotels | Hotelangebote | Zwei Anfragen, jeweils 15 s Timeout; normalisierte Angebote |
+| /api/hotels-location | booking-com15.p.rapidapi.com/api/v1/hotels/searchDestination | Legacy-Ortssuche | 15 s Timeout, codierter Ortsname, geprüftes `data`-Array |
 | /api/parse-trip | OpenAI gpt-4 | Reiseangaben aus Text | 4000 Zeichen, 15 s Timeout, keine Retries, serverseitige Prüfung der Ausgabe |
 | /api/ai-correct-city | OpenAI gpt-4o | Optionaler Ortskorrekturvorschlag | 120 Zeichen, 15 s Timeout, keine Retries |
 | /api/ai | OpenAI gpt-4o | Reihenfolge vorhandener Flugangebote | Höchstens 15 Angebote; KI darf nur vorhandene IDs auswählen; Fallback bewahrt Originalangebote |

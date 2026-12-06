@@ -6,13 +6,14 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   if (!process.env.RAPIDAPI_KEY) return NextResponse.json({ error: 'Die Ortssuche ist noch nicht konfiguriert.' }, { status: 503 })
   if (!allowRequest('provider', routeClient(req))) return NextResponse.json({ error: RATE_LIMIT_MESSAGE }, { status: 429 })
   try {
-    const query = new URLSearchParams({ name, locale: 'de' })
-    const response = await fetch(`https://booking-com.p.rapidapi.com/v1/hotels/locations?${query}`, {
+    const query = new URLSearchParams({ query: name })
+    const response = await fetch(`https://booking-com15.p.rapidapi.com/api/v1/hotels/searchDestination?${query}`, {
       signal: AbortSignal.timeout(15000), cache: 'no-store',
-      headers: { 'X-RapidAPI-Key': process.env.RAPIDAPI_KEY, 'X-RapidAPI-Host': 'booking-com.p.rapidapi.com' }
+      headers: { 'X-RapidAPI-Key': process.env.RAPIDAPI_KEY, 'X-RapidAPI-Host': 'booking-com15.p.rapidapi.com' }
     })
     if (!response.ok) throw new Error('Provider error')
-    const data: unknown = await response.json()
+    const body: unknown = await response.json()
+    const data = body !== null && typeof body === 'object' && 'data' in body ? body.data : undefined
     if (!Array.isArray(data)) throw new Error('Invalid provider response')
     if (!data.length) return NextResponse.json({ error: 'Kein Ort gefunden.' }, { status: 404 })
     if (!data[0] || typeof data[0] !== 'object' || typeof data[0].dest_id !== 'string' && typeof data[0].dest_id !== 'number') throw new Error('Invalid location')

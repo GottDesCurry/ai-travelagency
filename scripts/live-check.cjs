@@ -11,7 +11,7 @@ function load(file, deps = {}) {
   return m.exports
 }
 const flights = load('src/lib/flight-offers.ts'), hotels = load('src/lib/hotel-offers.ts', { './flight-offers': flights })
-const HOST = 'booking-com18.p.rapidapi.com'
+const HOST = 'booking-com15.p.rapidapi.com' // RapidAPI «Booking COM» by DataCrawler
 const secrets = [process.env.RAPIDAPI_KEY, process.env.OPENAI_API_KEY].filter(Boolean)
 const redact = text => secrets.reduce((out, secret) => out.split(secret).join('[redacted]'), String(text))
 
@@ -43,14 +43,15 @@ function report(title, result, extra = '') {
 async function main() {
   if (!process.env.RAPIDAPI_KEY) { console.error('RAPIDAPI_KEY fehlt. Abbruch, es wurde nichts gesendet.'); process.exitCode = 1; return }
   const checkin = isoDate(30), checkout = isoDate(33)
-  const location = await rapid('/stays/auto-complete', { query: 'Berlin' })
+  const location = await rapid('/api/v1/hotels/searchDestination', { query: 'Berlin' })
   report('Hotel-Ort (Berlin)', location)
-  const locationId = location.status === 200 && Array.isArray(location.body) ? location.body[0]?.id : undefined
-  if (locationId) {
-    const stays = await rapid('/stays/search', { location_id: locationId, checkin_date: checkin, checkout_date: checkout, adults_number: '2', room_number: '1', locale: 'de', currency: 'CHF', order_by: 'popularity' })
+  const places = location.status === 200 && Array.isArray(location.body?.data) ? location.body.data : []
+  const place = places.find(p => p?.search_type === 'city') ?? places[0]
+  if (place?.dest_id && place?.search_type) {
+    const stays = await rapid('/api/v1/hotels/searchHotels', { dest_id: String(place.dest_id), search_type: place.search_type, arrival_date: checkin, departure_date: checkout, adults: '2', room_qty: '1', page_number: '1', languagecode: 'de', currency_code: 'CHF' })
     report('Hotels Berlin', stays, stays.status === 200 ? normalized(() => hotels.normalizeHotelOffers(stays.body)) : '')
   } else console.log('\nHotelsuche übersprungen: kein Ort gefunden.')
-  const flight = await rapid('/flights/search', { fromId: 'ZRH', toId: 'BER', departDate: checkin, returnDate: checkout, adults: '1', cabinClass: 'ECONOMY', currency: 'CHF' })
+  const flight = await rapid('/api/v1/flights/searchFlights', { fromId: 'ZRH.AIRPORT', toId: 'BER.AIRPORT', departDate: checkin, returnDate: checkout, adults: '1', cabinClass: 'ECONOMY', currency_code: 'CHF' })
   report('Flüge ZRH ⇄ BER', flight, flight.status === 200 ? normalized(() => flights.normalizeFlightOffers(flight.body, true)) : '')
   if (process.argv.includes('--openai')) {
     if (!process.env.OPENAI_API_KEY) console.log('\nOPENAI_API_KEY fehlt, OpenAI-Test übersprungen.')
