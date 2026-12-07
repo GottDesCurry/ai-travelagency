@@ -38,7 +38,9 @@ Behebe einfache Rechtschreibfehler oder Erkennungsprobleme automatisch, z. B. 
 
   try {
     const chatResponse = await new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 15000, maxRetries: 0 }).chat.completions.create({
-      model: 'gpt-4',
+      // gpt-4o with JSON mode: the old gpt-4 often wrapped JSON in prose or code fences.
+      model: 'gpt-4o',
+      response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: prompt },
@@ -49,7 +51,7 @@ Behebe einfache Rechtschreibfehler oder Erkennungsprobleme automatisch, z. B. 
     return NextResponse.json(normalizeParsedTrip(JSON.parse(chatResponse.choices[0]?.message.content || '{}')))
   } catch (error) {
     const failure = aiInputFailure(error)
-    console.warn(`[trip-ai] ${failure.code}`)
+    console.warn(`[trip-ai] ${failure.code} (${failure.upstream})`)
     return NextResponse.json({ error: failure.message }, { status: failure.status })
   }
 }

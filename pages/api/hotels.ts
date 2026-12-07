@@ -32,7 +32,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(200).json({ city: city.trim(), results: normalizeHotelOffers(hotelRes.data) })
   } catch (error) {
     const failure = providerFailure(error, 'Hotel')
-    console.warn(`[hotel-provider] ${failure.code}`)
+    console.warn(`[hotel-provider] ${failure.code} (${failure.upstream})`)
     return res.status(failure.status).json({ error: failure.message })
   }
 }

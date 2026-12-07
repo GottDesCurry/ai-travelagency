@@ -144,7 +144,8 @@ export default function Home() {
         }
         } catch (err) {
           if (controller.signal.aborted) throw err
-          notes.push('Der Reisewunsch konnte nicht ausgewertet werden. Wir verwenden die Angaben in den Formularfeldern. Bitte prüfe sie vor der Buchung.')
+          const reason = err instanceof Error && /KI|Reise|Zeichen/.test(err.message) ? ` (${err.message})` : ''
+          notes.push(`Der Reisewunsch konnte nicht ausgewertet werden${reason}. Wir verwenden die Angaben in den Formularfeldern. Bitte prüfe sie vor der Buchung.`)
         }
       }
 
