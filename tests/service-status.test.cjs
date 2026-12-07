@@ -11,7 +11,7 @@ test('status reports only whether keys are set, never their values',()=>{
 })
 test('live check sends at most 3 provider requests and never prints the key',async()=>{
  const calls=[],lines=[]
- const fixtures={'/stays/auto-complete':[{id:'-1746443'}],'/stays/search':{data:[]},'/flights/search':{data:[]}}
+ const fixtures={'/api/v1/hotels/searchDestination':{status:true,data:[{dest_id:'-1746443',search_type:'city'}]},'/api/v1/hotels/searchHotels':{status:true,data:[]},'/api/v1/flights/searchFlights':{status:true,data:{flightOffers:[]}}}
  const realFetch=global.fetch,realLog=console.log,realKey=process.env.RAPIDAPI_KEY
  process.env.RAPIDAPI_KEY='very-secret-key-123'
  global.fetch=async(url,init)=>{calls.push(String(url));assert.equal(init.headers['X-RapidAPI-Key'],'very-secret-key-123');const u=new URL(url);return {status:200,json:async()=>fixtures[u.pathname]}}
@@ -21,6 +21,6 @@ test('live check sends at most 3 provider requests and never prints the key',asy
   for(let i=0;i<50&&calls.length<3;i++)await new Promise(r=>setTimeout(r,10))
   await new Promise(r=>setTimeout(r,50))
  }finally{global.fetch=realFetch;console.log=realLog;if(realKey===undefined)delete process.env.RAPIDAPI_KEY;else process.env.RAPIDAPI_KEY=realKey}
- assert.equal(calls.length,3);assert.ok(calls.every(c=>c.startsWith('https://booking-com18.p.rapidapi.com/')))
+ assert.equal(calls.length,3);assert.ok(calls.every(c=>c.startsWith('https://booking-com15.p.rapidapi.com/')))
  const out=lines.join('\n');assert.ok(!out.includes('very-secret-key-123'));assert.match(out,/Flüge ZRH ⇄ BER: HTTP 200 · 0 Angebote/);assert.match(out,/Hotels Berlin: HTTP 200 · SCHEMA PASST NICHT/)
 })

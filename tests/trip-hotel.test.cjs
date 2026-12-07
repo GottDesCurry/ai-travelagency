@@ -20,17 +20,21 @@ test('invalid calendar dates, past dates and stays without checkout are rejected
  assert.equal(trip.validateTravelDates('2099-01-01','2099-01-05',true),null)
 })
 test('hotel adapter emits the format used by HotelCard with actual currency and safe links', () => {
- const [h] = hotels.normalizeHotelOffers({result:[{hotel_id:1,property:{name:'Test',address:'Berlin',review_score_word:'Gut',url:'https://example.com/hotel'},composite_price_breakdown:{gross_amount:{value:'250',currency:'EUR'}}}]})
- assert.equal(h.name,'Test'); assert.equal(h.price,250); assert.equal(h.currency,'EUR'); assert.ok(hotels.isHotelOffer(h))
+ const [h] = hotels.normalizeHotelOffers({status:true,data:{hotels:[{hotel_id:1,property:{name:'Test',wishlistName:'Berlin',reviewScore:8.4,reviewScoreWord:'Sehr gut',photoUrls:['https://cf.bstatic.com/x.jpg','javascript:alert(1)'],priceBreakdown:{grossPrice:{value:250.456,currency:'EUR'}}}}]}})
+ assert.equal(h.id,'1'); assert.equal(h.name,'Test'); assert.equal(h.address,'Berlin'); assert.equal(h.rating,'Sehr gut (8.4/10)'); assert.equal(h.price,250.46); assert.equal(h.currency,'EUR'); assert.equal(h.photo,'https://cf.bstatic.com/x.jpg'); assert.equal(h.bookingLink,undefined); assert.ok(hotels.isHotelOffer(h))
+ const [unrated] = hotels.normalizeHotelOffers({data:{hotels:[{hotel_id:2,property:{name:'Ohne',photoUrls:['http://insecure/x.jpg'],priceBreakdown:{grossPrice:{currency:'CHF'}}}}]}})
+ assert.equal(unrated.rating,''); assert.equal(unrated.price,null); assert.equal(unrated.photo,undefined)
+ assert.deepEqual(hotels.normalizeHotelOffers({data:{hotels:[]}}),[])
  assert.throws(()=>hotels.normalizeHotelOffers({error:'fail'}))
 })
 test('hotel handler forwards dates and adults to the provider', async () => {
  const previous = process.env.RAPIDAPI_KEY; process.env.RAPIDAPI_KEY = 'test'
  const calls=[]
- const handler=load('pages/api/hotels.ts',{'../../src/lib/hotel-offers':hotels,'../../src/lib/trip-search':trip,'../../src/lib/provider-errors':failures,axios:{get:async(url,options)=>{calls.push({url,options});return {data:calls.length===1?[{id:'city-id'}]:{result:[]}}}}}).default
+ const handler=load('pages/api/hotels.ts',{'../../src/lib/hotel-offers':hotels,'../../src/lib/flight-offers':flights,'../../src/lib/trip-search':trip,'../../src/lib/provider-errors':failures,axios:{get:async(url,options)=>{calls.push({url,options});return {data:calls.length===1?{status:true,data:[{dest_id:'-1',search_type:'district'},{dest_id:-1746443,search_type:'city'}]}:{status:true,data:{hotels:[]}}}}}}).default
  let status,payload; const res={setHeader(){},status(s){status=s;return this},json(p){payload=p;return this}}
  try { await handler({method:'GET',query:{city:'Berlin',checkin:'2099-01-01',checkout:'2099-01-05',adults:'4'}},res)
- assert.equal(status,200);assert.deepEqual(payload.results,[]);assert.equal(calls[1].options.params.adults_number,'4');assert.equal(calls[1].options.params.checkin_date,'2099-01-01');assert.equal(calls[1].options.params.checkout_date,'2099-01-05')
+ assert.equal(status,200);assert.deepEqual(payload.results,[]);const p=calls[1].options.params;assert.equal(p.adults,'4');assert.equal(p.arrival_date,'2099-01-01');assert.equal(p.departure_date,'2099-01-05');assert.equal(p.dest_id,'-1746443');assert.equal(p.search_type,'city');assert.equal(p.currency_code,'CHF')
+ assert.match(calls[0].url,/^https:\/\/booking-com15\.p\.rapidapi\.com\/api\/v1\/hotels\/searchDestination$/);assert.equal(calls[0].options.params.query,'Berlin');assert.equal(calls[0].options.headers['X-RapidAPI-Host'],'booking-com15.p.rapidapi.com')
  }finally{if(previous===undefined)delete process.env.RAPIDAPI_KEY;else process.env.RAPIDAPI_KEY=previous}
 })
 
@@ -38,7 +42,7 @@ test('hotel access, quota and timeout failures retain distinct HTTP statuses',as
  const previous=process.env.RAPIDAPI_KEY;process.env.RAPIDAPI_KEY='test'
  try {
   for(const [error,expected] of [[{response:{status:403,data:{secret:'private'}}},503],[{response:{status:429}},429],[{code:'ETIMEDOUT'},504]]) {
-   const handler=load('pages/api/hotels.ts',{'../../src/lib/hotel-offers':hotels,'../../src/lib/trip-search':trip,'../../src/lib/provider-errors':failures,axios:{get:async()=>{throw error}}}).default
+   const handler=load('pages/api/hotels.ts',{'../../src/lib/hotel-offers':hotels,'../../src/lib/flight-offers':flights,'../../src/lib/trip-search':trip,'../../src/lib/provider-errors':failures,axios:{get:async()=>{throw error}}}).default
    let status,payload;const res={setHeader(){},status(s){status=s;return this},json(p){payload=p;return this}}
    await handler({method:'GET',query:{city:'Berlin',checkin:'2099-01-01',checkout:'2099-01-05',adults:'1'}},res)
    assert.equal(status,expected);assert.ok(!JSON.stringify(payload).includes('private'))
