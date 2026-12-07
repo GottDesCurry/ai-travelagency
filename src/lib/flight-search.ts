@@ -3,6 +3,7 @@ import { providerFailure } from './provider-errors'
 import { normalizeFlightOffers, type FlightOffer } from './flight-offers'
 import { validateTravelDates, validAdults } from './trip-search'
 import { duffelTestToken } from './sandbox-providers'
+import { bookingFlightLink } from './booking-deeplinks'
 import { searchDuffel } from './duffel'
 
 type Query = Record<string, unknown>
@@ -36,7 +37,8 @@ export async function searchFlights(query: Query): Promise<SearchResult> {
       headers: { 'X-RapidAPI-Key': process.env.RAPIDAPI_KEY, 'X-RapidAPI-Host': API_HOST },
       params: { fromId: `${origin}.AIRPORT`, toId: `${destination}.AIRPORT`, departDate: date, ...(returnDate ? { returnDate } : {}), adults, cabinClass: 'ECONOMY', currency_code: 'CHF' }
     })
-    return { status: 200, body: normalizeFlightOffers(response.data, Boolean(returnDate)) }
+    const context = { origin, destination, date: String(date), ...(returnDate ? { returnDate } : {}), adults: Number(adults) }
+    return { status: 200, body: normalizeFlightOffers(response.data, Boolean(returnDate)).map(offer => ({ ...offer, bookingLink: bookingFlightLink(offer.id, context) })) }
   } catch (error) {
     const failure = providerFailure(error, 'Flug')
     console.warn(`[flight-provider] ${failure.code} (${failure.upstream})`)
