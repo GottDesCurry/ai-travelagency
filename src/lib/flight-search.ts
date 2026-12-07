@@ -25,7 +25,7 @@ export async function searchFlights(query: Query): Promise<SearchResult> {
       return { status: 200, body: await searchDuffel(duffel, { origin, destination, date: String(date), ...(returnDate ? { returnDate: String(returnDate) } : {}), adults: Number(adults) }) }
     } catch (error) {
       const failure = providerFailure(error, 'Flug')
-      console.warn(`[duffel] ${failure.code}`)
+      console.warn(`[duffel] ${failure.code} (${failure.upstream})`)
       return invalid(failure.message, failure.status)
     }
   }
