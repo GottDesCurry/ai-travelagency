@@ -4,12 +4,14 @@
 export interface FlightLinkContext { origin: string; destination: string; date: string; returnDate?: string; adults: number }
 export interface HotelLinkContext { city: string; checkin: string; checkout: string; adults: number }
 
-const TOKEN = /^[A-Za-z0-9_\-.~]{1,512}$/
+// Real Booking COM tokens are long (often > 1000 characters) and base64-like; they are
+// percent-encoded into one path segment, so only length and printable ASCII are checked.
+const TOKEN = /^[\x21-\x7e]{1,4096}$/
 
 export function bookingFlightLink(token: string, ctx: FlightLinkContext): string | undefined {
   if (!TOKEN.test(token)) return undefined
   const params = new URLSearchParams({ type: ctx.returnDate ? 'ROUNDTRIP' : 'ONEWAY', adults: String(ctx.adults), cabinClass: 'ECONOMY', from: `${ctx.origin}.AIRPORT`, to: `${ctx.destination}.AIRPORT`, depart: ctx.date, ...(ctx.returnDate ? { return: ctx.returnDate } : {}), sort: 'BEST' })
-  return `https://flights.booking.com/flights/${ctx.origin}.AIRPORT-${ctx.destination}.AIRPORT/${token}/?${params}`
+  return `https://flights.booking.com/flights/${ctx.origin}.AIRPORT-${ctx.destination}.AIRPORT/${encodeURIComponent(token)}/?${params}`
 }
 
 export function bookingHotelLink(hotelName: string, ctx: HotelLinkContext): string | undefined {
