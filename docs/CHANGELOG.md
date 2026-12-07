@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-07 – Branch `claude/booking-links`
+
+- Booking-COM-Treffer bekommen Links zum Anbieter: Flüge über den Angebots-Token auf flights.booking.com, Hotels über die Booking.com-Suche nach Hotelname, Stadt, Daten und Personen. Preis und Verfügbarkeit werden dort bestätigt.
+
 ## 2026-12-02 – Branch `claude/ai-day-plan`
 
 - 2026-12-06: «Meine Reise»: Flug, Hotel und Tagesplan zu einer Reise zusammenstellen (lokal, validiert), Leiste mit Gesamtpreis auf der Startseite, Seite `/meine-reise` mit Buchungslink je Anbieter. Neue Reisedaten starten eine neue Reise.

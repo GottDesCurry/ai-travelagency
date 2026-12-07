@@ -9,6 +9,7 @@ import { liteApiSandboxKey } from '../../src/lib/sandbox-providers'
 import { searchLiteHotels } from '../../src/lib/liteapi'
 import { airports, resolveCity, hotelCityName } from '../../src/lib/city-lookup'
 import { countryCode } from '../../src/lib/country-codes'
+import { bookingHotelLink } from '../../src/lib/booking-deeplinks'
 // RapidAPI «Booking COM» by DataCrawler.
 const API_HOST = 'booking-com15.p.rapidapi.com'
 function destination(payload: unknown): { dest_id: string; search_type: string } | null {
@@ -50,7 +51,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const place = destination(locationRes.data)
     if (!place) return res.status(404).json({ error: 'Kein Hotel-Ort gefunden.' })
     const hotelRes = await axios.get(`https://${API_HOST}/api/v1/hotels/searchHotels`, { ...options, params: { ...place, arrival_date: checkin, departure_date: checkout, adults, room_qty: '1', page_number: '1', languagecode: 'de', currency_code: 'CHF' } })
-    return res.status(200).json({ city: city.trim(), results: normalizeHotelOffers(hotelRes.data) })
+    const context = { city: city.trim(), checkin: String(checkin), checkout: String(checkout), adults: Number(adults) }
+    return res.status(200).json({ city: city.trim(), results: normalizeHotelOffers(hotelRes.data).map(hotel => ({ ...hotel, bookingLink: bookingHotelLink(hotel.name, context) })) })
   } catch (error) {
     const failure = providerFailure(error, 'Hotel')
     console.warn(`[hotel-provider] ${failure.code} (${failure.upstream})`)
