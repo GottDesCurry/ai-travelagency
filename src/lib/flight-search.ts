@@ -39,7 +39,7 @@ export async function searchFlights(query: Query): Promise<SearchResult> {
     return { status: 200, body: normalizeFlightOffers(response.data, Boolean(returnDate)) }
   } catch (error) {
     const failure = providerFailure(error, 'Flug')
-    console.warn(`[flight-provider] ${failure.code}`)
+    console.warn(`[flight-provider] ${failure.code} (${failure.upstream})`)
     return invalid(failure.message, failure.status)
   }
 }
