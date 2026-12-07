@@ -26,7 +26,7 @@ Der frühere Vercel-Fehler `Can't resolve '@/lib/amadeus'` (Commit dac2b9d) ist 
 | `npm audit --omit=dev` | 0 Schwachstellen (nach Update auf Next 15.5.29, axios 1.21) |
 | `npx tsc --noEmit` | ok |
 | `npx eslint .` | ok, `no-explicit-any` wieder aktiv, 0 `any` im Code |
-| `npm test` | 79/79 |
+| `npm test` | 80/80 |
 | `npm run build` | ok |
 | `npm run smoke` | ok (Seite + 10 API-Fälle ohne Schlüssel) |
 | `npm run e2e` | 46/46 (Desktop + Mobile, alle APIs gemockt) |

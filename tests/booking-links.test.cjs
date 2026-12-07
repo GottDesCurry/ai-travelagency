@@ -30,7 +30,10 @@ test('missing and unsafe links produce no clickable booking action',()=>{
 test('flight card renders the return direction and every connecting segment',()=>{
  const leg={duration:'PT4H',stops:1,departure:{iataCode:'BER',at:'2026-12-05T10:00:00'},arrival:{iataCode:'ZRH',at:'2026-12-05T14:00:00'},airline:'LX',airlineCode:'LX',segments:[{departure:{iataCode:'BER',at:'2026-12-05T10:00:00'},arrival:{iataCode:'FRA',at:'2026-12-05T11:00:00'},airlineCode:'LX'},{departure:{iataCode:'FRA',at:'2026-12-05T12:00:00'},arrival:{iataCode:'ZRH',at:'2026-12-05T14:00:00'},airlineCode:'LH'}]}
  const html=renderToStaticMarkup(React.createElement(FlightCard,{flight:{...flight,returnLeg:leg}}))
- assert.match(html,/Hinflug: ZRH → BER/);assert.match(html,/Rückflug: BER → ZRH/);assert.match(html,/BER → FRA/);assert.match(html,/FRA → ZRH/);assert.match(html,/für Hin- und Rückflug/)
+ assert.match(html,/Hinflug: ZRH → BER/);assert.match(html,/Rückflug: BER → ZRH/);assert.match(html,/BER → FRA/);assert.match(html,/FRA → ZRH/);assert.match(html,/Gesamtpreis Hin- und Rückflug/)
+ assert.match(html,/1 Stopp · FRA/);assert.match(html,/4 Std\./);assert.match(html,/class="airline-logo airline-fallback"/)
+ const withLogo=renderToStaticMarkup(React.createElement(FlightCard,{flight:{...flight,outboundLeg:{...leg,departure:{iataCode:'ZRH',at:'2026-12-05T23:00:00'},arrival:{iataCode:'BER',at:'2026-12-06T01:00:00'},airlineLogo:'https://r-xx.bstatic.com/data/airlines_logo/LX.png'}}}))
+ assert.match(withLogo,/<sup[^>]*>\+1<\/sup>/)
 })
 
 test('the favorite heart is optional and announces its state',()=>{
