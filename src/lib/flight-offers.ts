@@ -10,6 +10,7 @@ export interface FlightLeg {
   arrival: { iataCode: string; at: string }
   airline: string
   airlineCode: string
+  airlineLogo?: string
   segments: FlightSegment[]
 }
 export interface FlightOffer {
@@ -47,7 +48,7 @@ export function httpsBookingLink(value: unknown): string | undefined {
 }
 function isFlightLeg(value: unknown): value is FlightLeg {
   const leg = record(value)
-  return typeof leg.duration === 'string' && isNonNegativeInteger(leg.stops) && !!airport(leg.departure) && !!airport(leg.arrival) && typeof leg.airline === 'string' && typeof leg.airlineCode === 'string' && Array.isArray(leg.segments) && leg.segments.length > 0 && leg.segments.every((segment: unknown) => {
+  return typeof leg.duration === 'string' && isNonNegativeInteger(leg.stops) && !!airport(leg.departure) && !!airport(leg.arrival) && typeof leg.airline === 'string' && typeof leg.airlineCode === 'string' && (leg.airlineLogo === undefined || httpsBookingLink(leg.airlineLogo) !== undefined) && Array.isArray(leg.segments) && leg.segments.length > 0 && leg.segments.every((segment: unknown) => {
     const item = record(segment)
     return !!airport(item.departure) && !!airport(item.arrival) && typeof item.airlineCode === 'string'
   })
@@ -69,7 +70,7 @@ function normalizeLeg(value: unknown): FlightLeg | null {
   const segment = record(value)
   if (!Array.isArray(segment.legs) || !segment.legs.length) return null
   const segments: FlightSegment[] = []
-  let airline = ''
+  let airline = '', airlineLogo: string | undefined
   for (const value of segment.legs) {
     const raw = record(value)
     const departure = airport({ iataCode: code(raw.departureAirport), at: raw.departureTime })
@@ -78,6 +79,7 @@ function normalizeLeg(value: unknown): FlightLeg | null {
     const carriers: unknown[] = Array.isArray(raw.carriersData) ? raw.carriersData : []
     const carrier = record(carriers[0])
     if (!airline && typeof carrier.name === 'string') airline = carrier.name
+    airlineLogo ??= httpsBookingLink(carrier.logo)
     segments.push({ departure, arrival, airlineCode: typeof carrier.code === 'string' ? carrier.code : '' })
   }
   const departure = airport({ iataCode: code(segment.departureAirport), at: segment.departureTime }) ?? segments[0].departure
@@ -85,7 +87,7 @@ function normalizeLeg(value: unknown): FlightLeg | null {
   const total = seconds(segment.totalTime) ?? (Date.parse(arrival.at) - Date.parse(departure.at)) / 1000
   if (!(total > 0)) return null
   const airlineCode = segments[0].airlineCode
-  return { duration: isoDuration(total), stops: segments.length - 1, departure, arrival, airlineCode, airline: airline || airlineCode || 'Unbekannt', segments }
+  return { duration: isoDuration(total), stops: segments.length - 1, departure, arrival, airlineCode, airline: airline || airlineCode || 'Unbekannt', ...(airlineLogo ? { airlineLogo } : {}), segments }
 }
 function money(value: unknown): { amount: number; currency: unknown } | null {
   const total = record(value)

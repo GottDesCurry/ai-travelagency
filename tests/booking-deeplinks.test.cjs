@@ -6,7 +6,9 @@ test('flight link points to the provider offer by its token and carries the sear
  assert.equal(url.origin,'https://flights.booking.com');assert.equal(url.pathname,'/flights/ZRH.AIRPORT-BER.AIRPORT/d6a1f_H0.x-1/')
  assert.equal(url.searchParams.get('type'),'ROUNDTRIP');assert.equal(url.searchParams.get('adults'),'2');assert.equal(url.searchParams.get('depart'),'2099-01-01');assert.equal(url.searchParams.get('return'),'2099-01-05')
  assert.equal(new URL(links.bookingFlightLink('t',{origin:'ZRH',destination:'BER',date:'2099-01-01',adults:1})).searchParams.get('type'),'ONEWAY')
- for(const bad of ['','a/b','x?y','<script>'])assert.equal(links.bookingFlightLink(bad,{origin:'ZRH',destination:'BER',date:'2099-01-01',adults:1}),undefined)
+ const long='d6a1f_H4sIAAAAAAAA_'+'Ab+/='.repeat(300),encoded=new URL(links.bookingFlightLink(long,{origin:'ZRH',destination:'BER',date:'2099-01-01',adults:1}))
+ assert.equal(decodeURIComponent(encoded.pathname.split('/')[3]),long);assert.equal(encoded.pathname.split('/').length,5)
+ for(const bad of ['','a b','x\ny','x'.repeat(4097)])assert.equal(links.bookingFlightLink(bad,{origin:'ZRH',destination:'BER',date:'2099-01-01',adults:1}),undefined)
 })
 test('hotel link searches Booking.com for that hotel with dates and guests',()=>{
  const url=new URL(links.bookingHotelLink('Hotel Adlon & Spa',{city:'Berlin',checkin:'2099-01-01',checkout:'2099-01-05',adults:3}))

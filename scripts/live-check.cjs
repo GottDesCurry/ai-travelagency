@@ -10,7 +10,7 @@ function load(file, deps = {}) {
   m._compile(ts.transpileModule(fs.readFileSync(full, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, full)
   return m.exports
 }
-const flights = load('src/lib/flight-offers.ts'), hotels = load('src/lib/hotel-offers.ts', { './flight-offers': flights })
+const deeplinks = load('src/lib/booking-deeplinks.ts'), flights = load('src/lib/flight-offers.ts'), hotels = load('src/lib/hotel-offers.ts', { './flight-offers': flights })
 const duffel = load('src/lib/duffel.ts', { './flight-offers': flights }), lite = load('src/lib/liteapi.ts', { './flight-offers': flights })
 const HOST = 'booking-com15.p.rapidapi.com' // RapidAPI «Booking COM» by DataCrawler
 const secrets = [process.env.RAPIDAPI_KEY, process.env.OPENAI_API_KEY, process.env.DUFFEL_ACCESS_TOKEN, process.env.LITEAPI_KEY].filter(Boolean)
@@ -67,6 +67,14 @@ async function main() {
   } else console.log('\nHotelsuche übersprungen: kein Ort gefunden.')
   const flight = await rapid('/api/v1/flights/searchFlights', { fromId: 'ZRH.AIRPORT', toId: 'BER.AIRPORT', departDate: checkin, returnDate: checkout, adults: '1', cabinClass: 'ECONOMY', currency_code: 'CHF' })
   report('Flüge ZRH ⇄ BER', flight, flight.status === 200 ? normalized(() => flights.normalizeFlightOffers(flight.body, true)) : '')
+  if (flight.status === 200) {
+    try {
+      const offers = flights.normalizeFlightOffers(flight.body, true)
+      const linked = offers.filter(o => flights.httpsBookingLink(deeplinks.bookingFlightLink(o.id, { origin: 'ZRH', destination: 'BER', date: checkin, returnDate: checkout, adults: 1 })))
+      const lengths = offers.map(o => o.id.length)
+      console.log(`Buchungslinks Flüge: ${linked.length}/${offers.length} · Token-Länge ${Math.min(...lengths)}–${Math.max(...lengths)}`)
+    } catch { /* schema problem already reported */ }
+  }
   if (process.argv.includes('--openai')) {
     if (!process.env.OPENAI_API_KEY) console.log('\nOPENAI_API_KEY fehlt, OpenAI-Test übersprungen.')
     else {

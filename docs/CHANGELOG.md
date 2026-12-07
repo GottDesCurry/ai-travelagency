@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-08 – Branch `claude/flight-link-fix`
+
+- Flug-Buchungslinks: echte Booking-COM-Tokens sind 778–846 Zeichen lang; die Grenze lag bei 512, deshalb hatte keine Flugkarte einen Link. Jetzt bis 4096 Zeichen, prozent-kodiert. Live-Check: 15/15 Flüge mit Link.
+- Neue Flugkarte: Airline-Logo vom Anbieter (sonst Kürzel), grosse Ab- und Ankunftszeiten, Dauer und Stopps auf einer Linie, «+1» bei Ankunft am Folgetag, Flugdetails aufklappbar, Gesamtpreis gross.
+
 ## 2026-12-07 – Branch `claude/booking-links`
 
 - Booking-COM-Treffer bekommen Links zum Anbieter: Flüge über den Angebots-Token auf flights.booking.com, Hotels über die Booking.com-Suche nach Hotelname, Stadt, Daten und Personen. Preis und Verfügbarkeit werden dort bestätigt.

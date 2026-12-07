@@ -75,3 +75,9 @@ test('Booking COM prices in units and nanos and durations in seconds are convert
  const noPrice = raw('x', 0); delete noPrice.priceBreakdown
  assert.throws(() => normalizeFlightOffers(envelope([noPrice])))
 })
+test('airline logos from the provider are kept only when they are safe https links', () => {
+ const ok = raw('logo', 100); ok.segments[0].legs[0].carriersData[0].logo = 'https://r-xx.bstatic.com/data/airlines_logo/LX.png'
+ const bad = raw('nologo', 100); bad.segments[0].legs[0].carriersData[0].logo = 'javascript:alert(1)'
+ const [a, b] = normalizeFlightOffers(envelope([ok, bad]))
+ assert.equal(a.outboundLeg.airlineLogo, 'https://r-xx.bstatic.com/data/airlines_logo/LX.png'); assert.equal(b.outboundLeg.airlineLogo, undefined)
+})
