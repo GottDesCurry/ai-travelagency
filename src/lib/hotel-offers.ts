@@ -22,17 +22,24 @@ function optionalString(value: unknown): string {
 function hotelId(value: unknown): string {
   return typeof value === 'string' || typeof value === 'number' ? String(value) : ''
 }
+function score(value: unknown): string {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? `${value.toFixed(1)}/10` : ''
+}
+// Adapter for Booking COM (booking-com15) /api/v1/hotels/searchHotels: { data: { hotels: [] } }.
+// The provider sends no booking URL in search results, so offers carry none (no invented links).
 export function normalizeHotelOffers(payload: unknown): HotelOffer[] {
-  const result = record(payload).result
+  const result = record(record(payload).data).hotels
   if (!Array.isArray(result)) throw new Error('Unexpected hotel response')
   const offers = result.slice(0, 3).map((raw: unknown) => {
     const hotel = record(raw)
     const property = record(hotel.property)
-    const amount = record(record(hotel.composite_price_breakdown).gross_amount)
+    const amount = record(record(property.priceBreakdown).grossPrice)
     const value = amount.value
-    const price = typeof value === 'number' || (typeof value === 'string' && value.trim()) ? Number(value) : null
-    const photos: unknown[] = Array.isArray(property.photo_urls) ? property.photo_urls : []
-    return { id: hotelId(hotel.hotel_id ?? property.id), name: optionalString(property.name), address: optionalString(property.address), rating: optionalString(property.review_score_word), price, currency: optionalString(amount.currency), photo: httpsBookingLink(photos[0]), bookingLink: httpsBookingLink(property.url) }
+    const price = typeof value === 'number' && Number.isFinite(value) ? Math.round(value * 100) / 100 : null
+    const photos: unknown[] = Array.isArray(property.photoUrls) ? property.photoUrls : []
+    const word = optionalString(property.reviewScoreWord), points = score(property.reviewScore)
+    const rating = word && points ? `${word} (${points})` : word || points
+    return { id: hotelId(hotel.hotel_id ?? property.id), name: optionalString(property.name), address: optionalString(property.wishlistName), rating, price, currency: optionalString(amount.currency), photo: httpsBookingLink(photos[0]) }
   }).filter(isHotelOffer)
   if (result.length && !offers.length) throw new Error('No valid hotel offers')
   return offers

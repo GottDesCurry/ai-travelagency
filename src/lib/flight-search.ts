@@ -7,7 +7,8 @@ import { searchDuffel } from './duffel'
 
 type Query = Record<string, unknown>
 type SearchResult = { status: number; body: FlightOffer[] | { error: string } }
-const API_HOST = 'booking-com18.p.rapidapi.com'
+// RapidAPI «Booking COM» by DataCrawler.
+const API_HOST = 'booking-com15.p.rapidapi.com'
 
 // Shared search contract. This creates no reservation.
 export async function searchFlights(query: Query): Promise<SearchResult> {
@@ -30,10 +31,10 @@ export async function searchFlights(query: Query): Promise<SearchResult> {
   }
   if (!process.env.RAPIDAPI_KEY) return invalid('Die Flugsuche ist noch nicht konfiguriert.', 503)
   try {
-    const response = await axios.get(`https://${API_HOST}/flights/search`, {
+    const response = await axios.get(`https://${API_HOST}/api/v1/flights/searchFlights`, {
       timeout: 15000,
       headers: { 'X-RapidAPI-Key': process.env.RAPIDAPI_KEY, 'X-RapidAPI-Host': API_HOST },
-      params: { fromId: origin, toId: destination, departDate: date, returnDate: returnDate || '', adults, cabinClass: 'ECONOMY', currency: 'CHF' }
+      params: { fromId: `${origin}.AIRPORT`, toId: `${destination}.AIRPORT`, departDate: date, ...(returnDate ? { returnDate } : {}), adults, cabinClass: 'ECONOMY', currency_code: 'CHF' }
     })
     return { status: 200, body: normalizeFlightOffers(response.data, Boolean(returnDate)) }
   } catch (error) {

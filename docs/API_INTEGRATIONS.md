@@ -17,10 +17,9 @@ Nur serverseitig, nie mit `NEXT_PUBLIC_`. `.env.example` enthält nur leere Plat
 
 | Host | Endpunkte | Route | Status |
 |---|---|---|---|
-| `booking-com18.p.rapidapi.com` | `/flights/search` | `/api/flights`, `/api/flights-aggregated`, `/api/search-flights`, `/api/flights-booking` | 403 nicht abonniert (14.10.2026). Antwortschema (`data[].itineraries`, `price.total`) **nicht live bestätigt**. |
-| `booking-com18.p.rapidapi.com` | `/stays/auto-complete`, `/stays/search` | `/api/hotels` | 403 nicht abonniert. Felder (`result[].property`, `composite_price_breakdown.gross_amount`) **nicht live bestätigt**. |
-| `booking-com.p.rapidapi.com` | `/v1/hotels/locations` | `/api/hotels-location` (Legacy, vom Frontend nicht mehr verwendet) | ungeprüft, separates Produkt |
-| `booking-com15.p.rapidapi.com` | – | – | früher in `flights-booking`, heute nicht mehr verwendet |
+| `booking-com15.p.rapidapi.com` («Booking COM» von DataCrawler) | `/api/v1/flights/searchFlights` (`fromId=ZRH.AIRPORT`, `currency_code=CHF`) | `/api/flights`, `/api/flights-aggregated`, `/api/search-flights`, `/api/flights-booking` | Seit 06.12.2026. Schema (`data.flightOffers[].segments[].legs[]`, `priceBreakdown.total.units/nanos`, `token`) aus öffentlichen Beispielprojekten übernommen, **nicht live bestätigt**. Liefert keinen Buchungslink. |
+| `booking-com15.p.rapidapi.com` | `/api/v1/hotels/searchDestination`, `/api/v1/hotels/searchHotels` | `/api/hotels`, `/api/hotels-location` (Legacy) | Felder (`data.hotels[].property`, `priceBreakdown.grossPrice`, `reviewScoreWord`, `photoUrls`) **nicht live bestätigt**. Kein Buchungslink in den Suchergebnissen. |
+| `booking-com18.p.rapidapi.com`, `booking-com.p.rapidapi.com` | – | – | Bis 06.12.2026 verwendet (429/401/403), nicht mehr im Code |
 
 Gleiche Markennamen auf RapidAPI bedeuten nicht dieselbe API. Vor der Live-Beta muss genau ein abonniertes Produkt pro Suchbereich gewählt und mit echten Antworten abgeglichen werden.
 

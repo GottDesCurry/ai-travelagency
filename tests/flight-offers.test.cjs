@@ -6,21 +6,25 @@ const Module = require('node:module')
 const source = ts.transpileModule(fs.readFileSync('src/lib/flight-offers.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText
 const compiled = new Module('flight-offers'); compiled._compile(source, 'flight-offers.cjs')
 const { normalizeFlightOffers, selectFlightIds, httpsBookingLink } = compiled.exports
-const raw = (id, price) => ({ id, price: { total: price, currency: 'CHF' }, bookingLink: `https://example.com/${id}`, itineraries: [{ duration: 'PT2H', segments: [{ carrierCode: 'LX', departure: { iataCode: 'ZRH', at: '2026-12-01T10:00:00' }, arrival: { iataCode: 'BER', at: '2026-12-01T12:00:00' } }] }] })
-test('normalization preserves price, airline and provider link', () => {
- const [f] = normalizeFlightOffers({ data: [raw('1', '123.45')] })
- assert.equal(f.price, 123.45); assert.equal(f.airlineCode, 'LX'); assert.equal(f.bookingLink, 'https://example.com/1')
+const leg = (from, to, dep, arr, code = 'LX', name = 'Swiss') => ({ departureAirport: { code: from }, arrivalAirport: { code: to }, departureTime: dep, arrivalTime: arr, carriersData: [{ name, code }] })
+const direction = (legs, totalTime) => ({ departureAirport: legs[0].departureAirport, arrivalAirport: legs[legs.length - 1].arrivalAirport, departureTime: legs[0].departureTime, arrivalTime: legs[legs.length - 1].arrivalTime, totalTime, legs })
+const money = value => { const n = Number(value); return Number.isFinite(n) ? { currencyCode: 'CHF', units: Math.trunc(n), nanos: Math.round((n - Math.trunc(n)) * 1e9) } : { currencyCode: 'CHF', units: value } }
+const raw = (token, price) => ({ token, priceBreakdown: { total: money(price) }, segments: [direction([leg('ZRH', 'BER', '2026-12-01T10:00:00', '2026-12-01T12:00:00')], 7200)] })
+const envelope = flightOffers => ({ status: true, message: 'Success', data: { flightOffers } })
+test('normalization preserves price, airline and duration and invents no booking link', () => {
+ const [f] = normalizeFlightOffers(envelope([raw('1', '123.45')]))
+ assert.equal(f.price, 123.45); assert.equal(f.currency, 'CHF'); assert.equal(f.airlineCode, 'LX'); assert.equal(f.airline, 'Swiss'); assert.equal(f.duration, 'PT2H'); assert.equal(f.departure.iataCode, 'ZRH'); assert.equal(f.bookingLink, undefined)
 })
 test('AI-selected IDs return original offer objects', () => {
- const offers = normalizeFlightOffers({ data: [raw('1', 100), raw('2', 200)] })
+ const offers = normalizeFlightOffers(envelope([raw('1', 100), raw('2', 200)]))
  const result = selectFlightIds(offers, ['2', '1']); assert.equal(result[0], offers[1]); assert.equal(result[1], offers[0])
 })
 test('invented, duplicate and malformed selections fall back without losing offers', () => {
- const offers = normalizeFlightOffers({ data: [raw('2', 200), raw('1', 100)] })
+ const offers = normalizeFlightOffers(envelope([raw('2', 200), raw('1', 100)]))
  for (const ids of [['fake', '1'], ['1', '1'], {}, []]) assert.deepEqual(selectFlightIds(offers, ids).map(f => f.id), ['1', '2'])
 })
 test('bad provider envelope and unusable offers are errors; empty data is valid', () => {
- assert.throws(() => normalizeFlightOffers({ error: 'unauthorized' })); assert.throws(() => normalizeFlightOffers({ data: [raw('1', 'bad')] })); assert.deepEqual(normalizeFlightOffers({ data: [] }), [])
+ assert.throws(() => normalizeFlightOffers({ error: 'unauthorized' })); assert.throws(() => normalizeFlightOffers({ status: false, message: 'x', data: [] })); assert.throws(() => normalizeFlightOffers(envelope([raw('1', 'bad')]))); assert.deepEqual(normalizeFlightOffers(envelope([])), [])
 })
 test('unsafe links are removed', () => {
  for (const url of ['javascript:alert(1)', 'http://example.com', 'https://user:pass@example.com']) assert.equal(httpsBookingLink(url), undefined)
@@ -36,7 +40,7 @@ async function invoke(method, body) {
  return { status, payload }
 }
 test('AI route accepts the search array and survives AI failure', async () => {
- const offers = normalizeFlightOffers({ data: [raw('2', 200), raw('1', 100)] })
+ const offers = normalizeFlightOffers(envelope([raw('2', 200), raw('1', 100)]))
  const result = await invoke('POST', offers)
  assert.equal(result.status, 200); assert.equal(result.payload[0], offers[1]); assert.equal(result.payload[1], offers[0])
 })
@@ -49,18 +53,25 @@ test('empty search skips AI and returns a valid empty array', async () => {
 })
 test('round trips preserve both directions and connecting segments without changing total price', () => {
  const value=raw('rt','450')
- value.itineraries.push({duration:'PT4H',segments:[{carrierCode:'LX',departure:{iataCode:'BER',at:'2026-12-05T10:00:00'},arrival:{iataCode:'FRA',at:'2026-12-05T11:00:00'}},{carrierCode:'LH',departure:{iataCode:'FRA',at:'2026-12-05T12:00:00'},arrival:{iataCode:'ZRH',at:'2026-12-05T14:00:00'}}]})
- const [offer]=normalizeFlightOffers({data:[value]},true)
+ value.segments.push(direction([leg('BER','FRA','2026-12-05T10:00:00','2026-12-05T11:00:00'),leg('FRA','ZRH','2026-12-05T12:00:00','2026-12-05T14:00:00','LH','Lufthansa')],14400))
+ const [offer]=normalizeFlightOffers(envelope([value]),true)
  assert.equal(offer.price,450);assert.equal(offer.returnLeg.departure.iataCode,'BER');assert.equal(offer.returnLeg.arrival.iataCode,'ZRH');assert.equal(offer.returnLeg.stops,1);assert.equal(offer.returnLeg.segments.length,2)
  assert.equal(selectFlightIds([offer],['rt'])[0].returnLeg,offer.returnLeg)
 })
 test('a requested return trip never silently becomes a one-way offer',()=>{
- assert.throws(()=>normalizeFlightOffers({data:[raw('oneway',100)]},true))
- const invalid=raw('bad',100);invalid.itineraries.push({duration:'PT1H',segments:[]})
- assert.throws(()=>normalizeFlightOffers({data:[invalid]},true))
+ assert.throws(()=>normalizeFlightOffers(envelope([raw('oneway',100)]),true))
+ const invalid=raw('bad',100);invalid.segments.push({legs:[]})
+ assert.throws(()=>normalizeFlightOffers(envelope([invalid]),true))
 })
 test('normalization retains valid offers beyond the former fifteen-offer limit', () => {
  const data=Array.from({length:20},(_,i)=>raw(String(i+1),100+i))
- const offers=normalizeFlightOffers({data})
+ const offers=normalizeFlightOffers(envelope(data))
  assert.equal(offers.length,20);assert.equal(offers[19].id,'20')
+})
+test('Booking COM prices in units and nanos and durations in seconds are converted exactly', () => {
+ const value = raw('n', 0); value.priceBreakdown.total = { currencyCode: 'EUR', units: 199, nanos: 990000000 }; value.segments[0].totalTime = 7500
+ const [offer] = normalizeFlightOffers(envelope([value]))
+ assert.equal(offer.price, 199.99); assert.equal(offer.currency, 'EUR'); assert.equal(offer.duration, 'PT2H5M')
+ const noPrice = raw('x', 0); delete noPrice.priceBreakdown
+ assert.throws(() => normalizeFlightOffers(envelope([noPrice])))
 })

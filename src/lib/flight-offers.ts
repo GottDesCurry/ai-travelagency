@@ -52,41 +52,70 @@ function isFlightLeg(value: unknown): value is FlightLeg {
     return !!airport(item.departure) && !!airport(item.arrival) && typeof item.airlineCode === 'string'
   })
 }
+function code(value: unknown): string {
+  const raw = record(value).code
+  return typeof raw === 'string' ? raw : ''
+}
+function seconds(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null
+}
+// ISO 8601 duration, the format FlightCard already displays (e.g. PT2H5M).
+export function isoDuration(totalSeconds: number): string {
+  const minutes = Math.round(totalSeconds / 60), hours = Math.floor(minutes / 60), rest = minutes % 60
+  return `PT${hours ? `${hours}H` : ''}${rest || !hours ? `${rest}M` : ''}`
+}
+// Booking COM (booking-com15): a segment is one direction, its legs are the individual flights.
 function normalizeLeg(value: unknown): FlightLeg | null {
-  const itinerary = record(value)
-  if (!Array.isArray(itinerary.segments) || !itinerary.segments.length || typeof itinerary.duration !== 'string') return null
+  const segment = record(value)
+  if (!Array.isArray(segment.legs) || !segment.legs.length) return null
   const segments: FlightSegment[] = []
-  for (const value of itinerary.segments) {
-    const raw = record(value), departure = airport(raw.departure), arrival = airport(raw.arrival)
+  let airline = ''
+  for (const value of segment.legs) {
+    const raw = record(value)
+    const departure = airport({ iataCode: code(raw.departureAirport), at: raw.departureTime })
+    const arrival = airport({ iataCode: code(raw.arrivalAirport), at: raw.arrivalTime })
     if (!departure || !arrival) return null
-    segments.push({ departure, arrival, airlineCode: typeof raw.carrierCode === 'string' ? raw.carrierCode : '' })
+    const carriers: unknown[] = Array.isArray(raw.carriersData) ? raw.carriersData : []
+    const carrier = record(carriers[0])
+    if (!airline && typeof carrier.name === 'string') airline = carrier.name
+    segments.push({ departure, arrival, airlineCode: typeof carrier.code === 'string' ? carrier.code : '' })
   }
+  const departure = airport({ iataCode: code(segment.departureAirport), at: segment.departureTime }) ?? segments[0].departure
+  const arrival = airport({ iataCode: code(segment.arrivalAirport), at: segment.arrivalTime }) ?? segments[segments.length - 1].arrival
+  const total = seconds(segment.totalTime) ?? (Date.parse(arrival.at) - Date.parse(departure.at)) / 1000
+  if (!(total > 0)) return null
   const airlineCode = segments[0].airlineCode
-  return { duration: itinerary.duration, stops: segments.length - 1, departure: segments[0].departure, arrival: segments[segments.length - 1].arrival, airlineCode, airline: airlineCode || 'Unbekannt', segments }
+  return { duration: isoDuration(total), stops: segments.length - 1, departure, arrival, airlineCode, airline: airline || airlineCode || 'Unbekannt', segments }
+}
+function money(value: unknown): { amount: number; currency: unknown } | null {
+  const total = record(value)
+  if (typeof total.units !== 'number' || !Number.isFinite(total.units)) return null
+  const nanos = typeof total.nanos === 'number' && Number.isFinite(total.nanos) ? total.nanos : 0
+  return { amount: Math.round((total.units + nanos / 1e9) * 100) / 100, currency: total.currencyCode }
 }
 export function isFlightOffer(value: unknown): value is FlightOffer {
   const f = record(value)
   return typeof f.id === 'string' && f.id.length > 0 && typeof f.price === 'number' && Number.isFinite(f.price) && f.price >= 0 && typeof f.currency === 'string' && /^[A-Z]{3}$/.test(f.currency) && typeof f.duration === 'string' && isNonNegativeInteger(f.stops) && !!airport(f.departure) && !!airport(f.arrival) && typeof f.airline === 'string' && typeof f.airlineCode === 'string' && (f.bookingLink === undefined || httpsBookingLink(f.bookingLink) !== undefined) && (f.outboundLeg === undefined || isFlightLeg(f.outboundLeg)) && (f.returnLeg === undefined || isFlightLeg(f.returnLeg)) && (f.testData === undefined || typeof f.testData === 'boolean')
 }
-// Adapter for the itinerary-shaped payload currently used by Booking COM 18.
+// Adapter for Booking COM (booking-com15) /api/v1/flights/searchFlights: { data: { flightOffers: [] } }.
 // Unknown upstream envelopes are errors, rather than successful empty searches.
+// The provider sends no booking URL, so offers carry none (no invented links).
 export function normalizeFlightOffers(payload: unknown, requireReturn = false): FlightOffer[] {
-  const data = record(payload).data
+  const data = record(record(payload).data).flightOffers
   if (!Array.isArray(data)) throw new Error('Unexpected flight provider response')
   const offers: FlightOffer[] = []
   const ids = new Set<string>()
   for (const raw of data) {
     const f = record(raw)
-    const itineraries: unknown[] = Array.isArray(f.itineraries) ? f.itineraries : []
-    const outboundLeg = normalizeLeg(itineraries[0])
-    const hasReturn = itineraries.length > 1
-    const returnLeg = hasReturn ? normalizeLeg(itineraries[1]) : null
+    const directions: unknown[] = Array.isArray(f.segments) ? f.segments : []
+    const outboundLeg = normalizeLeg(directions[0])
+    const hasReturn = directions.length > 1
+    const returnLeg = hasReturn ? normalizeLeg(directions[1]) : null
     if (!outboundLeg || (hasReturn && !returnLeg) || (requireReturn && !returnLeg)) continue
-    const rawPrice = record(f.price).total
-    if (!['string', 'number'].includes(typeof rawPrice) || rawPrice === '') continue
-    const price = Number(rawPrice)
-    const id = typeof f.id === 'string' ? f.id : typeof f.id === 'number' ? String(f.id) : ''
-    const offer = { id, price, currency: record(f.price).currency, duration: outboundLeg.duration, stops: outboundLeg.stops, departure: outboundLeg.departure, arrival: outboundLeg.arrival, airline: outboundLeg.airline, airlineCode: outboundLeg.airlineCode, outboundLeg, ...(returnLeg ? { returnLeg } : {}), bookingLink: httpsBookingLink(f.bookingLink ?? f.booking_link) }
+    const price = money(record(f.priceBreakdown).total)
+    if (!price) continue
+    const id = typeof f.token === 'string' ? f.token : ''
+    const offer = { id, price: price.amount, currency: price.currency, duration: outboundLeg.duration, stops: outboundLeg.stops, departure: outboundLeg.departure, arrival: outboundLeg.arrival, airline: outboundLeg.airline, airlineCode: outboundLeg.airlineCode, outboundLeg, ...(returnLeg ? { returnLeg } : {}) }
     if (!isFlightOffer(offer) || ids.has(id)) continue
     ids.add(id); offers.push(offer)
   }
