@@ -21,7 +21,11 @@ function Leg({ leg, label }: { leg: FlightLeg; label: string }) {
   </section>
 }
 export interface FavoriteControl { saved: boolean; disabled?: boolean; onToggle: () => void }
-export default function FlightCard({ flight, recommended = false, favorite }: { flight: FlightOffer; recommended?: boolean; favorite?: FavoriteControl }) {
+export interface TripChoice { selected: boolean; disabled?: boolean; onSelect: () => void }
+export function TripChoiceButton({ choice, label }: { choice: TripChoice; label: string }) {
+  return <button type="button" className={`trip-choice${choice.selected ? ' is-selected' : ''}`} aria-pressed={choice.selected} disabled={choice.disabled || choice.selected} onClick={choice.onSelect} aria-label={choice.selected ? `${label} ist in «Meine Reise»` : `${label} für meine Reise wählen`}>{choice.selected ? '✓ In «Meine Reise»' : 'Für meine Reise wählen'}</button>
+}
+export default function FlightCard({ flight, recommended = false, favorite, tripChoice }: { flight: FlightOffer; recommended?: boolean; favorite?: FavoriteControl; tripChoice?: TripChoice }) {
   const outbound = flight.outboundLeg || { duration: flight.duration, stops: flight.stops, departure: flight.departure, arrival: flight.arrival, airline: flight.airline, airlineCode: flight.airlineCode, segments: [] }
   return <article className="FlightCard offer-card space-y-4">
     {(recommended || favorite || flight.testData) && <div className="offer-card-top">
@@ -31,6 +35,7 @@ export default function FlightCard({ flight, recommended = false, favorite }: { 
     <Leg leg={outbound} label="Hinflug" />
     {flight.returnLeg && <Leg leg={flight.returnLeg} label="Rückflug" />}
     <p className="offer-price">{flight.price.toLocaleString('de-CH', { minimumFractionDigits: 2 })} {flight.currency} laut Anbieter{flight.returnLeg ? ' für Hin- und Rückflug' : ''}</p>
+    {tripChoice && <TripChoiceButton choice={tripChoice} label={`Flug ${flight.departure.iataCode} nach ${flight.arrival.iataCode}`}/>}
     {flight.testData ? <p className="text-sm text-gray-500">Testangebot aus der Duffel-Sandbox. Eine Buchung ist hier nicht möglich.</p> : <BookingLink url={flight.bookingLink} label="Zum Flugangebot" />}
   </article>
 }

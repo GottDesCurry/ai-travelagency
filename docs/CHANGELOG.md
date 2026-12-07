@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-02 – Branch `claude/ai-day-plan`
+
+- 2026-12-06: «Meine Reise»: Flug, Hotel und Tagesplan zu einer Reise zusammenstellen (lokal, validiert), Leiste mit Gesamtpreis auf der Startseite, Seite `/meine-reise` mit Buchungslink je Anbieter. Neue Reisedaten starten eine neue Reise.
+
+- KI-Tagesplan aus dem früheren PR #1 zurückgeholt: Interessen wählen, Plan für bis zu 14 Tage (Vormittag/Nachmittag/Abend, Tipps). Nur auf Knopfdruck, Rate Limit, Ausgabe geprüft (richtige Tageszahl, keine Links, keine Preise). Datenschutztext ergänzt.
+
 ## 2026-11-28 – Branch `claude/duffel-nuitee-sandbox`
 
 - Duffel-Flugsuche (Testmodus) und Nuitée/LiteAPI-Hotelsuche (Sandbox) als Adapter; aktiv nur mit `duffel_test_…` bzw. `sand_…`-Schlüssel, Live-Schlüssel werden ignoriert.

@@ -221,5 +221,40 @@ main>section:not(.hero):not(.section-wrap),main>div.max-w-5xl { margin-top:30px;
 /* Beta-Status vor der Suche */
 .service-notice { margin:0 0 18px; padding:14px 18px; border-radius:14px; border:1px solid #ffd27a55; background:#3a2a0a99; color:#ffe9bf; font-size:14px; line-height:1.6; }
 .service-notice p { margin:0; }
+
+/* KI-Tagesplan */
+.day-plan { display:grid; gap:18px; }
+.interest-chips { display:flex; flex-wrap:wrap; gap:8px; border:0; padding:0; margin:0; }
+.interest-chips legend { width:100%; margin-bottom:8px; }
+.interest-chip { min-height:44px; padding:8px 16px; border-radius:99px; border:1px solid #9bcaff40; background:#0b1a33aa; color:#cfe6ff; font-size:13px; cursor:pointer; }
+.interest-chip.is-on { background:#2589bb55; border-color:#60d5ff; color:#fff; }
+.interest-chip:focus-visible { outline:2px solid #9eeaff; outline-offset:2px; }
+.day-plan-actions { display:flex; flex-wrap:wrap; gap:10px; }
+.itinerary { display:grid; gap:14px; }
+.itinerary > p { margin:0; font-size:14px; line-height:1.7; }
+.day-list { list-style:none; margin:0; padding:0; display:grid; gap:12px; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); }
+.day-card { padding:18px 20px; border-radius:15px; border:1px solid #9bcaff2e; background:#0d1c36cc; overflow-wrap:anywhere; }
+.day-card h3 { margin:2px 0 10px; font-size:16px; }
+.day-card ul { margin:0; padding-left:18px; font-size:13px; line-height:1.7; color:var(--muted); }
+.day-number { margin:0; font-size:10px; letter-spacing:2px; color:#9eeaff; }
+.day-slots { margin:0; display:grid; gap:8px; }
+.day-slots dt { font-size:10px; letter-spacing:1.5px; text-transform:uppercase; color:#9eeaff; }
+.day-slots dd { margin:0; font-size:13px; line-height:1.6; color:var(--muted); }
+
+/* Meine Reise */
+.trip-choice { min-height:44px; padding:8px 16px; border-radius:12px; border:1px solid #60d5ff66; background:#123a5c88; color:#dff6ff; font-size:13px; cursor:pointer; }
+.trip-choice.is-selected { border-color:#6ee7b7; color:#c9ffe9; background:#0f3b2f99; cursor:default; }
+.trip-choice:disabled:not(.is-selected) { opacity:.45; cursor:not-allowed; }
+.trip-bar { position:sticky; bottom:12px; z-index:20; margin:0 auto 24px; width:min(1140px,calc(100% - 32px)); display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; padding:14px 18px; border-radius:16px; border:1px solid #60d5ff55; background:#0a1a33f2; box-shadow:0 12px 30px #0006; }
+.trip-bar > div { display:grid; gap:2px; min-width:0; font-size:13px; overflow-wrap:anywhere; }
+.trip-bar-message { color:var(--muted); }
+.my-trip { display:grid; gap:20px; }
+.trip-overview h2 { margin:0 0 6px; }
+.trip-overview p { margin:0 0 6px; }
+.trip-total { font-size:18px; }
+.trip-parts { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); }
+.trip-part { display:grid; gap:10px; align-content:start; }
+.trip-part p { margin:0; font-size:14px; }
+@media(max-width:600px) { .trip-bar { padding:10px 14px; gap:10px; bottom:8px; }.trip-bar-message { display:none; }.trip-bar .primary-button { min-height:44px; padding:10px 16px; } }
 .offer-badges { display:flex; flex-wrap:wrap; gap:8px; }
 .test-badge { display:inline-flex; align-self:flex-start; border:1px solid #ffd27a66; background:#3a2a0a99; color:#ffe2a8; border-radius:99px; padding:5px 11px; font-size:11px; }

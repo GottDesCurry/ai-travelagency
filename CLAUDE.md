@@ -9,7 +9,7 @@ AI TravelAgency (Arbeitsmarke «Book Repeat»): KI-gestützte Reisesuche. Next.j
 ## Verbindliche Regeln des Betreibers
 
 1. Live-Anbieter: **Booking.com über RapidAPI** plus **OpenAI**. Zusätzlich vom Betreiber am 28.11.2026 freigegeben: **Duffel** (Flüge) und **Nuitée/LiteAPI** (Hotels), nur Testumgebung/Sandbox, nur Suche. Live-Schlüssel oder Buchungen erst nach ausdrücklicher Freigabe. Kein Amadeus, Skyscanner, Kiwi oder andere Anbieter, auch keine Platzhalter.
-2. Bestehende OpenAI-Funktionen nie entfernen: `/api/parse-trip`, `/api/ai-correct-city`, `/api/ai` (Ranking).
+2. Bestehende OpenAI-Funktionen nie entfernen: `/api/parse-trip`, `/api/ai-correct-city`, `/api/ai` (Ranking), `/api/itinerary` (Tagesplan).
 3. Keine erfundenen Angebote, Preise, Verfügbarkeiten, Tags, Bewertungen oder Buchungslinks. Die KI wählt nur vorhandene Angebots-IDs; Originaldaten werden serverseitig zugeordnet.
 4. Kein `any`, keine abgeschalteten ESLint-/TS-Regeln, Laufzeitvalidierung für alle externen Daten (`unknown` + Type Guards).
 5. Keine Schlüssel im Code, in Logs, Docs oder mit `NEXT_PUBLIC_`. Nur `RAPIDAPI_KEY`, `OPENAI_API_KEY`, `DUFFEL_ACCESS_TOKEN` (Test) und `LITEAPI_KEY` (Sandbox), serverseitig.

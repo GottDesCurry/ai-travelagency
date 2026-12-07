@@ -26,10 +26,10 @@ Der frühere Vercel-Fehler `Can't resolve '@/lib/amadeus'` (Commit dac2b9d) ist 
 | `npm audit --omit=dev` | 0 Schwachstellen (nach Update auf Next 15.5.29, axios 1.21) |
 | `npx tsc --noEmit` | ok |
 | `npx eslint .` | ok, `no-explicit-any` wieder aktiv, 0 `any` im Code |
-| `npm test` | 68/68 |
+| `npm test` | 76/76 |
 | `npm run build` | ok |
 | `npm run smoke` | ok (Seite + 10 API-Fälle ohne Schlüssel) |
-| `npm run e2e` | 42/42 (Desktop + Mobile, alle APIs gemockt) |
+| `npm run e2e` | 46/46 (Desktop + Mobile, alle APIs gemockt) |
 | Echte API-Tests | **nicht möglich**: keine Schlüssel in dieser Umgebung, Zugänge laut letzter Live-Prüfung gesperrt |
 
 ## Externe Blocker (Entscheidung des Betreibers nötig)
@@ -55,6 +55,8 @@ Der frühere Vercel-Fehler `Can't resolve '@/lib/amadeus'` (Commit dac2b9d) ist 
 | Merkliste (Herz, lokal, max. 30) | umgesetzt, Mock-getestet |
 | Günstigste Kombination Flug + Hotel | umgesetzt (nur gleiche Währung, keine Umrechnung) |
 | Kalender sperrt vergangene Daten | umgesetzt |
+| KI-Tagesplan | umgesetzt, Mock-getestet (braucht OpenAI-Guthaben) |
+| «Meine Reise» (Flug + Hotel + Tagesplan, lokal) | umgesetzt, Mock-getestet |
 | Duffel-Flüge / Nuitée-Hotels (Sandbox, nur Suche) | umgesetzt, Mock-getestet; Schema nicht live bestätigt, Sandbox-Konten fehlen noch |
 | FlightCard: Airline-Logo | offen (früher externer Dienst airhex, Lizenz/Schlüssel ungeklärt) |
 | HotelCard: Sterne, Bewertungszahl, Rezensionen, Tags | offen; erst nach Live-Schema von Booking COM (booking-com15) abbildbar (nichts erfinden) |
