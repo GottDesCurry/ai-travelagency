@@ -21,13 +21,13 @@ Stadterkennung src/lib/city-lookup.ts (lokal, ohne KI)
   │  unbekannt → POST /api/ai-correct-city (OpenAI, Cache) → erneut lokal
   │  weiterhin unbekannt/mehrdeutig → Fehlermeldung, kein Anbieteraufruf
   ▼
-GET /api/flights-aggregated → searchFlights → booking-com18 /flights/search
+GET /api/flights-aggregated → searchFlights → booking-com15 /api/v1/flights/searchFlights
   │  normalizeFlightOffers (unknown → FlightOffer[], ungültige Angebote verworfen)
   ▼
 alle Angebote anzeigen; bis 15 günstigste → POST /api/ai → nur IDs → selectFlightIds
   │  KI-Fehler/Limit → fallbackFlights (Preis, Stopps)
   ▼
-GET /api/hotels → booking-com18 /stays/auto-complete → /stays/search → normalizeHotelOffers
+GET /api/hotels → booking-com15 /api/v1/hotels/searchDestination → /api/v1/hotels/searchHotels → normalizeHotelOffers
   ▼
 FlightCard / HotelCard → BookingLink (nur https, ohne Zugangsdaten in der URL)
 ```

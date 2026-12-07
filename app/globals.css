@@ -256,3 +256,5 @@ main>section:not(.hero):not(.section-wrap),main>div.max-w-5xl { margin-top:30px;
 .trip-part { display:grid; gap:10px; align-content:start; }
 .trip-part p { margin:0; font-size:14px; }
 @media(max-width:600px) { .trip-bar { padding:10px 14px; gap:10px; bottom:8px; }.trip-bar-message { display:none; }.trip-bar .primary-button { min-height:44px; padding:10px 16px; } }
+.offer-badges { display:flex; flex-wrap:wrap; gap:8px; }
+.test-badge { display:inline-flex; align-self:flex-start; border:1px solid #ffd27a66; background:#3a2a0a99; color:#ffe2a8; border-radius:99px; padding:5px 11px; font-size:11px; }
