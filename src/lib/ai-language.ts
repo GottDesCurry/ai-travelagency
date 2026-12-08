@@ -4,6 +4,9 @@ import { DEFAULT_LOCALE, isLocale, type Locale } from './i18n'
 const AI_LANGUAGE: Record<Locale, string> = {
   de: 'auf Deutsch (Schweizer Rechtschreibung, kein ß)',
   en: 'auf Englisch (britische Rechtschreibung)',
+  fr: 'auf Französisch',
+  it: 'auf Italienisch',
+  es: 'auf Spanisch',
   nl: 'auf Niederländisch',
 }
 export function aiLanguage(locale: Locale): string { return AI_LANGUAGE[locale] }
