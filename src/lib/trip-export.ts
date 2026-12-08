@@ -1,11 +1,13 @@
 import { decodeMyTrip, encodeMyTrip, type MyTrip } from './my-trip'
+import { trustedProviderLink } from './flight-offers'
+import type { Favorite } from './favorites'
 
 // Export «Meine Reise» without a server: an iCalendar file (all-day entries; exact flight times are
 // not stored in the trip) and a share link that carries the trip in the URL fragment, which
 // browsers never send to the server.
 
 function escapeText(value: string): string {
-  return value.replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n')
+  return value.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n')
 }
 // RFC 5545: lines longer than 75 octets are folded; continuation lines start with a space.
 function fold(line: string): string {
@@ -71,5 +73,14 @@ export function tripShareHash(trip: MyTrip): string {
 /** Reads a shared trip from a URL fragment; anything invalid is ignored. */
 export function tripFromShareHash(hash: string): MyTrip | null {
   if (!hash.startsWith(SHARE_PREFIX) || hash.length > 140000) return null
-  return decodeMyTrip(fromBase64Url(hash.slice(SHARE_PREFIX.length)))
+  const trip = decodeMyTrip(fromBase64Url(hash.slice(SHARE_PREFIX.length)))
+  if (!trip) return null
+  // Anyone can craft a share link. Booking buttons only keep links to known provider sites.
+  const safe = (item: Favorite): Favorite => {
+    const link = trustedProviderLink(item.link)
+    const rest: Favorite = { ...item }
+    delete rest.link
+    return link ? { ...rest, link } : rest
+  }
+  return { ...trip, ...(trip.flight ? { flight: safe(trip.flight) } : {}), ...(trip.hotel ? { hotel: safe(trip.hotel) } : {}) }
 }
