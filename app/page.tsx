@@ -6,6 +6,10 @@ import { airportCode, hotelCityName, resolveCity, unresolvedCityMessage } from '
 import FlightCard from '@/components/FlightCard'
 import FlightResultsControls from '@/components/FlightResultsControls'
 import PriceCheck, { type AlternativeSearch, type SearchedTrip } from '@/components/PriceCheck'
+import PriceWatchList from '@/components/PriceWatchList'
+import TravelAdvisor from '@/components/TravelAdvisor'
+import { usePriceWatch } from '@/components/usePriceWatch'
+import { watchId } from '@/lib/price-watch'
 import HotelResultsControls from '@/components/HotelResultsControls'
 import { filterHotels, NO_HOTEL_FILTERS, type HotelFilters } from '@/lib/hotel-filters'
 import { filterFlights, sortFlights, NO_FLIGHT_FILTERS, type FlightFilters, type FlightSort } from '@/lib/flight-filters'
@@ -99,6 +103,7 @@ export default function Home() {
   const [hotelDone, setHotelDone] = useState(false)
   const [today, setToday] = useState('')
   const favorites = useFavorites()
+  const priceWatch = usePriceWatch()
   const myTrip = useMyTrip()
   // Set after mount so server and client render the same markup.
   useEffect(() => { setToday(new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Zurich' })) }, [])
@@ -255,6 +260,7 @@ export default function Home() {
     if (change.destination) setDestination(change.destination)
     if (change.date) setDate(change.date)
     if (change.returnDate !== undefined) setReturnDate(change.returnDate)
+    if (change.people) setPeople(change.people)
     setPrompt('')
     setPendingSearch(true)
     document.getElementById('search-title')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' })
@@ -272,6 +278,18 @@ export default function Home() {
     'aria-invalid': invalidFields.includes(id) || undefined,
     'aria-describedby': invalidFields.includes(id) ? 'search-error' : undefined,
   })
+
+  // A new search of a watched route updates its price without any extra request. The ref
+  // keeps the latest watch list, so the effect runs only when new results arrive.
+  const recordWatchedPrice = useRef(priceWatch.record)
+  useEffect(() => { recordWatchedPrice.current = priceWatch.record })
+  useEffect(() => {
+    if (!searchedTrip || !flightResults.length) return
+    const currency = flightResults[0].currency
+    recordWatchedPrice.current(watchId(searchedTrip), Math.min(...flightResults.filter(offer => offer.currency === currency).map(offer => offer.price)), currency)
+  }, [flightResults, searchedTrip])
+  const cheapestFlight = useMemo(() => flightResults.reduce<FlightOffer | null>((best, offer) => !best || offer.price < best.price ? offer : best, null), [flightResults])
+  const advisorOrigin = useMemo(() => airportCode(resolveCity(origin)), [origin])
 
   const chooseDestination = (code: string) => {
     setDestination(code)
@@ -344,7 +362,7 @@ export default function Home() {
     </section>}
     {flightResults.length > 0 && <section className="section-wrap" aria-labelledby="flights-title">
       <div className="section-heading"><h2 id="flights-title">Flüge · {flightResults.length} Angebote</h2><p>Alle gültigen Angebote des Anbieters. Preise können bis zu 15 Minuten alt sein, der aktuelle Preis steht beim Anbieter.</p></div>
-      {searchedTrip && <PriceCheck flights={flightResults} trip={searchedTrip} disabled={loading} onSearch={searchAlternative}/>}
+      {searchedTrip && <PriceCheck flights={flightResults} trip={searchedTrip} disabled={loading} onSearch={searchAlternative} watch={cheapestFlight ? { saved: priceWatch.items.some(item => item.id === watchId(searchedTrip)), disabled: !priceWatch.ready, onWatch: () => priceWatch.watch({ origin: searchedTrip.origin, destination: searchedTrip.destination, date: searchedTrip.date, returnDate: searchedTrip.returnDate, people: searchedTrip.people, currency: cheapestFlight.currency }, cheapestFlight.price) } : undefined}/>}
       <FlightResultsControls flights={flightResults} sort={flightSort} onSort={setFlightSort} filters={flightFilters} onFilters={setFlightFilters} filtered={visibleFlights}/>
       <p className="subtle-note">Empfehlungen vergleichen eine Auswahl der günstigsten Angebote. Bei KI-Ausfall zählen Preis und Zwischenstopps.</p>
       {visibleFlights.length === 0 ? <div className="empty-results"><p>Keine Flüge passen zu deinen Filtern.</p><button type="button" onClick={() => setFlightFilters(NO_FLIGHT_FILTERS)} className="secondary-button">Alle Flüge anzeigen</button></div> : <div className="offer-grid">{visibleFlights.map(flight => <div key={flight.id} className="offer-wrap">
@@ -358,6 +376,8 @@ export default function Home() {
       <div className="offer-grid">{sortedHotels.slice(0, hotelLimit).map(hotel => <HotelCard key={hotel.id} hotel={hotel} stay={searched ?? undefined} favorite={{ saved: favorites.has(favoriteKey('hotel', hotel.id || hotel.name)), disabled: !favorites.ready, onToggle: () => favorites.toggle(favoriteFromHotel(hotel)) }} tripChoice={{ selected: tripMatches && myTrip.trip?.hotel?.key === favoriteKey('hotel', hotel.id || hotel.name), disabled: !myTrip.ready, onSelect: () => myTrip.add(tripContext, { hotel: favoriteFromHotel(hotel) }, 'Hotel') }}/>)}</div>
       {sortedHotels.length > hotelLimit && <div className="more-results"><button type="button" className="secondary-button" onClick={() => setHotelLimit(limit => limit + HOTEL_PAGE)}>Weitere Hotels anzeigen</button></div>}
     </section>}
+    <PriceWatchList items={priceWatch.items} message={priceWatch.message} today={today} disabled={loading} onRecord={priceWatch.record} onRemove={priceWatch.remove} onOpen={watch => { setSearchFlights(true); searchAlternative({ origin: watch.origin, destination: watch.destination, date: watch.date, returnDate: watch.returnDate, people: watch.people }) }}/>
+    <TravelAdvisor origin={advisorOrigin} date={date} returnDate={returnDate} people={people} disabled={loading} onChoose={chooseDestination}/>
     <FavoritesPanel items={favorites.items} message={favorites.message} onRemove={favorites.remove} onClear={favorites.clear}/>
     <DayPlan destination={planDestination} date={date} returnDate={returnDate} people={people} saved={false} onSave={plan => myTrip.add(tripContext, { plan }, 'Tagesplan')}/>
     <TripBar trip={myTrip.trip} message={myTrip.message}/>

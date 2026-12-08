@@ -430,3 +430,44 @@ test('prices say how many people and nights they cover',async({page})=>{
  await expect(page.locator('.FlightCard .price-note')).toHaveText('Gesamtpreis, 2 Personen laut Anbieter · ≈ 150.50 CHF pro Person')
  await expect(page.locator('.HotelCard .price-note')).toHaveText('Gesamtpreis für 4 Nächte, 2 Personen · ≈ 125.00 CHF pro Nacht')
 })
+test('two one-way tickets are compared on request and a price can be watched across reloads',async({page})=>{
+ const leg=(from:string,to:string,at:string)=>({duration:'PT2H',stops:0,departure:{iataCode:from,at},arrival:{iataCode:to,at},airline:'LX',airlineCode:'LX',segments:[{departure:{iataCode:from,at},arrival:{iataCode:to,at},airlineCode:'LX'}]})
+ const roundTrip={id:'rt',price:300,currency:'CHF',duration:'PT2H',stops:0,departure:{iataCode:'ZRH',at:'2099-01-01T10:00:00'},arrival:{iataCode:'BER',at:'2099-01-01T12:00:00'},airline:'Swiss',airlineCode:'LX',outboundLeg:leg('ZRH','BER','2099-01-01T10:00:00'),returnLeg:leg('BER','ZRH','2099-01-05T10:00:00'),bookingLink:'https://example.com/rt'}
+ const out={...roundTrip,id:'out',price:110,airline:'easyJet',returnLeg:undefined,bookingLink:'https://example.com/out'}
+ const back={...roundTrip,id:'back',price:120,airline:'Eurowings',departure:{iataCode:'BER',at:'2099-01-05T18:00:00'},arrival:{iataCode:'ZRH',at:'2099-01-05T20:00:00'},outboundLeg:leg('BER','ZRH','2099-01-05T18:00:00'),returnLeg:undefined,bookingLink:'https://example.com/back'}
+ let roundTripPrice=300
+ await page.route('**/api/flights-aggregated?*',route=>{const q=new URL(route.request().url()).searchParams;if(!q.get('returnDate'))return route.fulfill({json:[q.get('origin')==='ZRH'?out:back]});return route.fulfill({json:[{...roundTrip,price:roundTripPrice}]})})
+ await page.route('**/api/ai',route=>route.fulfill({json:[]}))
+ await page.goto('/');await fillTrip(page);await page.getByLabel('Hotels suchen').uncheck()
+ await page.getByRole('button',{name:/Suche starten/}).click()
+ const check=page.getByRole('region',{name:/Günstigster Flug/})
+ await check.getByRole('button',{name:'Einzelflüge vergleichen'}).click()
+ await expect(check.getByText('CHF 70 günstiger mit zwei Einzelflügen')).toBeVisible()
+ await expect(check.getByRole('link',{name:'Hinflug ansehen'})).toHaveAttribute('href','https://example.com/out')
+ await expect(check.getByRole('link',{name:'Rückflug ansehen'})).toHaveAttribute('href','https://example.com/back')
+ await check.getByRole('button',{name:'Preis beobachten (jetzt CHF 300)'}).click()
+ await expect(check.getByRole('button',{name:'✓ Preis wird beobachtet'})).toBeDisabled()
+ const watchList=page.getByRole('region',{name:'Deine beobachteten Flüge'})
+ await expect(watchList).toContainText('ZRH → BER')
+ roundTripPrice=260
+ await page.reload()
+ await watchList.getByRole('button',{name:'Jetzt prüfen'}).click()
+ await expect(watchList).toContainText('CHF 40 günstiger')
+})
+test('the AI advisor suggests known destinations and prices come from the provider on request',async({page})=>{
+ let advisorBody:Record<string,unknown>={}
+ await page.route('**/api/advisor',async route=>{advisorBody=JSON.parse(route.request().postData()||'{}');await route.fulfill({json:{intro:'Zwei warme Ziele im März.',budget:500,month:3,suggestions:[{code:'LIS',city:'Lissabon',country:'Portugal',reason:'Mild und sonnig.'},{code:'MLA',city:'Malta',country:'Malta',reason:'Warm und nah.'}]}})})
+ await page.route('**/api/flight-prices?*',route=>route.fulfill({json:[{date:'2099-01-02',price:180,currency:'CHF'},{date:'2099-01-01',price:150,currency:'CHF'}]}))
+ await page.goto('/')
+ const advisor=page.getByRole('region',{name:/Noch kein Ziel/})
+ await advisor.getByLabel('Reisewunsch für den Berater').fill('Im März warm, unter 500 CHF')
+ await advisor.getByRole('button',{name:'Ziele vorschlagen'}).click()
+ await expect(advisor).toContainText('Lissabon')
+ expect(advisorBody).toEqual({wish:'Im März warm, unter 500 CHF',origin:'ZRH'})
+ await expect(advisor.getByRole('button',{name:'Flugpreis prüfen'}).first()).toBeDisabled()
+ await fillTrip(page)
+ await advisor.getByRole('button',{name:'Flugpreis prüfen'}).first().click()
+ await expect(advisor).toContainText('Flug ab CHF 150 am 2099-01-01 · im Budget (nur Flug)')
+ await advisor.getByRole('button',{name:'Als Reiseziel übernehmen'}).nth(1).click()
+ await expect(page.getByLabel('Reiseziel',{exact:true})).toHaveValue('MLA')
+})
