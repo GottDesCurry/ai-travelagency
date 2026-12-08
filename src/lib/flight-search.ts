@@ -1,10 +1,10 @@
 import axios from 'axios'
 import { providerFailure } from './provider-errors'
-import { normalizeFlightOffers, isFlightOffer, type FlightOffer } from './flight-offers'
+import { normalizeFlightOffers, isFlightOffer, mergeFlightOffers, type FlightOffer } from './flight-offers'
 import { cacheKey, readCache, writeCache } from './provider-cache'
 import { validateTravelDates, validAdults } from './trip-search'
 import { duffelTestToken } from './sandbox-providers'
-import { bookingFlightLink } from './booking-deeplinks'
+import { bookingFlightLink, placeId } from './booking-deeplinks'
 import { searchDuffel } from './duffel'
 
 type Query = Record<string, unknown>
@@ -24,33 +24,50 @@ export async function searchFlights(query: Query): Promise<SearchResult> {
   const dateError = validateTravelDates(date, returnDate)
   if (dateError) return invalid(dateError)
   const duffel = duffelTestToken()
-  if (duffel) {
-    // Sandbox environment (e.g. Vercel Preview): Duffel test offers replace the RapidAPI search.
-    try {
-      return { status: 200, body: await searchDuffel(duffel, { origin, destination, date: String(date), ...(returnDate ? { returnDate: String(returnDate) } : {}), adults: Number(adults) }) }
-    } catch (error) {
-      const failure = providerFailure(error, 'Flug')
-      console.warn(`[duffel] ${failure.code} (${failure.upstream})`)
-      return invalid(failure.message, failure.status)
-    }
+  const hasRapid = Boolean(process.env.RAPIDAPI_KEY)
+  if (!duffel && !hasRapid) return invalid('Die Flugsuche ist noch nicht konfiguriert.', 503)
+  const context = { origin, destination, date: String(date), ...(typeof returnDate === 'string' && returnDate ? { returnDate } : {}), adults: Number(adults) }
+  // Every configured source is searched in parallel and the results are compared. A source
+  // that fails does not hide the offers of the others; only if all fail is the search an error.
+  const results = await Promise.all([
+    ...(hasRapid ? [searchBooking(context)] : []),
+    ...(duffel ? [searchDuffelSource(duffel, context)] : []),
+  ])
+  const lists = results.flatMap(result => Array.isArray(result.body) ? [result.body] : [])
+  if (!lists.length) return results[0]
+  return { status: 200, body: mergeFlightOffers(lists), ...(results.length === 1 && results[0].cached ? { cached: true } : {}) }
+}
+
+interface Context { origin: string; destination: string; date: string; returnDate?: string; adults: number }
+
+async function searchDuffelSource(token: string, context: Context): Promise<SearchResult> {
+  try {
+    const offers = await searchDuffel(token, context)
+    return { status: 200, body: offers.map(offer => ({ ...offer, provider: 'duffel' as const })) }
+  } catch (error) {
+    const failure = providerFailure(error, 'Flug')
+    console.warn(`[duffel] ${failure.code} (${failure.upstream})`)
+    return { status: failure.status, body: { error: failure.message } }
   }
-  if (!process.env.RAPIDAPI_KEY) return invalid('Die Flugsuche ist noch nicht konfiguriert.', 503)
-  const key = cacheKey('flights', { origin, destination, date, returnDate, adults })
+}
+
+async function searchBooking(context: Context): Promise<SearchResult> {
+  const { origin, destination, date, returnDate, adults } = context
+  const key = cacheKey('flights', { origin, destination, date, returnDate, adults: String(adults) })
   const cached = readCache(key, isOfferList)
   if (cached) return { status: 200, body: cached, cached: true }
   try {
     const response = await axios.get(`https://${API_HOST}/api/v1/flights/searchFlights`, {
       timeout: 15000,
       headers: { 'X-RapidAPI-Key': process.env.RAPIDAPI_KEY, 'X-RapidAPI-Host': API_HOST },
-      params: { fromId: `${origin}.AIRPORT`, toId: `${destination}.AIRPORT`, departDate: date, ...(returnDate ? { returnDate } : {}), adults, cabinClass: 'ECONOMY', currency_code: 'CHF' }
+      params: { fromId: placeId(origin), toId: placeId(destination), departDate: date, ...(returnDate ? { returnDate } : {}), adults: String(adults), cabinClass: 'ECONOMY', currency_code: 'CHF' }
     })
-    const context = { origin, destination, date: String(date), ...(returnDate ? { returnDate } : {}), adults: Number(adults) }
-    const offers = normalizeFlightOffers(response.data, Boolean(returnDate)).map(offer => ({ ...offer, bookingLink: bookingFlightLink(offer.id, context) }))
+    const offers = normalizeFlightOffers(response.data, Boolean(returnDate)).map(offer => ({ ...offer, provider: 'booking' as const, bookingLink: bookingFlightLink(offer.id, context) }))
     if (offers.length) writeCache(key, offers)
     return { status: 200, body: offers }
   } catch (error) {
     const failure = providerFailure(error, 'Flug')
     console.warn(`[flight-provider] ${failure.code} (${failure.upstream})`)
-    return invalid(failure.message, failure.status)
+    return { status: failure.status, body: { error: failure.message } }
   }
 }

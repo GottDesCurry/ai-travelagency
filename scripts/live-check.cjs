@@ -1,7 +1,8 @@
 // Manual live check after a key change. Sends at most 3 RapidAPI requests (location, hotels,
 // flights), 1 Duffel test-mode and 1 Nuitée sandbox request when those keys are set, and, only with --openai, 1 tiny OpenAI request. Prints status codes, the response
 // shape (field names, no values) and how many offers our normalizers accept. Never prints keys.
-// Usage: RAPIDAPI_KEY=... [OPENAI_API_KEY=...] npm run live-check [-- --openai]
+// With --prices, 2 more RapidAPI requests (price calendar, city-wide London search).
+// Usage: RAPIDAPI_KEY=... [OPENAI_API_KEY=...] npm run live-check [-- --openai] [--prices]
 const fs = require('node:fs'), path = require('node:path'), Module = require('node:module'), ts = require('typescript')
 const root = path.join(__dirname, '..')
 function load(file, deps = {}) {
@@ -11,6 +12,7 @@ function load(file, deps = {}) {
   return m.exports
 }
 const deeplinks = load('src/lib/booking-deeplinks.ts'), flights = load('src/lib/flight-offers.ts'), hotels = load('src/lib/hotel-offers.ts', { './flight-offers': flights })
+const trip = load('src/lib/trip-search.ts'), calendar = load('src/lib/flight-calendar.ts', { './flight-offers': flights, './trip-search': trip })
 const duffel = load('src/lib/duffel.ts', { './flight-offers': flights }), lite = load('src/lib/liteapi.ts', { './flight-offers': flights })
 const HOST = 'booking-com15.p.rapidapi.com' // RapidAPI «Booking COM» by DataCrawler
 const secrets = [process.env.RAPIDAPI_KEY, process.env.OPENAI_API_KEY, process.env.DUFFEL_ACCESS_TOKEN, process.env.LITEAPI_KEY].filter(Boolean)
@@ -74,6 +76,13 @@ async function main() {
       const lengths = offers.map(o => o.id.length)
       console.log(`Buchungslinks Flüge: ${linked.length}/${offers.length} · Token-Länge ${Math.min(...lengths)}–${Math.max(...lengths)}`)
     } catch { /* schema problem already reported */ }
+  }
+  if (process.argv.includes('--prices')) {
+    // Two more requests: the price calendar and a city-wide search (all London airports).
+    const prices = await rapid('/api/v1/flights/getMinPrice', { fromId: 'ZRH.AIRPORT', toId: 'BER.AIRPORT', departDate: checkin, returnDate: checkout, cabinClass: 'ECONOMY', currency_code: 'CHF' })
+    report('Preiskalender ZRH ⇄ BER', prices, prices.status === 200 ? normalized(() => calendar.normalizeCalendar(prices.body)) : '')
+    const city = await rapid('/api/v1/flights/searchFlights', { fromId: 'ZRH.AIRPORT', toId: 'LON.CITY', departDate: checkin, returnDate: checkout, adults: '1', cabinClass: 'ECONOMY', currency_code: 'CHF' })
+    report('Flüge ZRH ⇄ London (alle Flughäfen)', city, city.status === 200 ? normalized(() => flights.normalizeFlightOffers(city.body, true)) : '')
   }
   if (process.argv.includes('--openai')) {
     if (!process.env.OPENAI_API_KEY) console.log('\nOPENAI_API_KEY fehlt, OpenAI-Test übersprungen.')

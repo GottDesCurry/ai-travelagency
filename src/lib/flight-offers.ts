@@ -28,6 +28,20 @@ export interface FlightOffer {
   returnLeg?: FlightLeg
   /** Offer from a provider sandbox/test mode: shown, but marked and not bookable. */
   testData?: boolean
+  /** Source that delivered this offer. */
+  provider?: FlightProvider
+  /** The same itinerary at other sources (only real provider prices, never estimates). */
+  alsoAt?: PriceElsewhere[]
+}
+export type FlightProvider = 'booking' | 'duffel'
+export interface PriceElsewhere { provider: FlightProvider; price: number; currency: string; testData?: boolean }
+export const PROVIDER_LABELS: Record<FlightProvider, string> = { booking: 'Booking.com', duffel: 'Duffel (Test)' }
+function isProvider(value: unknown): value is FlightProvider {
+  return value === 'booking' || value === 'duffel'
+}
+function isPriceElsewhere(value: unknown): value is PriceElsewhere {
+  const p = record(value)
+  return isProvider(p.provider) && typeof p.price === 'number' && Number.isFinite(p.price) && p.price >= 0 && typeof p.currency === 'string' && /^[A-Z]{3}$/.test(p.currency) && (p.testData === undefined || typeof p.testData === 'boolean')
 }
 
 export type UnknownRecord = Record<string, unknown>
@@ -97,7 +111,7 @@ function money(value: unknown): { amount: number; currency: unknown } | null {
 }
 export function isFlightOffer(value: unknown): value is FlightOffer {
   const f = record(value)
-  return typeof f.id === 'string' && f.id.length > 0 && typeof f.price === 'number' && Number.isFinite(f.price) && f.price >= 0 && typeof f.currency === 'string' && /^[A-Z]{3}$/.test(f.currency) && typeof f.duration === 'string' && isNonNegativeInteger(f.stops) && !!airport(f.departure) && !!airport(f.arrival) && typeof f.airline === 'string' && typeof f.airlineCode === 'string' && (f.bookingLink === undefined || httpsBookingLink(f.bookingLink) !== undefined) && (f.outboundLeg === undefined || isFlightLeg(f.outboundLeg)) && (f.returnLeg === undefined || isFlightLeg(f.returnLeg)) && (f.testData === undefined || typeof f.testData === 'boolean')
+  return typeof f.id === 'string' && f.id.length > 0 && typeof f.price === 'number' && Number.isFinite(f.price) && f.price >= 0 && typeof f.currency === 'string' && /^[A-Z]{3}$/.test(f.currency) && typeof f.duration === 'string' && isNonNegativeInteger(f.stops) && !!airport(f.departure) && !!airport(f.arrival) && typeof f.airline === 'string' && typeof f.airlineCode === 'string' && (f.bookingLink === undefined || httpsBookingLink(f.bookingLink) !== undefined) && (f.outboundLeg === undefined || isFlightLeg(f.outboundLeg)) && (f.returnLeg === undefined || isFlightLeg(f.returnLeg)) && (f.testData === undefined || typeof f.testData === 'boolean') && (f.provider === undefined || isProvider(f.provider)) && (f.alsoAt === undefined || (Array.isArray(f.alsoAt) && f.alsoAt.every(isPriceElsewhere)))
 }
 // Adapter for Booking COM (booking-com15) /api/v1/flights/searchFlights: { data: { flightOffers: [] } }.
 // Unknown upstream envelopes are errors, rather than successful empty searches.
@@ -132,4 +146,36 @@ export function selectFlightIds(offers: FlightOffer[], ids: unknown): FlightOffe
   const lookup = new Map(offers.map(offer => [offer.id, offer]))
   if (ids.some(id => !lookup.has(id))) return fallbackFlights(offers)
   return ids.map(id => lookup.get(id)!)
+}
+
+/** Same flights (airline code, airports and local times of every segment, both directions) → same key. */
+export function itineraryKey(offer: FlightOffer): string {
+  const legs = [offer.outboundLeg, offer.returnLeg].filter((leg): leg is FlightLeg => !!leg)
+  if (!legs.length) return `${offer.airlineCode}|${offer.departure.iataCode}@${offer.departure.at}|${offer.arrival.iataCode}@${offer.arrival.at}`
+  return legs.map(leg => leg.segments.map(s => `${s.airlineCode}|${s.departure.iataCode}@${s.departure.at.slice(0, 16)}|${s.arrival.iataCode}@${s.arrival.at.slice(0, 16)}`).join('>')).join('<>')
+}
+/**
+ * Merges the offers of several sources. When two sources sell the same itinerary in the same
+ * currency, the cheaper offer stays and the other price is kept in `alsoAt`, so the traveller
+ * sees where it costs what. Different currencies are never compared (no conversion).
+ */
+export function mergeFlightOffers(lists: FlightOffer[][]): FlightOffer[] {
+  const byKey = new Map<string, FlightOffer>()
+  const ids = new Set<string>()
+  const result: FlightOffer[] = []
+  for (const list of lists) for (const offer of list) {
+    if (ids.has(offer.id)) continue
+    const key = `${itineraryKey(offer)}#${offer.currency}`
+    const existing = byKey.get(key)
+    if (existing && existing.provider !== offer.provider && offer.provider && existing.provider) {
+      const [winner, loser] = offer.price < existing.price ? [offer, existing] : [existing, offer]
+      const merged: FlightOffer = { ...winner, alsoAt: [...(winner.alsoAt ?? []), { provider: loser.provider!, price: loser.price, currency: loser.currency, ...(loser.testData ? { testData: true } : {}) }] }
+      result[result.indexOf(existing)] = merged
+      byKey.set(key, merged); ids.add(offer.id)
+      continue
+    }
+    if (!existing) byKey.set(key, offer)
+    ids.add(offer.id); result.push(offer)
+  }
+  return result
 }
