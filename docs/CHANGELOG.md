@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-08 – Branch `claude/hotel-cards`
+
+- Hotels: alle bis zu 20 Treffer der einen Anbieterabfrage werden genutzt (vorher 3), 6 sichtbar, «Weitere Hotels anzeigen», Sortierung nach Preis oder Bewertung. Keine zusätzlichen API-Anfragen.
+- Neue Hotelkarte: grösseres Foto (Booking.com-CDN 500 px statt 60 px, bei Fehler Platzhalter), Sterne und Bewertung mit Anzahl direkt vom Anbieter, Gesamtpreis gross.
+
 ## 2026-12-08 – Branch `claude/flight-link-fix`
 
 - Flug-Buchungslinks: echte Booking-COM-Tokens sind 778–846 Zeichen lang; die Grenze lag bei 512, deshalb hatte keine Flugkarte einen Link. Jetzt bis 4096 Zeichen, prozent-kodiert. Live-Check: 15/15 Flüge mit Link.

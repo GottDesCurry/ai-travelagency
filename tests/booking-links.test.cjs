@@ -43,3 +43,9 @@ test('the favorite heart is optional and announces its state',()=>{
  const on=renderToStaticMarkup(React.createElement(HotelCard,{hotel:{id:'h',name:'Hotel Mitte',address:'Berlin',rating:'',price:null,currency:'EUR'},favorite:{saved:true,onToggle(){}}}))
  assert.match(on,/aria-pressed="true"/);assert.match(on,/Hotel Hotel Mitte von der Merkliste entfernen/)
 })
+test('hotel card shows provider stars, review score and count without inventing missing ones',()=>{
+ const html=renderToStaticMarkup(React.createElement(HotelCard,{hotel:{id:'h',name:'Hotel Adlon',address:'Mitte',rating:'Hervorragend (9.1/10)',price:500,currency:'CHF',stars:5,reviewScore:9.1,reviewCount:2345,bookingLink:'https://www.booking.com/x'}}))
+ assert.match(html,/aria-label="5 Sterne"/);assert.match(html,/>9\.1</);assert.match(html,/Hervorragend · 2(&#x27;|’|')345 Bewertungen/)
+ const bare=renderToStaticMarkup(React.createElement(HotelCard,{hotel:{id:'h',name:'Hotel X',address:'',rating:'',price:null,currency:'CHF'}}))
+ assert.doesNotMatch(bare,/Sterne|review-badge|Bewertungen/);assert.match(bare,/Preis beim Anbieter/)
+})

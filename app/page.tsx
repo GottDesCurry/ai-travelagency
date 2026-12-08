@@ -55,6 +55,7 @@ const resolveCityInput = async (label: string, input: string, needsAirport: bool
   return { ok: false, message: unresolvedCityMessage(label, input.trim(), local) }
 }
 const cityKeyChanged = (a: string, b: string) => a.trim().toLowerCase() !== b.trim().toLowerCase()
+const HOTEL_PAGE = 6
 
 export default function Home() {
   const [origin, setOrigin] = useState('ZRH')
@@ -71,6 +72,8 @@ export default function Home() {
   const [directOnly, setDirectOnly] = useState(false)
   const [flightSort, setFlightSort] = useState<'price' | 'price-desc' | 'stops'>('price')
   const [hotelResults, setHotelResults] = useState<HotelOffer[]>([])
+  const [hotelSort, setHotelSort] = useState<'price' | 'rating'>('price')
+  const [hotelLimit, setHotelLimit] = useState(HOTEL_PAGE)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [invalidFields, setInvalidFields] = useState<string[]>([])
@@ -107,7 +110,7 @@ export default function Home() {
     setFlightResults([])
     setRecommendedFlightIds([])
     setPromptWarning('')
-    setHotelResults([])
+    setHotelResults([]); setHotelLimit(HOTEL_PAGE)
 
     let newOrigin = origin.trim()
     let newDestination = destination.trim()
@@ -228,6 +231,9 @@ export default function Home() {
   const planDestination = useMemo(() => { const found = resolveCity(destination); return found.kind === 'found' ? found.city : destination.trim() }, [destination])
   const tripContext = { destination: planDestination, date, returnDate, people }
   const tripMatches = !!myTrip.trip && myTrip.trip.destination === planDestination && myTrip.trip.date === date && myTrip.trip.returnDate === returnDate && myTrip.trip.people === people
+  const sortedHotels = useMemo(() => [...hotelResults].sort((a, b) => hotelSort === 'rating'
+    ? (b.reviewScore ?? 0) - (a.reviewScore ?? 0) || (a.price ?? Infinity) - (b.price ?? Infinity)
+    : (a.price ?? Infinity) - (b.price ?? Infinity)), [hotelResults, hotelSort])
   const combination = useMemo(() => cheapestCombination(flightResults, hotelResults), [flightResults, hotelResults])
   const fieldAccessibility = (id: string) => ({
     'aria-invalid': invalidFields.includes(id) || undefined,
@@ -317,7 +323,12 @@ export default function Home() {
     </section>}
     {hotelResults.length > 0 && <section className="section-wrap" aria-labelledby="hotels-title">
       <div className="section-heading"><h2 id="hotels-title">Hotels · {hotelResults.length} Angebote</h2><p>Für deinen angefragten Aufenthalt.</p></div>
-      <div className="offer-grid">{hotelResults.map(hotel => <HotelCard key={hotel.id} hotel={hotel} favorite={{ saved: favorites.has(favoriteKey('hotel', hotel.id || hotel.name)), disabled: !favorites.ready, onToggle: () => favorites.toggle(favoriteFromHotel(hotel)) }} tripChoice={{ selected: tripMatches && myTrip.trip?.hotel?.key === favoriteKey('hotel', hotel.id || hotel.name), disabled: !myTrip.ready, onSelect: () => myTrip.add(tripContext, { hotel: favoriteFromHotel(hotel) }, 'Hotel') }}/>)}</div>
+      <div className="result-toolbar hotel-toolbar">
+        <label htmlFor="hotel-sort">Sortieren nach<br/><select id="hotel-sort" value={hotelSort} onChange={event => setHotelSort(event.target.value as typeof hotelSort)}><option value="price">Preis: günstig zuerst</option><option value="rating">Beste Bewertung</option></select></label>
+        <p role="status" className="subtle-note">{Math.min(hotelLimit, sortedHotels.length)} von {sortedHotels.length} Hotels sichtbar</p>
+      </div>
+      <div className="offer-grid">{sortedHotels.slice(0, hotelLimit).map(hotel => <HotelCard key={hotel.id} hotel={hotel} favorite={{ saved: favorites.has(favoriteKey('hotel', hotel.id || hotel.name)), disabled: !favorites.ready, onToggle: () => favorites.toggle(favoriteFromHotel(hotel)) }} tripChoice={{ selected: tripMatches && myTrip.trip?.hotel?.key === favoriteKey('hotel', hotel.id || hotel.name), disabled: !myTrip.ready, onSelect: () => myTrip.add(tripContext, { hotel: favoriteFromHotel(hotel) }, 'Hotel') }}/>)}</div>
+      {sortedHotels.length > hotelLimit && <div className="more-results"><button type="button" className="secondary-button" onClick={() => setHotelLimit(limit => limit + HOTEL_PAGE)}>Weitere Hotels anzeigen</button></div>}
     </section>}
     <FavoritesPanel items={favorites.items} message={favorites.message} onRemove={favorites.remove} onClear={favorites.clear}/>
     <DayPlan destination={planDestination} date={date} returnDate={returnDate} people={people} saved={false} onSave={plan => myTrip.add(tripContext, { plan }, 'Tagesplan')}/>
