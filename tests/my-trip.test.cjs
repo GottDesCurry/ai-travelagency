@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),ts=require(
 function load(p,deps={}){const m=new Module(p);m.require=name=>deps[name]||require(name);m._compile(ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,p);return m.exports}
 const offers=load('src/lib/flight-offers.ts'),trip=load('src/lib/trip-search.ts')
 const fav=load('src/lib/favorites.ts',{'./flight-offers':offers}),plan=load('src/lib/itinerary.ts',{'./flight-offers':offers,'./trip-search':trip})
-const my=load('src/lib/my-trip.ts',{'./favorites':fav,'./itinerary':plan})
+const my=load('src/lib/my-trip.ts',{'./favorites':fav,'./itinerary':plan,'./flight-offers':offers})
 const now=new Date('2099-01-01T10:00:00Z')
 const flight=fav.favoriteFromFlight({id:'f1',price:120,currency:'CHF',duration:'PT2H',stops:0,departure:{iataCode:'ZRH',at:'2099-05-01T10:00:00'},arrival:{iataCode:'LIS',at:'2099-05-01T12:00:00'},airline:'TP',airlineCode:'TP',bookingLink:'https://example.com/f'},now)
 const hotel=fav.favoriteFromHotel({id:'h1',name:'Casa',address:'Lisboa',rating:'',price:300.5,currency:'CHF',bookingLink:'https://example.com/h'},now)
@@ -28,4 +28,19 @@ test('no total across currencies, and broken or unsafe data is ignored',()=>{
  const good=my.updateMyTrip(null,ctx,{flight},now)
  for(const change of [{people:0},{date:'1.5.2099'},{flight:{...flight,link:'javascript:alert(1)'}},{flight:hotel},{plan:{summary:'x',days:[day(2)],tips:[]}},{plan:{summary:'x',days:[{...day(1),morning:'https://evil.example'}],tips:[]}}])
   assert.equal(my.decodeMyTrip(JSON.stringify({version:1,trip:{...good,...change}})),null,JSON.stringify(change))
+})
+test('activities can be added, toggled off, capped at 10, and survive a storage round trip',()=>{
+ const ctx={destination:'Lissabon',date:'2099-05-01',returnDate:'2099-05-05',people:2}
+ const act=(i,price=25,currency='CHF')=>my.tripActivityFromOffer({id:`a${i}`,name:`Tour ${i}`,description:'',price,currency,bookingLink:`https://www.booking.com/attractions/pt/tour-${i}.html`},now)
+ let t=my.toggleTripActivity(null,ctx,act(1),now)
+ assert.deepEqual(t.activities.map(a=>a.key),['activity:a1']);assert.equal(t.activities[0].link,'https://www.booking.com/attractions/pt/tour-1.html')
+ t=my.toggleTripActivity(t,ctx,act(2,30.5),now);assert.deepEqual(my.tripActivitiesTotal(t),{total:55.5,currency:'CHF'})
+ assert.deepEqual(my.decodeMyTrip(my.encodeMyTrip(t)),t)
+ t=my.toggleTripActivity(t,ctx,act(1),now);assert.deepEqual(t.activities.map(a=>a.key),['activity:a2'])
+ t=my.removeTripActivity(t,'activity:a2',now);assert.equal(t.activities,undefined);assert.equal(my.tripActivitiesTotal(t),null)
+ for(let i=0;i<10;i++)t=my.toggleTripActivity(t,ctx,act(i),now)
+ assert.equal(t.activities.length,10);assert.equal(my.toggleTripActivity(t,ctx,act(99),now),null)
+ assert.equal(my.tripActivitiesTotal(my.toggleTripActivity(null,ctx,act(1,null),now)),null)
+ const other=my.toggleTripActivity(t,{...ctx,destination:'Porto'},act(5),now);assert.deepEqual(other.activities.map(a=>a.key),['activity:a5'],'another trip starts fresh')
+ assert.equal(my.decodeMyTrip(JSON.stringify({version:1,trip:{...t,activities:[{key:'activity:x',title:'X',price:1,currency:'CHF',link:'javascript:alert(1)',savedAt:now.toISOString()}]}})),null)
 })

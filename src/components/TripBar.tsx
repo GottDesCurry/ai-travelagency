@@ -6,7 +6,8 @@ import { myTripTotal, type MyTrip } from '@/lib/my-trip'
 export default function TripBar({ trip, message }: { trip: MyTrip | null; message: string }) {
   if (!trip && !message) return null
   const total = trip ? myTripTotal(trip) : null
-  const parts = trip ? [trip.flight && 'Flug', trip.hotel && 'Hotel', trip.plan && 'Tagesplan'].filter(Boolean).join(' · ') : ''
+  const activityCount = trip?.activities?.length ?? 0
+  const parts = trip ? [trip.flight && 'Flug', trip.hotel && 'Hotel', activityCount && (activityCount === 1 ? '1 Aktivität' : `${activityCount} Aktivitäten`), trip.plan && 'Tagesplan'].filter(Boolean).join(' · ') : ''
   return <div className="trip-bar" role="status">
     <div>
       <strong>Meine Reise{trip?.destination ? ` nach ${trip.destination}` : ''}</strong>

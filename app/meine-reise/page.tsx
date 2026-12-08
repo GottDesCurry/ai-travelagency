@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import BookingLink from '@/components/BookingLink'
 import { useMyTrip } from '@/components/useMyTrip'
-import { myTripTotal, type MyTrip } from '@/lib/my-trip'
+import { myTripTotal, tripActivitiesTotal, type MyTrip } from '@/lib/my-trip'
 import { tripFromShareHash, tripShareHash, tripToIcs } from '@/lib/trip-export'
 import type { Favorite } from '@/lib/favorites'
 
@@ -52,12 +52,13 @@ function TripExport({ trip }: { trip: MyTrip }) {
 }
 
 export default function MyTripPage() {
-  const { trip: ownTrip, ready, message, remove, clear, replace } = useMyTrip()
+  const { trip: ownTrip, ready, message, remove, clear, replace, removeActivity } = useMyTrip()
   const [shared, setShared] = useState<MyTrip | null>(null)
   useEffect(() => { setShared(tripFromShareHash(window.location.hash)) }, [])
   const closeShared = () => { setShared(null); history.replaceState(null, '', window.location.pathname) }
   const trip = shared ?? ownTrip
   const total = trip ? myTripTotal(trip) : null
+  const activitiesTotal = trip ? tripActivitiesTotal(trip) : null
   return <section className="section-wrap" aria-labelledby="my-trip-title">
     <div className="section-heading"><div><p className="eyebrow">ALLES AN EINEM ORT</p><h1 id="my-trip-title">Meine Reise</h1></div><p>Nur in diesem Browser gespeichert. Gebucht wird bei jedem Anbieter einzeln.</p></div>
     {message && <p role="status" className="subtle-note">{message}</p>}
@@ -90,7 +91,18 @@ export default function MyTripPage() {
           {!shared && <button type="button" className="secondary-button" onClick={() => remove('plan')}>Tagesplan entfernen</button>}
         </> : <p className="subtle-note">Noch kein Tagesplan. Erstelle ihn auf der Startseite und übernimm ihn hierher.</p>}
       </section>
-      <p className="subtle-note">Aktivitäten und Flughafentransfer folgen in einer späteren Version.</p>
+      <section aria-labelledby="trip-activities-title" className="trip-activities">
+        <h2 id="trip-activities-title">Aktivitäten</h2>
+        {trip.activities?.length ? <>
+          <ul className="trip-activity-list">{trip.activities.map(item => <li key={item.key} className="day-card">
+            <h3>{item.title}</h3>
+            <p>{item.price === null || !item.currency ? 'Preis beim Anbieter' : `ab ${money(item.price, item.currency)} pro Person laut Anbieter`}</p>
+            <div className="trip-activity-actions"><BookingLink url={item.link} label="Aktivität beim Anbieter buchen"/>{!shared && <button type="button" className="secondary-button" onClick={() => removeActivity(item.key)} aria-label={`${item.title} entfernen`}>Entfernen</button>}</div>
+          </li>)}</ul>
+          {activitiesTotal && <p className="subtle-note">Aktivitäten zusammen: ab {money(activitiesTotal.total, activitiesTotal.currency)} pro Person laut Anbieter.</p>}
+        </> : <p className="subtle-note">Noch keine Aktivitäten. Auf der Startseite unter «Aktivitäten» kannst du Touren und Tickets hinzufügen.</p>}
+      </section>
+      <p className="subtle-note">Flughafentransfer folgt in einer späteren Version.</p>
       {!shared && <button type="button" className="text-sm underline" onClick={clear}>Ganze Reise löschen</button>}
     </div>}
   </section>

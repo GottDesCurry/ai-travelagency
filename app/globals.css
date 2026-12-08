@@ -301,6 +301,16 @@ main>section:not(.hero):not(.section-wrap),main>div.max-w-5xl { margin-top:30px;
 .offer-card .review-line { color:#cfe6ff; font-size:13px; }
 .hotel-toolbar { margin-bottom:16px; }
 .more-results { display:flex; justify-content:center; margin-top:20px; }
+
+/* Aktivitäten */
+.activity-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.activity-card { display:flex; flex-direction:column; gap:10px; }
+.activity-card h3 { margin:0; font-size:16px; font-weight:600; line-height:1.35; }
+.activity-photo { height:160px; }
+.activity-rating { color:#ffd27a; font-weight:600; }
+.offer-card .activity-description { color:var(--muted); font-size:13px; line-height:1.6; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+@media(max-width:1000px) { .activity-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:800px) { .activity-grid { grid-template-columns:1fr; } }
 .flight-controls { display:grid; gap:18px; margin:22px 0; }
 .sort-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border:1px solid #8ec4ff33; border-radius:14px; overflow:hidden; background:#0b1d36; }
 .sort-tab { display:flex; flex-direction:column; align-items:start; gap:4px; min-height:64px; padding:12px 16px; background:transparent; color:var(--ink); border:0; border-right:1px solid #8ec4ff22; text-align:left; cursor:pointer; font:inherit; }
@@ -321,6 +331,9 @@ main>section:not(.hero):not(.section-wrap),main>div.max-w-5xl { margin-top:30px;
 .text-button { background:none; border:0; color:#8fd3ff; text-decoration:underline; font:inherit; font-size:13px; cursor:pointer; min-height:44px; padding:0; }
 @media(max-width:600px) { .sort-tab { padding:10px; min-height:58px; }.sort-tab-label { font-size:14px; }.sort-tab-meta { font-size:11px; } }
 @media(forced-colors:active) { .sort-tab[aria-pressed=true],.filter-chip[aria-pressed=true] { outline:2px solid Highlight; } }
+.trip-activities { margin-top:28px; }
+.trip-activity-list { list-style:none; padding:0; display:grid; gap:14px; }
+.trip-activity-actions { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:10px; }
 .price-range { min-width:220px; }
 .price-range input[type=range] { width:100%; max-width:320px; accent-color:#7fd0ff; min-height:32px; }
 .trip-export { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin:18px 0; }

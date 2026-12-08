@@ -8,6 +8,10 @@ on:
         description: 'Auch OpenAI prüfen (1 Mini-Abfrage)'
         type: boolean
         default: false
+      activities:
+        description: 'Auch Aktivitäten prüfen (2 Abfragen)'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -24,7 +28,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - run: npm run live-check -- ${{ inputs.openai && '--openai' || '' }}
+      - run: npm run live-check -- ${{ inputs.openai && '--openai' || '' }} ${{ inputs.activities && '--activities' || '' }}
         env:
           RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
