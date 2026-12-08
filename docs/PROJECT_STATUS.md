@@ -45,6 +45,8 @@ Live: Workflow «Live check (manual)» (Repository-Secret `RAPIDAPI_KEY`, option
 | Zwischenspeicher für gleiche Suchen | live |
 | Preis-Check (Einordnung, Direktflug-Aufpreis) und Nachbarflughäfen | live (im Browser, ohne API-Kosten) |
 | Preiskalender ±Tage, Stadtsuche `XXX.CITY` | umgesetzt, Live-Prüfung offen (Kontingent) |
+| Einzelflüge vergleichen, Preis beobachten (lokal) | live (Einzelflüge: 2 Suchen auf Klick) |
+| KI-Reiseberater (Ziele aus eigener Liste, Preise vom Anbieter) | umgesetzt, braucht OpenAI-Guthaben |
 | Mehrquellen-Vergleich Booking + Duffel | umgesetzt, aktiv sobald Duffel-Testschlüssel gesetzt |
 | Merkliste, gespeicherte Suchen, günstigste Kombination | live (lokal im Browser) |
 | «Meine Reise» (Flug, Hotel, Tagesplan) | live (lokal im Browser) |
