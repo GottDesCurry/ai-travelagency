@@ -1,6 +1,7 @@
 // Interface languages. German is the source; English and Dutch must translate every key
 // (TypeScript enforces this). Provider texts (hotel names, airline names) stay as delivered.
 import { tripDe, tripEn, tripNl } from './i18n-trip'
+import { toolsDe, toolsEn, toolsNl } from './i18n-tools'
 
 export const LOCALES = ['de', 'en', 'nl'] as const
 export type Locale = typeof LOCALES[number]
@@ -140,6 +141,7 @@ const de = {
   'card.arrivesLater': 'Ankunft {n} Tag(e) später',
   'card.noDate': 'Datum nicht verfügbar',
   ...tripDe,
+  ...toolsDe,
 } as const
 
 export type MessageKey = keyof typeof de
@@ -275,6 +277,7 @@ const en: Messages = {
   'card.arrivesLater': 'Arrives {n} day(s) later',
   'card.noDate': 'Date not available',
   ...tripEn,
+  ...toolsEn,
 }
 
 const nl: Messages = {
@@ -407,6 +410,7 @@ const nl: Messages = {
   'card.arrivesLater': 'Aankomst {n} dag(en) later',
   'card.noDate': 'Datum niet beschikbaar',
   ...tripNl,
+  ...toolsNl,
 }
 
 const MESSAGES: Record<Locale, Messages> = { de, en, nl }

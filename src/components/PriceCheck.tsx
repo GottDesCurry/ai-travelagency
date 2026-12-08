@@ -3,27 +3,31 @@ import { useEffect, useState } from 'react'
 import { PROVIDER_LABELS, isFlightOffer, type FlightOffer } from '@/lib/flight-offers'
 import { bestSplit, compareSplit, type SplitComparison } from '@/lib/split-tickets'
 import BookingLink from './BookingLink'
-import { priceInsights, readableMinutes } from '@/lib/price-insights'
+import { priceInsights } from '@/lib/price-insights'
 import { nearbyAirports } from '@/lib/nearby-airports'
 import { isCalendarDay, moveTrip, type CalendarDay } from '@/lib/flight-calendar'
 import { requestJson } from '@/lib/search-client'
 import { flightQuery } from '@/lib/trip-search'
+import { useI18n } from './I18nProvider'
 
 export interface SearchedTrip { origin: string; destination: string; date: string; returnDate: string; people: number }
 export interface AlternativeSearch { origin?: string; destination?: string; date?: string; returnDate?: string; people?: number }
 
-const chf = (value: number, currency: string) => `${currency} ${value.toLocaleString('de-CH', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`
-const dayLabel = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString('de-CH', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+const amount = (value: number, currency: string, format: string) => `${currency} ${value.toLocaleString(format, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`
+const dayLabel = (date: string, format: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString(format, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
 
 /** «Preis-Check»: how good the cheapest offer is, what a little more money buys, and where it may be cheaper. */
 export interface WatchControl { saved: boolean; disabled?: boolean; onWatch: () => void }
-async function oneWay(origin: string, destination: string, date: string, people: number): Promise<FlightOffer[]> {
+async function oneWay(origin: string, destination: string, date: string, people: number, invalid: string): Promise<FlightOffer[]> {
   const data = await requestJson(`/api/flights-aggregated?${flightQuery(origin, destination, date, '', people)}`)
-  if (!Array.isArray(data) || !data.every(isFlightOffer)) throw new Error('Ungültige Flugangebote.')
+  if (!Array.isArray(data) || !data.every(isFlightOffer)) throw new Error(invalid)
   return data
 }
 
 export default function PriceCheck({ flights, trip, disabled, onSearch, watch }: { flights: FlightOffer[]; trip: SearchedTrip; disabled?: boolean; onSearch: (change: AlternativeSearch) => void; watch?: WatchControl }) {
+  const { t, format } = useI18n()
+  const chf = (value: number, currency: string) => amount(value, currency, format)
+  const minutesText = (total: number) => { const h = Math.floor(total / 60), m = total % 60; return h ? `${h} ${t('unit.hours')}${m ? ` ${m} ${t('unit.minutes')}` : ''}` : `${m} ${t('unit.minutes')}` }
   const insights = priceInsights(flights)
   const [calendar, setCalendar] = useState<CalendarDay[] | null>(null)
   const [calendarState, setCalendarState] = useState<'idle' | 'loading' | 'error'>('idle')
@@ -42,77 +46,77 @@ export default function PriceCheck({ flights, trip, disabled, onSearch, watch }:
     setCalendarState('loading'); setCalendarError('')
     try {
       const data = await requestJson(`/api/flight-prices?${flightQuery(trip.origin, trip.destination, trip.date, trip.returnDate, trip.people)}`)
-      if (!Array.isArray(data) || !data.every(isCalendarDay)) throw new Error('Der Preiskalender hat keine gültigen Daten geliefert.')
+      if (!Array.isArray(data) || !data.every(isCalendarDay)) throw new Error(t('pc.calendarInvalid'))
       setCalendar(data); setCalendarState('idle')
     } catch (error) {
-      setCalendarError(error instanceof Error ? error.message : 'Der Preiskalender ist gerade nicht verfügbar.'); setCalendarState('error')
+      setCalendarError(error instanceof Error ? error.message : t('pc.calendarDown')); setCalendarState('error')
     }
   }
 
   const loadSplit = async () => {
     setSplitState('loading'); setSplitError('')
     try {
-      const [outbound, inbound] = await Promise.all([oneWay(trip.origin, trip.destination, trip.date, trip.people), oneWay(trip.destination, trip.origin, trip.returnDate, trip.people)])
+      const [outbound, inbound] = await Promise.all([oneWay(trip.origin, trip.destination, trip.date, trip.people, t('pc.invalidOffers')), oneWay(trip.destination, trip.origin, trip.returnDate, trip.people, t('pc.invalidOffers'))])
       const found = bestSplit(outbound, inbound)
       if (!found) { setSplitState('none'); return }
       setSplit(compareSplit(found, flights)); setSplitState('idle')
     } catch (error) {
-      setSplitError(error instanceof Error ? error.message : 'Einzelflüge sind gerade nicht verfügbar.'); setSplitState('error')
+      setSplitError(error instanceof Error ? error.message : t('pc.splitDown')); setSplitState('error')
     }
   }
 
   return <section className="price-check" aria-labelledby="price-check-title">
-    <p className="eyebrow">PREIS-CHECK</p>
-    <h3 id="price-check-title">Günstigster Flug: {chf(cheapest.price, currency)} mit {cheapest.airline}</h3>
+    <p className="eyebrow">{t('pc.eyebrow')}</p>
+    <h3 id="price-check-title">{t('pc.cheapest', { amount: chf(cheapest.price, currency), airline: cheapest.airline })}</h3>
     <ul className="price-facts">
-      <li>{insights.count} Angebote verglichen{insights.sources.length ? ` (Quelle${insights.sources.length > 1 ? 'n' : ''}: ${insights.sources.map(source => PROVIDER_LABELS[source]).join(', ')})` : ''}.</li>
-      {insights.count > 2 && insights.belowMedianPercent > 0 && <li>{insights.belowMedianPercent}% unter dem mittleren Preis dieser Suche ({chf(insights.median, currency)}).</li>}
+      <li>{t('pc.compared', { n: insights.count })}{insights.sources.length ? ` (${t(insights.sources.length > 1 ? 'pc.sources' : 'pc.source', { names: insights.sources.map(source => PROVIDER_LABELS[source]).join(', ') })})` : ''}.</li>
+      {insights.count > 2 && insights.belowMedianPercent > 0 && <li>{t('pc.belowMedian', { percent: insights.belowMedianPercent, amount: chf(insights.median, currency) })}</li>}
       {insights.tradeOffs.map(item => <li key={item.kind}>
-        {item.kind === 'direct' ? 'Direktflug' : 'Schnellster Flug'} mit {item.offer.airline}: {item.extra > 0 ? `${chf(item.extra, currency)} mehr` : 'gleicher Preis'}
-        {item.savedMinutes > 0 ? `, ${readableMinutes(item.savedMinutes)} schneller` : ''}{item.savedStops > 0 ? `, ${item.savedStops} Umstieg${item.savedStops > 1 ? 'e' : ''} weniger` : ''}.
+        {t(item.kind === 'direct' ? 'pc.direct' : 'pc.fastest', { airline: item.offer.airline })}: {item.extra > 0 ? t('pc.more', { amount: chf(item.extra, currency) }) : t('pc.samePrice')}
+        {item.savedMinutes > 0 ? `, ${t('pc.faster', { time: minutesText(item.savedMinutes) })}` : ''}{item.savedStops > 0 ? `, ${item.savedStops > 1 ? t('pc.fewerStops', { n: item.savedStops }) : t('pc.fewerStop')}` : ''}.
       </li>)}
     </ul>
 
     <div className="price-levers">
       <div>
-        <p className="lever-title">Andere Tage</p>
-        {!calendar && <button type="button" className="secondary-button" disabled={disabled || calendarState === 'loading'} onClick={() => void loadCalendar()}>{calendarState === 'loading' ? 'Preise werden geladen …' : 'Preise rund um dein Datum zeigen'}</button>}
+        <p className="lever-title">{t('pc.otherDays')}</p>
+        {!calendar && <button type="button" className="secondary-button" disabled={disabled || calendarState === 'loading'} onClick={() => void loadCalendar()}>{calendarState === 'loading' ? t('pc.loadingPrices') : t('pc.showDays')}</button>}
         {calendarState === 'error' && <p role="status" className="subtle-note">{calendarError}</p>}
-        {calendar && calendar.length === 0 && <p role="status" className="subtle-note">Für die Tage rund um dein Datum liefert der Anbieter keine Preise.</p>}
-        {calendar && calendar.length > 0 && <div className="calendar-row" role="group" aria-label="Tiefstpreise pro Abflugtag">
+        {calendar && calendar.length === 0 && <p role="status" className="subtle-note">{t('pc.noDays')}</p>}
+        {calendar && calendar.length > 0 && <div className="calendar-row" role="group" aria-label={t('pc.dayGroup')}>
           {calendar.map(day => {
             const current = day.date === trip.date
             return <button key={day.date} type="button" className={`calendar-day${day === cheapestDay ? ' is-cheapest' : ''}`} aria-pressed={current} disabled={disabled || current} onClick={() => onSearch(moveTrip(trip.date, trip.returnDate, day))}>
-              <span>{dayLabel(day.date)}</span><strong>{chf(Math.round(day.price), day.currency)}</strong>{day === cheapestDay && <small>günstigster Tag</small>}
+              <span>{dayLabel(day.date, format)}</span><strong>{chf(Math.round(day.price), day.currency)}</strong>{day === cheapestDay && <small>{t('pc.cheapestDay')}</small>}
             </button>
           })}
         </div>}
-        {calendar && calendar.length > 0 && <p className="subtle-note">Tiefstpreise laut Anbieter{trip.returnDate ? '; die Reisedauer bleibt gleich' : ''}. Ein Klick sucht die Flüge für diesen Tag.</p>}
+        {calendar && calendar.length > 0 && <p className="subtle-note">{t(trip.returnDate ? 'pc.daysNoteReturn' : 'pc.daysNote')}</p>}
       </div>
       {trip.returnDate && <div>
-        <p className="lever-title">Zwei Einzelflüge statt Hin- und Rückflug</p>
-        {!split && <button type="button" className="secondary-button" disabled={disabled || splitState === 'loading'} onClick={() => void loadSplit()}>{splitState === 'loading' ? 'Einzelflüge werden gesucht …' : 'Einzelflüge vergleichen'}</button>}
-        {splitState === 'none' && <p role="status" className="subtle-note">Keine passenden Einzelflüge für beide Richtungen gefunden.</p>}
+        <p className="lever-title">{t('pc.splitTitle')}</p>
+        {!split && <button type="button" className="secondary-button" disabled={disabled || splitState === 'loading'} onClick={() => void loadSplit()}>{splitState === 'loading' ? t('pc.splitLoading') : t('pc.splitCompare')}</button>}
+        {splitState === 'none' && <p role="status" className="subtle-note">{t('pc.splitNone')}</p>}
         {splitState === 'error' && <p role="status" className="subtle-note">{splitError}</p>}
         {split && <div role="status" className="split-result">
-          <p><strong>{split.saving !== null && split.saving > 0 ? `${chf(split.saving, split.split.currency)} günstiger mit zwei Einzelflügen` : split.saving !== null ? `Hin- und Rückflug bleibt günstiger (Einzelflüge ${chf(-split.saving, split.split.currency)} teurer)` : 'Einzelflüge gefunden'}</strong></p>
-          <p>Hinflug {split.split.outbound.airline}: {chf(split.split.outbound.price, split.split.currency)} · Rückflug {split.split.inbound.airline}: {chf(split.split.inbound.price, split.split.currency)} · zusammen {chf(split.split.total, split.split.currency)}</p>
+          <p><strong>{split.saving !== null && split.saving > 0 ? t('pc.splitCheaper', { amount: chf(split.saving, split.split.currency) }) : split.saving !== null ? t('pc.splitDearer', { amount: chf(-split.saving, split.split.currency) }) : t('pc.splitFound')}</strong></p>
+          <p>{t('pc.splitDetail', { outAirline: split.split.outbound.airline, outPrice: chf(split.split.outbound.price, split.split.currency), inAirline: split.split.inbound.airline, inPrice: chf(split.split.inbound.price, split.split.currency), total: chf(split.split.total, split.split.currency) })}</p>
           {split.saving !== null && split.saving > 0 && <div className="watch-actions">
-            {!split.split.outbound.testData && <BookingLink url={split.split.outbound.bookingLink} label="Hinflug ansehen"/>}
-            {!split.split.inbound.testData && <BookingLink url={split.split.inbound.bookingLink} label="Rückflug ansehen"/>}
+            {!split.split.outbound.testData && <BookingLink url={split.split.outbound.bookingLink} label={t('pc.viewOutbound')}/>}
+            {!split.split.inbound.testData && <BookingLink url={split.split.inbound.bookingLink} label={t('pc.viewInbound')}/>}
           </div>}
-          <p className="subtle-note">Zwei getrennte Tickets: Verspätet sich der Hinflug, ist der Rückflug nicht geschützt. Gepäck und Umbuchung gelten pro Ticket.</p>
+          <p className="subtle-note">{t('pc.splitWarning')}</p>
         </div>}
       </div>}
       {(fromAirports.length > 0 || toAirports.length > 0) && <div>
-        <p className="lever-title">Andere Flughäfen in der Nähe</p>
+        <p className="lever-title">{t('pc.nearby')}</p>
         <div className="chip-row">
-          {fromAirports.map(airport => <button key={`from-${airport.code}`} type="button" className="filter-chip" disabled={disabled} onClick={() => onSearch({ origin: airport.code })}>Ab {airport.name} ({airport.code})</button>)}
-          {toAirports.map(airport => <button key={`to-${airport.code}`} type="button" className="filter-chip" disabled={disabled} onClick={() => onSearch({ destination: airport.code })}>Nach {airport.name} ({airport.code})</button>)}
+          {fromAirports.map(airport => <button key={`from-${airport.code}`} type="button" className="filter-chip" disabled={disabled} onClick={() => onSearch({ origin: airport.code })}>{t('pc.from', { name: airport.name, code: airport.code })}</button>)}
+          {toAirports.map(airport => <button key={`to-${airport.code}`} type="button" className="filter-chip" disabled={disabled} onClick={() => onSearch({ destination: airport.code })}>{t('pc.to', { name: airport.name, code: airport.code })}</button>)}
         </div>
       </div>}
     </div>
-    {watch && <p><button type="button" className="secondary-button" disabled={watch.disabled || watch.saved} onClick={watch.onWatch}>{watch.saved ? '✓ Preis wird beobachtet' : `Preis beobachten (jetzt ${chf(cheapest.price, currency)})`}</button></p>}
-    <p className="subtle-note">Alle Zahlen stammen aus den Angeboten dieser Suche, ohne Schätzung oder Umrechnung. Den Endpreis bestätigt der Anbieter.</p>
+    {watch && <p><button type="button" className="secondary-button" disabled={watch.disabled || watch.saved} onClick={watch.onWatch}>{watch.saved ? t('pc.watching') : t('pc.watch', { amount: chf(cheapest.price, currency) })}</button></p>}
+    <p className="subtle-note">{t('pc.note')}</p>
   </section>
 }

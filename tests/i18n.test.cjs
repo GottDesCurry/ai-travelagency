@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),ts=require('typescript'),fs=require('node:fs'),Module=require('node:module')
 function load(p,deps={}){const m=new Module(p);m.require=name=>deps[name]||require(name);m._compile(ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText,p);return m.exports}
-const i=load('src/lib/i18n.ts', {'./i18n-trip':load('src/lib/i18n-trip.ts')})
+const i=load('src/lib/i18n.ts', {'./i18n-trip':load('src/lib/i18n-trip.ts'),'./i18n-tools':load('src/lib/i18n-tools.ts')})
 test('cookie choice wins, then the browser languages by preference, else German',()=>{
  assert.equal(i.pickLocale('en','nl-NL,nl;q=0.9'),'en')
  assert.equal(i.pickLocale(undefined,'nl-BE,nl;q=0.9,en;q=0.8'),'nl')
@@ -21,4 +21,12 @@ test('placeholders are filled and unknown ones stay visible',()=>{
  assert.equal(i.translate('en','flights.title',{count:3}),'Flights · 3 offers')
  assert.equal(i.translate('nl','hotels.visibleFiltered',{shown:2,filtered:4,total:9}),'2 van 4 passende (9 totaal) hotels zichtbaar')
  assert.equal(i.translate('de','flights.title'),'Flüge · {count} Angebote')
+})
+test('AI answers follow the requested interface language and fall back to German',()=>{
+ const ai=load('src/lib/ai-language.ts',{'./i18n':i})
+ assert.equal(ai.requestLocale({language:'nl'}),'nl')
+ assert.equal(ai.requestLocale({language:'fr'}),'de')
+ assert.equal(ai.requestLocale(null),'de')
+ assert.match(ai.aiLanguage('en'),/Englisch/)
+ assert.match(ai.aiLanguage('de'),/kein ß/)
 })

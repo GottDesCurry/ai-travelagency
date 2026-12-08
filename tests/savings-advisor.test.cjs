@@ -5,6 +5,7 @@ const split=load('src/lib/split-tickets.ts')
 const watch=load('src/lib/price-watch.ts',{'./flight-offers':offers,'./trip-search':trip})
 const advisor=load('src/lib/advisor.ts',{'./flight-offers':offers})
 const failures=load('src/lib/provider-errors.ts')
+const i18n=load('src/lib/i18n.ts',{'./i18n-trip':load('src/lib/i18n-trip.ts'),'./i18n-tools':load('src/lib/i18n-tools.ts')}),aiLanguage=load('src/lib/ai-language.ts',{'./i18n':i18n})
 
 const leg=(from,to,dep,arr)=>({duration:'PT2H',stops:0,departure:{iataCode:from,at:dep},arrival:{iataCode:to,at:arr},airline:'LX',airlineCode:'LX',segments:[{departure:{iataCode:from,at:dep},arrival:{iataCode:to,at:arr},airlineCode:'LX'}]})
 const flight=(id,price,from,to,dep,arr,extra={})=>({id,price,currency:'CHF',duration:'PT2H',stops:0,departure:{iataCode:from,at:dep},arrival:{iataCode:to,at:arr},airline:'LX',airlineCode:'LX',outboundLeg:leg(from,to,dep,arr),...extra})
@@ -61,12 +62,12 @@ test('advisor route sends the destination list, filters the answer and hides AI 
  const previous=process.env.OPENAI_API_KEY
  try {
   delete process.env.OPENAI_API_KEY
-  const plain=load('app/api/advisor/route.ts',{...server,'@/lib/advisor':advisor,'@/lib/city-lookup':city,'@/lib/provider-errors':failures,'@/lib/rate-limit':rate,openai:class{}})
+  const plain=load('app/api/advisor/route.ts',{...server,'@/lib/advisor':advisor,'@/lib/city-lookup':city,'@/lib/provider-errors':failures,'@/lib/ai-language':aiLanguage,'@/lib/rate-limit':rate,openai:class{}})
   assert.equal((await plain.POST({json:async()=>({wish:'warm'})})).status,503)
   process.env.OPENAI_API_KEY='test'
   let sent
   class Client{constructor(){this.chat={completions:{create:async request=>{sent=request;return {choices:[{message:{content:JSON.stringify({intro:'Sonne.',budget:null,month:3,suggestions:[{code:'MLA',reason:'Warm und nah.'},{code:'ZRH',reason:'x'}]})}}]}}}}}}
-  const route=load('app/api/advisor/route.ts',{...server,'@/lib/advisor':advisor,'@/lib/city-lookup':city,'@/lib/provider-errors':failures,'@/lib/rate-limit':rate,openai:Client})
+  const route=load('app/api/advisor/route.ts',{...server,'@/lib/advisor':advisor,'@/lib/city-lookup':city,'@/lib/provider-errors':failures,'@/lib/ai-language':aiLanguage,'@/lib/rate-limit':rate,openai:Client})
   const ok=await route.POST({json:async()=>({wish:'Im März warm',origin:'ZRH'})})
   assert.equal(ok.status,200)
   assert.deepEqual((await ok.json()).suggestions.map(s=>s.code),['MLA'])
@@ -74,7 +75,7 @@ test('advisor route sends the destination list, filters the answer and hides AI 
   assert.equal(payload.wunsch,'Im März warm');assert.ok(!payload.ziele.some(z=>z.code==='ZRH'),'origin is not offered as destination')
   assert.equal((await route.POST({json:async()=>({wish:'a'})})).status,400)
   class Failing{constructor(){this.chat={completions:{create:async()=>{throw {status:429,code:'insufficient_quota',message:'private billing detail'}}}}}}
-  const failing=load('app/api/advisor/route.ts',{...server,'@/lib/advisor':advisor,'@/lib/city-lookup':city,'@/lib/provider-errors':failures,'@/lib/rate-limit':rate,openai:Failing})
+  const failing=load('app/api/advisor/route.ts',{...server,'@/lib/advisor':advisor,'@/lib/city-lookup':city,'@/lib/provider-errors':failures,'@/lib/ai-language':aiLanguage,'@/lib/rate-limit':rate,openai:Failing})
   const denied=await failing.POST({json:async()=>({wish:'warm'})})
   assert.equal(denied.status,503);assert.ok(!JSON.stringify(await denied.json()).includes('private'))
  } finally {if(previous===undefined)delete process.env.OPENAI_API_KEY;else process.env.OPENAI_API_KEY=previous}
