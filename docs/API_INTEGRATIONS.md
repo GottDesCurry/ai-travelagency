@@ -13,6 +13,7 @@ Live-Beta: **Booking.com über RapidAPI** und **OpenAI**. Seit 28.11.2026 vom Be
 | `TRAVELPAYOUTS_MARKER` | Partner-ID (Zahl) für Aviasales- und Partnerlinks | Vercel Production + Preview |
 | `TRAVELPAYOUTS_TOKEN` | Aviasales-Preise (Data API) und Partnerlink-API | ebenso |
 | `TRAVELPAYOUTS_TRS` | Projekt-ID (Zahl) bei Travelpayouts, nötig für Partnerlinks (Booking.com) | ebenso |
+| `TRAVELPAYOUTS_DRIVE` | `on` lädt das Travelpayouts-«Drive»-Skript (tpembars.com, URL aus dem Marker) im `<head>` | ebenso |
 | `VIATOR_API_KEY` | Aktivitäten von Viator (Affiliate-API, Basic access) | ebenso |
 
 Nur serverseitig, nie mit `NEXT_PUBLIC_`. `.env.example` enthält nur leere Platzhalter. `.env*` ist in `.gitignore`.

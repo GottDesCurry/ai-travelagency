@@ -29,6 +29,8 @@ Unsere Website verwendet nur technisch notwendige Cookies. Eine weitergehende An
 
 Einige Links zu Anbietern sind Partnerlinks (z. B. Travelpayouts/Aviasales, Booking.com, Viator). Wenn Sie einen solchen Link anklicken, öffnet sich die Seite des Anbieters; dieser oder das Partnernetzwerk kann dort Cookies setzen, um eine Buchung uns zuzuordnen. Auf unserer Website selbst setzen wir dafür keine Cookies. Es gelten die Datenschutzhinweise des jeweiligen Anbieters.
 
+Zusätzlich kann unsere Website das Skript «Drive» des Partnernetzwerks Travelpayouts (Anbieter: Travelpayouts, Skript von tpembars.com) laden. Es wandelt Links zu Reiseanbietern in Partnerlinks um. Beim Laden wird Ihre IP-Adresse und technische Browserdaten an Travelpayouts übermittelt; Travelpayouts kann dabei Cookies oder lokalen Speicher nutzen, um Buchungen uns zuzuordnen. Ihr Preis ändert sich dadurch nicht. Es gelten die Datenschutzhinweise von Travelpayouts.
+
 **6. Speicherdauer**
 Personenbezogene Daten werden nur so lange gespeichert, wie es für die genannten Zwecke erforderlich ist oder eine gesetzliche Pflicht dazu besteht.
 

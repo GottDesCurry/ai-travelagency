@@ -6,11 +6,12 @@ import type { NextConfig } from "next";
 const isDev = process.env.NODE_ENV !== "production";
 const contentSecurityPolicy = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  // tpembars.com: Travelpayouts «Drive» script, only rendered with TRAVELPAYOUTS_DRIVE=on.
+  `script-src 'self' 'unsafe-inline' https://tpembars.com${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' https: data: blob:",
   "font-src 'self' data:",
-  `connect-src 'self'${isDev ? " ws:" : ""}`,
+  `connect-src 'self' https://tpembars.com${isDev ? " ws:" : ""}`,
   "frame-ancestors 'none'",
   "frame-src 'none'",
   "object-src 'none'",

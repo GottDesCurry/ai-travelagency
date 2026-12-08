@@ -27,6 +27,7 @@ Vercel → Projekt `ai-travelagency` → Settings → Environment Variables, fü
 | `TRAVELPAYOUTS_MARKER` | Aviasales-Link mit Provision |
 | `TRAVELPAYOUTS_TOKEN` | Aviasales-Preise und Partnerlinks |
 | `TRAVELPAYOUTS_TRS` | Booking.com-Partnerlinks |
+| `TRAVELPAYOUTS_DRIVE` | Wert `on`: Drive-Skript von Travelpayouts im `<head>` (verlangt die Travelpayouts-Anmeldung) |
 | `VIATOR_API_KEY` | Aktivitäten |
 
 Danach neu deployen (Deployments → … → Redeploy). Prüfen: `https://<domain>/api/status` zeigt `"partners":{"flightPrices":true,"links":true,"activities":true}`.

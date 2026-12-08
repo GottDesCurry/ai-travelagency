@@ -24,6 +24,18 @@ export function viatorApiKey(env: Env = process.env): string | null {
   return key && VIATOR_KEY.test(key) ? key : null
 }
 
+/**
+ * Travelpayouts «Drive» script (required by Travelpayouts onboarding, turns travel links into
+ * partner links in the browser). Only with TRAVELPAYOUTS_DRIVE=on and a valid marker; the URL is
+ * built from the marker (base64 file name + t=marker), never from free text.
+ */
+export function travelpayoutsDriveScript(env: Env = process.env): string | null {
+  if (env.TRAVELPAYOUTS_DRIVE?.trim().toLowerCase() !== 'on') return null
+  const config = travelpayoutsConfig(env)
+  if (!config) return null
+  return `https://tpembars.com/${Buffer.from(config.marker).toString('base64').replace(/=+$/, '')}.js?t=${config.marker}`
+}
+
 /** Which partner features are switched on. Never exposes key values. */
 export function partnerStatus(env: Env = process.env): PartnerStatus {
   const tp = travelpayoutsConfig(env)
