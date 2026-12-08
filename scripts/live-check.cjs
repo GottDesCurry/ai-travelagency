@@ -1,7 +1,8 @@
 // Manual live check after a key change. Sends at most 3 RapidAPI requests (location, hotels,
 // flights), 1 Duffel test-mode and 1 Nuitée sandbox request when those keys are set, and, only with --openai, 1 tiny OpenAI request. Prints status codes, the response
 // shape (field names, no values) and how many offers our normalizers accept. Never prints keys.
-// Usage: RAPIDAPI_KEY=... [OPENAI_API_KEY=...] npm run live-check [-- --openai]
+// With --activities, 2 more RapidAPI requests check the activity search.
+// Usage: RAPIDAPI_KEY=... [OPENAI_API_KEY=...] npm run live-check [-- --openai] [--activities]
 const fs = require('node:fs'), path = require('node:path'), Module = require('node:module'), ts = require('typescript')
 const root = path.join(__dirname, '..')
 function load(file, deps = {}) {
@@ -10,7 +11,7 @@ function load(file, deps = {}) {
   m._compile(ts.transpileModule(fs.readFileSync(full, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, full)
   return m.exports
 }
-const deeplinks = load('src/lib/booking-deeplinks.ts'), flights = load('src/lib/flight-offers.ts'), hotels = load('src/lib/hotel-offers.ts', { './flight-offers': flights })
+const activities = load('src/lib/activities.ts', { './flight-offers': load('src/lib/flight-offers.ts') }), deeplinks = load('src/lib/booking-deeplinks.ts'), flights = load('src/lib/flight-offers.ts'), hotels = load('src/lib/hotel-offers.ts', { './flight-offers': flights })
 const duffel = load('src/lib/duffel.ts', { './flight-offers': flights }), lite = load('src/lib/liteapi.ts', { './flight-offers': flights })
 const HOST = 'booking-com15.p.rapidapi.com' // RapidAPI «Booking COM» by DataCrawler
 const secrets = [process.env.RAPIDAPI_KEY, process.env.OPENAI_API_KEY, process.env.DUFFEL_ACCESS_TOKEN, process.env.LITEAPI_KEY].filter(Boolean)
@@ -74,6 +75,16 @@ async function main() {
       const lengths = offers.map(o => o.id.length)
       console.log(`Buchungslinks Flüge: ${linked.length}/${offers.length} · Token-Länge ${Math.min(...lengths)}–${Math.max(...lengths)}`)
     } catch { /* schema problem already reported */ }
+  }
+  if (process.argv.includes('--activities')) {
+    const location = await rapid('/api/v1/attraction/searchLocation', { query: 'Berlin', languagecode: 'de' })
+    report('Aktivitäten-Ort (Berlin)', location)
+    let id = null; try { id = activities.activityDestinationId(location.body) } catch { /* reported above */ }
+    if (id) {
+      const list = await rapid('/api/v1/attraction/searchAttractions', { id, sortBy: 'trending', page: '1', currency_code: 'CHF', languagecode: 'de' })
+      report('Aktivitäten Berlin', list, list.status === 200 ? normalized(() => activities.normalizeActivities(list.body)) : '')
+      if (list.status === 200) { try { const items = activities.normalizeActivities(list.body); console.log(`Aktivitäten mit Link: ${items.filter(a => a.bookingLink).length}/${items.length} · mit Preis: ${items.filter(a => a.price !== null).length} · mit Bewertung: ${items.filter(a => a.rating !== undefined).length} · Bewertungen max ${Math.max(0, ...items.map(a => a.rating ?? 0))}`) } catch { /* reported */ } }
+    } else console.log('\nAktivitätensuche übersprungen: kein Ort gefunden.')
   }
   if (process.argv.includes('--openai')) {
     if (!process.env.OPENAI_API_KEY) console.log('\nOPENAI_API_KEY fehlt, OpenAI-Test übersprungen.')

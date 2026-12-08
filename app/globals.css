@@ -301,3 +301,13 @@ main>section:not(.hero):not(.section-wrap),main>div.max-w-5xl { margin-top:30px;
 .offer-card .review-line { color:#cfe6ff; font-size:13px; }
 .hotel-toolbar { margin-bottom:16px; }
 .more-results { display:flex; justify-content:center; margin-top:20px; }
+
+/* Aktivitäten */
+.activity-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.activity-card { display:flex; flex-direction:column; gap:10px; }
+.activity-card h3 { margin:0; font-size:16px; font-weight:600; line-height:1.35; }
+.activity-photo { height:160px; }
+.activity-rating { color:#ffd27a; font-weight:600; }
+.offer-card .activity-description { color:var(--muted); font-size:13px; line-height:1.6; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+@media(max-width:1000px) { .activity-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:800px) { .activity-grid { grid-template-columns:1fr; } }

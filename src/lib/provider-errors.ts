@@ -7,11 +7,11 @@ export interface ProviderFailure {
 }
 
 // Never forward upstream bodies, request headers or credentials to the browser/logs.
-export function providerFailure(error: unknown, label: 'Flug' | 'Hotel'): ProviderFailure {
+export function providerFailure(error: unknown, label: 'Flug' | 'Hotel' | 'Aktivitäten'): ProviderFailure {
   const value = error && typeof error === 'object' ? error as { code?: unknown; response?: { status?: unknown } } : {}
   const status = value.response?.status
   const upstream = typeof status === 'number' ? `HTTP ${status}` : typeof value.code === 'string' ? value.code : 'unknown'
-  if (status === 401 || status === 403) return { upstream, status: 503, code: 'PROVIDER_ACCESS_UNAVAILABLE', message: `Die ${label === 'Flug' ? 'Flug' : 'Hotel'}suche ist aktuell nicht verfügbar. Bitte später erneut versuchen.` }
+  if (status === 401 || status === 403) return { upstream, status: 503, code: 'PROVIDER_ACCESS_UNAVAILABLE', message: `Die ${label}suche ist aktuell nicht verfügbar. Bitte später erneut versuchen.` }
   if (status === 429) return { upstream, status: 429, code: 'PROVIDER_RATE_LIMITED', message: 'Der Suchanbieter hat sein Anfragelimit erreicht. Bitte später erneut versuchen.' }
   if (value.code === 'ECONNABORTED' || value.code === 'ETIMEDOUT') return { upstream, status: 504, code: 'PROVIDER_TIMEOUT', message: 'Der Suchanbieter antwortet zu langsam. Bitte erneut versuchen.' }
   return { upstream, status: 502, code: 'PROVIDER_INVALID_RESPONSE', message: `Der ${label}anbieter hat keine gültige Antwort geliefert. Bitte später erneut versuchen.` }
