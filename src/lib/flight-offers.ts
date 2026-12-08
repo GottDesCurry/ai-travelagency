@@ -60,6 +60,19 @@ export function httpsBookingLink(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined
   try { const url = new URL(value); return url.protocol === 'https:' && !url.username && !url.password ? url.href : undefined } catch { return undefined }
 }
+// Providers whose pages we link to. A shared trip arrives from someone else's URL, so its
+// links are only kept when they point to one of these sites (no phishing via share links).
+export const TRUSTED_PROVIDER_HOSTS: readonly string[] = ['booking.com']
+export function trustedProviderLink(value: unknown): string | undefined {
+  const link = httpsBookingLink(value)
+  if (!link) return undefined
+  const host = new URL(link).hostname
+  return TRUSTED_PROVIDER_HOSTS.some(base => host === base || host.endsWith(`.${base}`)) ? link : undefined
+}
+/** Host name shown next to a booking button, e.g. "booking.com". */
+export function linkHost(value: string): string {
+  try { return new URL(value).hostname.replace(/^www\./, '') } catch { return '' }
+}
 function isFlightLeg(value: unknown): value is FlightLeg {
   const leg = record(value)
   return typeof leg.duration === 'string' && isNonNegativeInteger(leg.stops) && !!airport(leg.departure) && !!airport(leg.arrival) && typeof leg.airline === 'string' && typeof leg.airlineCode === 'string' && (leg.airlineLogo === undefined || httpsBookingLink(leg.airlineLogo) !== undefined) && Array.isArray(leg.segments) && leg.segments.length > 0 && leg.segments.every((segment: unknown) => {
