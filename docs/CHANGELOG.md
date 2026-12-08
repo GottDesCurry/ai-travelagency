@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-08 – Einzelflüge, Preis beobachten, KI-Reiseberater
+
+- **Einzelflüge vergleichen** (im Preis-Check, nur auf Klick, 2 normale Suchen): günstigster Hinflug + günstigster Rückflug als zwei Tickets gegenüber dem günstigsten Hin- und Rückflug, mit beiden Buchungslinks und Hinweis auf fehlenden Anschlussschutz.
+- **Preis beobachten**: Route mit aktuellem Tiefstpreis lokal im Browser speichern; jede neue Suche derselben Route oder «Jetzt prüfen» aktualisiert den Preis und zeigt «CHF x günstiger/teurer». Keine Hintergrundabfragen, keine E-Mail (bräuchte einen Mail-Dienst).
+- **KI-Reiseberater** (`/api/advisor`): Wunsch in Worten, die KI wählt 3–5 Ziele nur aus der eigenen Flughafenliste und begründet sie. Antworten mit Preisen, Links oder unbekannten Zielen werden verworfen. «Flugpreis prüfen» holt den Tiefstpreis beim Anbieter (Preiskalender), «Als Reiseziel übernehmen» füllt das Formular.
+
 ## 2026-12-08 – Branch `claude/project-thread-f9sfgb` (Günstiger finden)
 
 - **Preis-Check** über den Flugergebnissen: günstigster Flug, Anzahl verglichener Angebote und Quellen, Abstand zum mittleren Preis der Suche, was ein Direktflug bzw. der schnellste Flug mehr kostet und an Zeit/Umstiegen spart. Nur Zahlen aus den Angeboten der Suche.
