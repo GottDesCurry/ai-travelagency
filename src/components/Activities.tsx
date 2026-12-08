@@ -6,7 +6,10 @@ import { requestJson } from '@/lib/search-client'
 import { isActivityOffer, type ActivityOffer } from '@/lib/activities'
 import { record } from '@/lib/flight-offers'
 
-export function ActivityCard({ activity }: { activity: ActivityOffer }) {
+export interface ActivityTripControl { has: (id: string) => boolean; disabled: boolean; onToggle: (activity: ActivityOffer) => void }
+
+export function ActivityCard({ activity, trip }: { activity: ActivityOffer; trip?: ActivityTripControl }) {
+  const selected = !!trip?.has(activity.id)
   const [photoFailed, setPhotoFailed] = useState(false)
   return <article className="ActivityCard offer-card activity-card">
     <div className="hotel-photo activity-photo">
@@ -20,12 +23,15 @@ export function ActivityCard({ activity }: { activity: ActivityOffer }) {
         <p className="offer-price">{activity.price === null || !activity.currency ? 'Preis beim Anbieter' : `ab ${activity.price.toLocaleString('de-CH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${activity.currency}`}</p>
         {activity.price !== null && activity.currency && <p className="price-note">pro Person laut Anbieter</p>}
       </div>
-      <div className="flight-actions"><BookingLink url={activity.bookingLink} label="Zur Aktivität" /></div>
+      <div className="flight-actions">
+        <BookingLink url={activity.bookingLink} label="Zur Aktivität" />
+        {trip && <button type="button" className={`trip-choice${selected ? ' is-selected' : ''}`} aria-pressed={selected} disabled={trip.disabled} onClick={() => trip.onToggle(activity)} aria-label={selected ? `${activity.name} aus «Meine Reise» entfernen` : `${activity.name} zu «Meine Reise» hinzufügen`}>{selected ? '✓ In «Meine Reise»' : 'Zu meiner Reise'}</button>}
+      </div>
     </div>
   </article>
 }
 
-export default function Activities({ destination }: { destination: string }) {
+export default function Activities({ destination, trip }: { destination: string; trip?: ActivityTripControl }) {
   const [items, setItems] = useState<ActivityOffer[] | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -60,7 +66,7 @@ export default function Activities({ destination }: { destination: string }) {
     {items && items.length === 0 && <p role="status" className="empty-results">Für {city} hat der Anbieter keine Aktivitäten gefunden.</p>}
     {items && items.length > 0 && <>
       <p role="status" className="subtle-note">{Math.min(shown, items.length)} von {items.length} Aktivitäten sichtbar</p>
-      <div className="offer-grid activity-grid">{items.slice(0, shown).map(item => <ActivityCard key={item.id} activity={item} />)}</div>
+      <div className="offer-grid activity-grid">{items.slice(0, shown).map(item => <ActivityCard key={item.id} activity={item} trip={trip} />)}</div>
       {items.length > shown && <div className="more-results"><button type="button" className="secondary-button" onClick={() => setShown(n => n + 6)}>Weitere Aktivitäten anzeigen</button></div>}
     </>}
   </section>

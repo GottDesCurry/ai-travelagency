@@ -8,6 +8,7 @@ import FlightResultsControls from '@/components/FlightResultsControls'
 import { filterFlights, sortFlights, NO_FLIGHT_FILTERS, type FlightFilters, type FlightSort } from '@/lib/flight-filters'
 import HotelCard from '@/components/HotelCard'
 import Activities from '@/components/Activities'
+import { tripActivityFromOffer } from '@/lib/my-trip'
 import SavedSearches from '@/components/SavedSearches'
 import ServiceNotice from '@/components/ServiceNotice'
 import DayPlan from '@/components/DayPlan'
@@ -327,7 +328,7 @@ export default function Home() {
       {sortedHotels.length > hotelLimit && <div className="more-results"><button type="button" className="secondary-button" onClick={() => setHotelLimit(limit => limit + HOTEL_PAGE)}>Weitere Hotels anzeigen</button></div>}
     </section>}
     <FavoritesPanel items={favorites.items} message={favorites.message} onRemove={favorites.remove} onClear={favorites.clear}/>
-    <Activities destination={planDestination} />
+    <Activities destination={planDestination} trip={{ has: id => tripMatches && !!myTrip.trip?.activities?.some(item => item.key === `activity:${id}`), disabled: !myTrip.ready, onToggle: activity => myTrip.toggleActivity(tripContext, tripActivityFromOffer(activity)) }} />
     <DayPlan destination={planDestination} date={date} returnDate={returnDate} people={people} saved={false} onSave={plan => myTrip.add(tripContext, { plan }, 'Tagesplan')}/>
     <TripBar trip={myTrip.trip} message={myTrip.message}/>
     <TravelLanding />
