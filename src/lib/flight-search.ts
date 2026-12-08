@@ -1,13 +1,17 @@
 import axios from 'axios'
 import { providerFailure } from './provider-errors'
-import { normalizeFlightOffers, type FlightOffer } from './flight-offers'
+import { normalizeFlightOffers, isFlightOffer, type FlightOffer } from './flight-offers'
+import { cacheKey, readCache, writeCache } from './provider-cache'
 import { validateTravelDates, validAdults } from './trip-search'
 import { duffelTestToken } from './sandbox-providers'
 import { bookingFlightLink } from './booking-deeplinks'
 import { searchDuffel } from './duffel'
 
 type Query = Record<string, unknown>
-type SearchResult = { status: number; body: FlightOffer[] | { error: string } }
+type SearchResult = { status: number; body: FlightOffer[] | { error: string }; cached?: boolean }
+function isOfferList(value: unknown): value is FlightOffer[] {
+  return Array.isArray(value) && value.every(isFlightOffer)
+}
 // RapidAPI «Booking COM» by DataCrawler.
 const API_HOST = 'booking-com15.p.rapidapi.com'
 
@@ -31,6 +35,9 @@ export async function searchFlights(query: Query): Promise<SearchResult> {
     }
   }
   if (!process.env.RAPIDAPI_KEY) return invalid('Die Flugsuche ist noch nicht konfiguriert.', 503)
+  const key = cacheKey('flights', { origin, destination, date, returnDate, adults })
+  const cached = readCache(key, isOfferList)
+  if (cached) return { status: 200, body: cached, cached: true }
   try {
     const response = await axios.get(`https://${API_HOST}/api/v1/flights/searchFlights`, {
       timeout: 15000,
@@ -38,7 +45,9 @@ export async function searchFlights(query: Query): Promise<SearchResult> {
       params: { fromId: `${origin}.AIRPORT`, toId: `${destination}.AIRPORT`, departDate: date, ...(returnDate ? { returnDate } : {}), adults, cabinClass: 'ECONOMY', currency_code: 'CHF' }
     })
     const context = { origin, destination, date: String(date), ...(returnDate ? { returnDate } : {}), adults: Number(adults) }
-    return { status: 200, body: normalizeFlightOffers(response.data, Boolean(returnDate)).map(offer => ({ ...offer, bookingLink: bookingFlightLink(offer.id, context) })) }
+    const offers = normalizeFlightOffers(response.data, Boolean(returnDate)).map(offer => ({ ...offer, bookingLink: bookingFlightLink(offer.id, context) }))
+    if (offers.length) writeCache(key, offers)
+    return { status: 200, body: offers }
   } catch (error) {
     const failure = providerFailure(error, 'Flug')
     console.warn(`[flight-provider] ${failure.code} (${failure.upstream})`)
