@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import fs from 'node:fs'
 test.beforeEach(async ({page},testInfo) => {
  if (!testInfo.title.includes('flight intro')) await page.addInitScript(() => sessionStorage.setItem('bookrepeat-flight-intro-v4','seen'))
 })
@@ -361,4 +362,31 @@ test('hotel filters for stars, guest score and maximum price narrow the list and
  await page.getByRole('button',{name:'Alle Hotels anzeigen'}).click()
  await expect(page.locator('.HotelCard')).toHaveCount(3)
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy()
+})
+test('my trip exports a calendar file and a share link that another browser can take over',async({page,browser})=>{
+ const saved='2099-01-01T10:00:00.000Z'
+ const trip={destination:'Lissabon',date:'2099-05-01',returnDate:'2099-05-04',people:2,updatedAt:saved,
+  flight:{key:'flight:f1',kind:'flight',title:'ZRH → LIS und zurück',detail:'TAP · Direktflug',price:240,currency:'CHF',link:'https://example.com/f1',savedAt:saved},
+  hotel:{key:'hotel:h1',kind:'hotel',title:'Casa Zürich',detail:'Lisboa',price:390,currency:'CHF',link:'https://example.com/h1',savedAt:saved}}
+ await page.addInitScript(value=>localStorage.setItem('book-repeat:my-trip:v1',value),JSON.stringify({version:1,trip}))
+ await page.goto('/meine-reise')
+ await expect(page.getByRole('heading',{name:'Lissabon'})).toBeVisible()
+ const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Zum Kalender hinzufügen (.ics)'}).click()])
+ expect(download.suggestedFilename()).toBe('reise-lissabon.ics')
+ const ics=fs.readFileSync(await download.path(),'utf8')
+ expect(ics).toContain('SUMMARY:Hotel: Casa Zürich');expect(ics).toContain('DTSTART;VALUE=DATE:20990501');expect(ics).toContain('SUMMARY:Rückreise: LIS → ZRH')
+ await page.getByRole('button',{name:'Link zum Teilen kopieren'}).click()
+ const link=await page.getByLabel('Link zu dieser Reise').inputValue()
+ expect(link).toMatch(/\/meine-reise#reise=[A-Za-z0-9_-]+$/)
+ const other=await browser.newContext();const friend=await other.newPage()
+ await friend.addInitScript(()=>sessionStorage.setItem('bookrepeat-flight-intro-v4','seen'))
+ await friend.goto(link)
+ await expect(friend.getByRole('region',{name:'Geteilte Reise'})).toBeVisible()
+ await expect(friend.getByRole('heading',{name:'Casa Zürich'})).toBeVisible()
+ await expect(friend.getByRole('button',{name:'Entfernen'})).toHaveCount(0)
+ await friend.getByRole('button',{name:'Als meine Reise übernehmen'}).click()
+ await expect(friend.getByRole('region',{name:'Geteilte Reise'})).toHaveCount(0)
+ await friend.reload();await expect(friend.getByRole('heading',{name:'Casa Zürich'})).toBeVisible()
+ expect(new URL(friend.url()).hash).toBe('')
+ await other.close()
 })

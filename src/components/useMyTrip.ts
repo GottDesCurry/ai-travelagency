@@ -22,6 +22,7 @@ export function useMyTrip() {
     if (persist(updateMyTrip(trip, context, change))) setMessage(`${label} zu «Meine Reise» hinzugefügt. Es wurde nichts gebucht.`)
   }, [trip, persist])
   const remove = useCallback((part: 'flight' | 'hotel' | 'plan') => { if (trip && persist(removeFromMyTrip(trip, part))) setMessage('Aus «Meine Reise» entfernt.') }, [trip, persist])
+  const replace = useCallback((next: MyTrip) => { if (persist(next)) setMessage('Die geteilte Reise ist jetzt deine Reise in diesem Browser.') }, [persist])
   const clear = useCallback(() => { if (persist(null)) setMessage('«Meine Reise» gelöscht.') }, [persist])
-  return { trip, ready, message, add, remove, clear }
+  return { trip, ready, message, add, remove, clear, replace }
 }
