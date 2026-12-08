@@ -451,3 +451,18 @@ test('the interface switches between German, English and Dutch and remembers the
  await fresh.goto('/');await expect(fresh.getByRole('heading',{name:'Waar wil je naartoe?'})).toBeVisible()
  await dutch.close()
 })
+test('the app is installable and «Meine Reise» opens without a connection',async({page,context})=>{
+ const manifest=await (await page.request.get('/manifest.webmanifest')).json()
+ expect(manifest.display).toBe('standalone');expect(manifest.icons.map((i:{sizes:string})=>i.sizes)).toContain('512x512')
+ const saved='2099-01-01T10:00:00.000Z'
+ const trip={destination:'Lissabon',date:'2099-05-01',returnDate:'2099-05-04',people:1,updatedAt:saved,hotel:{key:'hotel:h1',kind:'hotel',title:'Casa Offline',detail:'',price:390,currency:'CHF',savedAt:saved}}
+ await page.addInitScript(value=>localStorage.setItem('book-repeat:my-trip:v1',value),JSON.stringify({version:1,trip}))
+ await page.goto('/meine-reise')
+ await page.evaluate(async()=>{await navigator.serviceWorker.ready})
+ await page.reload();await expect(page.getByRole('heading',{name:'Casa Offline'})).toBeVisible()
+ await context.setOffline(true)
+ await page.reload();await expect(page.getByRole('heading',{name:'Casa Offline'})).toBeVisible()
+ await page.goto('/hilfe');await expect(page.getByRole('heading',{name:'Keine Internetverbindung'})).toBeVisible()
+ await expect(page.getByRole('link',{name:'Meine Reise öffnen'})).toHaveAttribute('href','/meine-reise')
+ await context.setOffline(false)
+})

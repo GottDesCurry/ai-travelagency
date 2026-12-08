@@ -1,10 +1,11 @@
 // Cleaned AI Reiseplaner Layout (visually refined, type-safe)
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import { cookies, headers } from 'next/headers'
 import FlightExperience from '@/components/FlightExperience'
 import { I18nProvider, LanguageSwitcher } from '@/components/I18nProvider'
 import { LOCALE_COOKIE, pickLocale, translate, type MessageKey } from '@/lib/i18n'
+import ServiceWorker from '@/components/ServiceWorker'
 import { Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
 
@@ -22,8 +23,12 @@ export const metadata = {
     url: 'https://book-repeat.ch',
     siteName: 'Book Repeat',
     locale: 'de_CH'
-  } satisfies Partial<Metadata['openGraph']>
+  } satisfies Partial<Metadata['openGraph']>,
+  appleWebApp: { capable: true, title: 'Book Repeat', statusBarStyle: 'black-translucent' },
+  icons: { apple: '/icons/apple-touch-icon.png' }
 } satisfies Metadata
+
+export const viewport: Viewport = { themeColor: '#050c1c' }
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const locale = pickLocale((await cookies()).get(LOCALE_COOKIE)?.value, (await headers()).get('accept-language'))
@@ -31,6 +36,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang={locale}>
       <body className={`${geistSans.variable} ${geistMono.variable}`}>
+        <ServiceWorker/>
         <noscript><p className="notice">{t('noscript')}</p></noscript>
         <I18nProvider locale={locale}><FlightExperience>
         <a href="#main-content" className="skip-link">{t('nav.skip')}</a>
