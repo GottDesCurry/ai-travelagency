@@ -1,7 +1,8 @@
 'use client'
 import { useEffect, useState } from 'react'
-import type { FlightOffer } from '@/lib/flight-offers'
-import { PROVIDER_LABELS } from '@/lib/flight-offers'
+import { PROVIDER_LABELS, isFlightOffer, type FlightOffer } from '@/lib/flight-offers'
+import { bestSplit, compareSplit, type SplitComparison } from '@/lib/split-tickets'
+import BookingLink from './BookingLink'
 import { priceInsights, readableMinutes } from '@/lib/price-insights'
 import { nearbyAirports } from '@/lib/nearby-airports'
 import { isCalendarDay, moveTrip, type CalendarDay } from '@/lib/flight-calendar'
@@ -9,19 +10,29 @@ import { requestJson } from '@/lib/search-client'
 import { flightQuery } from '@/lib/trip-search'
 
 export interface SearchedTrip { origin: string; destination: string; date: string; returnDate: string; people: number }
-export interface AlternativeSearch { origin?: string; destination?: string; date?: string; returnDate?: string }
+export interface AlternativeSearch { origin?: string; destination?: string; date?: string; returnDate?: string; people?: number }
 
 const chf = (value: number, currency: string) => `${currency} ${value.toLocaleString('de-CH', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`
 const dayLabel = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString('de-CH', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
 
 /** «Preis-Check»: how good the cheapest offer is, what a little more money buys, and where it may be cheaper. */
-export default function PriceCheck({ flights, trip, disabled, onSearch }: { flights: FlightOffer[]; trip: SearchedTrip; disabled?: boolean; onSearch: (change: AlternativeSearch) => void }) {
+export interface WatchControl { saved: boolean; disabled?: boolean; onWatch: () => void }
+async function oneWay(origin: string, destination: string, date: string, people: number): Promise<FlightOffer[]> {
+  const data = await requestJson(`/api/flights-aggregated?${flightQuery(origin, destination, date, '', people)}`)
+  if (!Array.isArray(data) || !data.every(isFlightOffer)) throw new Error('Ungültige Flugangebote.')
+  return data
+}
+
+export default function PriceCheck({ flights, trip, disabled, onSearch, watch }: { flights: FlightOffer[]; trip: SearchedTrip; disabled?: boolean; onSearch: (change: AlternativeSearch) => void; watch?: WatchControl }) {
   const insights = priceInsights(flights)
   const [calendar, setCalendar] = useState<CalendarDay[] | null>(null)
   const [calendarState, setCalendarState] = useState<'idle' | 'loading' | 'error'>('idle')
   const [calendarError, setCalendarError] = useState('')
+  const [split, setSplit] = useState<SplitComparison | null>(null)
+  const [splitState, setSplitState] = useState<'idle' | 'loading' | 'none' | 'error'>('idle')
+  const [splitError, setSplitError] = useState('')
   const tripKey = `${trip.origin}-${trip.destination}-${trip.date}-${trip.returnDate}-${trip.people}`
-  useEffect(() => { setCalendar(null); setCalendarState('idle'); setCalendarError('') }, [tripKey])
+  useEffect(() => { setCalendar(null); setCalendarState('idle'); setCalendarError(''); setSplit(null); setSplitState('idle'); setSplitError('') }, [tripKey])
   if (!insights) return null
   const { cheapest, currency } = insights
   const fromAirports = nearbyAirports(trip.origin), toAirports = nearbyAirports(trip.destination)
@@ -35,6 +46,18 @@ export default function PriceCheck({ flights, trip, disabled, onSearch }: { flig
       setCalendar(data); setCalendarState('idle')
     } catch (error) {
       setCalendarError(error instanceof Error ? error.message : 'Der Preiskalender ist gerade nicht verfügbar.'); setCalendarState('error')
+    }
+  }
+
+  const loadSplit = async () => {
+    setSplitState('loading'); setSplitError('')
+    try {
+      const [outbound, inbound] = await Promise.all([oneWay(trip.origin, trip.destination, trip.date, trip.people), oneWay(trip.destination, trip.origin, trip.returnDate, trip.people)])
+      const found = bestSplit(outbound, inbound)
+      if (!found) { setSplitState('none'); return }
+      setSplit(compareSplit(found, flights)); setSplitState('idle')
+    } catch (error) {
+      setSplitError(error instanceof Error ? error.message : 'Einzelflüge sind gerade nicht verfügbar.'); setSplitState('error')
     }
   }
 
@@ -66,6 +89,21 @@ export default function PriceCheck({ flights, trip, disabled, onSearch }: { flig
         </div>}
         {calendar && calendar.length > 0 && <p className="subtle-note">Tiefstpreise laut Anbieter{trip.returnDate ? '; die Reisedauer bleibt gleich' : ''}. Ein Klick sucht die Flüge für diesen Tag.</p>}
       </div>
+      {trip.returnDate && <div>
+        <p className="lever-title">Zwei Einzelflüge statt Hin- und Rückflug</p>
+        {!split && <button type="button" className="secondary-button" disabled={disabled || splitState === 'loading'} onClick={() => void loadSplit()}>{splitState === 'loading' ? 'Einzelflüge werden gesucht …' : 'Einzelflüge vergleichen'}</button>}
+        {splitState === 'none' && <p role="status" className="subtle-note">Keine passenden Einzelflüge für beide Richtungen gefunden.</p>}
+        {splitState === 'error' && <p role="status" className="subtle-note">{splitError}</p>}
+        {split && <div role="status" className="split-result">
+          <p><strong>{split.saving !== null && split.saving > 0 ? `${chf(split.saving, split.split.currency)} günstiger mit zwei Einzelflügen` : split.saving !== null ? `Hin- und Rückflug bleibt günstiger (Einzelflüge ${chf(-split.saving, split.split.currency)} teurer)` : 'Einzelflüge gefunden'}</strong></p>
+          <p>Hinflug {split.split.outbound.airline}: {chf(split.split.outbound.price, split.split.currency)} · Rückflug {split.split.inbound.airline}: {chf(split.split.inbound.price, split.split.currency)} · zusammen {chf(split.split.total, split.split.currency)}</p>
+          {split.saving !== null && split.saving > 0 && <div className="watch-actions">
+            {!split.split.outbound.testData && <BookingLink url={split.split.outbound.bookingLink} label="Hinflug ansehen"/>}
+            {!split.split.inbound.testData && <BookingLink url={split.split.inbound.bookingLink} label="Rückflug ansehen"/>}
+          </div>}
+          <p className="subtle-note">Zwei getrennte Tickets: Verspätet sich der Hinflug, ist der Rückflug nicht geschützt. Gepäck und Umbuchung gelten pro Ticket.</p>
+        </div>}
+      </div>}
       {(fromAirports.length > 0 || toAirports.length > 0) && <div>
         <p className="lever-title">Andere Flughäfen in der Nähe</p>
         <div className="chip-row">
@@ -74,6 +112,7 @@ export default function PriceCheck({ flights, trip, disabled, onSearch }: { flig
         </div>
       </div>}
     </div>
+    {watch && <p><button type="button" className="secondary-button" disabled={watch.disabled || watch.saved} onClick={watch.onWatch}>{watch.saved ? '✓ Preis wird beobachtet' : `Preis beobachten (jetzt ${chf(cheapest.price, currency)})`}</button></p>}
     <p className="subtle-note">Alle Zahlen stammen aus den Angeboten dieser Suche, ohne Schätzung oder Umrechnung. Den Endpreis bestätigt der Anbieter.</p>
   </section>
 }
