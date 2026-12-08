@@ -58,7 +58,7 @@ export interface TripChoice { selected: boolean; disabled?: boolean; onSelect: (
 export function TripChoiceButton({ choice, label }: { choice: TripChoice; label: string }) {
   return <button type="button" className={`trip-choice${choice.selected ? ' is-selected' : ''}`} aria-pressed={choice.selected} disabled={choice.disabled || choice.selected} onClick={choice.onSelect} aria-label={choice.selected ? `${label} ist in «Meine Reise»` : `${label} für meine Reise wählen`}>{choice.selected ? '✓ In «Meine Reise»' : 'Für meine Reise wählen'}</button>
 }
-export default function FlightCard({ flight, recommended = false, favorite, tripChoice }: { flight: FlightOffer; recommended?: boolean; favorite?: FavoriteControl; tripChoice?: TripChoice }) {
+export default function FlightCard({ flight, recommended = false, favorite, tripChoice, adults }: { flight: FlightOffer; recommended?: boolean; favorite?: FavoriteControl; tripChoice?: TripChoice; adults?: number }) {
   const outbound = flight.outboundLeg || { duration: flight.duration, stops: flight.stops, departure: flight.departure, arrival: flight.arrival, airline: flight.airline, airlineCode: flight.airlineCode, segments: [] }
   return <article className="FlightCard offer-card flight-card">
     {(recommended || favorite || flight.testData) && <div className="offer-card-top">
@@ -70,7 +70,7 @@ export default function FlightCard({ flight, recommended = false, favorite, trip
     <div className="flight-footer">
       <div>
         <p className="offer-price">{flight.price.toLocaleString('de-CH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {flight.currency}</p>
-        <p className="price-note">Gesamtpreis{flight.returnLeg ? ' Hin- und Rückflug' : ''} laut {flight.provider ? PROVIDER_LABELS[flight.provider] : 'Anbieter'}</p>
+        <p className="price-note">Gesamtpreis{flight.returnLeg ? ' Hin- und Rückflug' : ''}{adults ? `, ${adults} ${adults === 1 ? 'Person' : 'Personen'}` : ''} laut {flight.provider ? PROVIDER_LABELS[flight.provider] : 'Anbieter'}{adults && adults > 1 ? ` · ≈ ${(flight.price / adults).toLocaleString('de-CH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${flight.currency} pro Person` : ''}</p>
         {flight.alsoAt?.map(other => <p key={other.provider} className="price-note price-elsewhere">Gleicher Flug bei {PROVIDER_LABELS[other.provider]}: {other.price.toLocaleString('de-CH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {other.currency}</p>)}
       </div>
       <div className="flight-actions">

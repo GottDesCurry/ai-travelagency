@@ -62,6 +62,11 @@ const resolveCityInput = async (label: string, input: string, needsAirport: bool
 const cityKeyChanged = (a: string, b: string) => a.trim().toLowerCase() !== b.trim().toLowerCase()
 const HOTEL_PAGE = 6
 
+function nightsBetween(start: string, end: string): number {
+  const nights = Math.round((Date.parse(`${end}T12:00:00Z`) - Date.parse(`${start}T12:00:00Z`)) / 86400000)
+  return Number.isInteger(nights) && nights > 0 ? nights : 0
+}
+
 export default function Home() {
   const [origin, setOrigin] = useState('ZRH')
   const [destination, setDestination] = useState('BER')
@@ -79,6 +84,7 @@ export default function Home() {
   const [hotelResults, setHotelResults] = useState<HotelOffer[]>([])
   const [hotelSort, setHotelSort] = useState<'price' | 'rating'>('price')
   const [hotelLimit, setHotelLimit] = useState(HOTEL_PAGE)
+  const [searched, setSearched] = useState<{ nights: number; adults: number } | null>(null)
   const [hotelFilters, setHotelFilters] = useState<HotelFilters>(NO_HOTEL_FILTERS)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -206,6 +212,7 @@ export default function Home() {
       }
 
       const tasks: Promise<void>[] = []
+      setSearched({ nights: nightsBetween(newDate, newReturnDate), adults: newPeople })
       if (searchFlights) {
         setSearchedTrip({ origin: originCode!, destination: destinationCode!, date: newDate, returnDate: newReturnDate, people: newPeople })
         tasks.push(settleSearch(
@@ -336,19 +343,19 @@ export default function Home() {
       </div>
     </section>}
     {flightResults.length > 0 && <section className="section-wrap" aria-labelledby="flights-title">
-      <div className="section-heading"><h2 id="flights-title">Flüge · {flightResults.length} Angebote</h2><p>Alle gültigen Angebote aus der aktuellen Anbieterantwort.</p></div>
+      <div className="section-heading"><h2 id="flights-title">Flüge · {flightResults.length} Angebote</h2><p>Alle gültigen Angebote des Anbieters. Preise können bis zu 15 Minuten alt sein, der aktuelle Preis steht beim Anbieter.</p></div>
       {searchedTrip && <PriceCheck flights={flightResults} trip={searchedTrip} disabled={loading} onSearch={searchAlternative}/>}
       <FlightResultsControls flights={flightResults} sort={flightSort} onSort={setFlightSort} filters={flightFilters} onFilters={setFlightFilters} filtered={visibleFlights}/>
       <p className="subtle-note">Empfehlungen vergleichen eine Auswahl der günstigsten Angebote. Bei KI-Ausfall zählen Preis und Zwischenstopps.</p>
       {visibleFlights.length === 0 ? <div className="empty-results"><p>Keine Flüge passen zu deinen Filtern.</p><button type="button" onClick={() => setFlightFilters(NO_FLIGHT_FILTERS)} className="secondary-button">Alle Flüge anzeigen</button></div> : <div className="offer-grid">{visibleFlights.map(flight => <div key={flight.id} className="offer-wrap">
-        <FlightCard flight={flight} recommended={recommendedFlightIds.includes(flight.id)} favorite={{ saved: favorites.has(favoriteKey('flight', flight.id)), disabled: !favorites.ready, onToggle: () => favorites.toggle(favoriteFromFlight(flight)) }} tripChoice={{ selected: tripMatches && myTrip.trip?.flight?.key === favoriteKey('flight', flight.id), disabled: !myTrip.ready, onSelect: () => myTrip.add(tripContext, { flight: favoriteFromFlight(flight) }, 'Flug') }}/>
+        <FlightCard flight={flight} adults={searched?.adults} recommended={recommendedFlightIds.includes(flight.id)} favorite={{ saved: favorites.has(favoriteKey('flight', flight.id)), disabled: !favorites.ready, onToggle: () => favorites.toggle(favoriteFromFlight(flight)) }} tripChoice={{ selected: tripMatches && myTrip.trip?.flight?.key === favoriteKey('flight', flight.id), disabled: !myTrip.ready, onSelect: () => myTrip.add(tripContext, { flight: favoriteFromFlight(flight) }, 'Flug') }}/>
       </div>)}</div>}
     </section>}
     {hotelResults.length > 0 && <section className="section-wrap" aria-labelledby="hotels-title">
       <div className="section-heading"><h2 id="hotels-title">Hotels · {hotelResults.length} Angebote</h2><p>Für deinen angefragten Aufenthalt.</p></div>
       <HotelResultsControls hotels={hotelResults} filters={hotelFilters} onFilters={value => { setHotelFilters(value); setHotelLimit(HOTEL_PAGE) }} sort={hotelSort} onSort={setHotelSort} shown={Math.min(hotelLimit, sortedHotels.length)} filtered={sortedHotels.length}/>
       {sortedHotels.length === 0 && <div className="empty-results"><p>Keine Hotels passen zu deinen Filtern.</p><button type="button" onClick={() => setHotelFilters(NO_HOTEL_FILTERS)} className="secondary-button">Alle Hotels anzeigen</button></div>}
-      <div className="offer-grid">{sortedHotels.slice(0, hotelLimit).map(hotel => <HotelCard key={hotel.id} hotel={hotel} favorite={{ saved: favorites.has(favoriteKey('hotel', hotel.id || hotel.name)), disabled: !favorites.ready, onToggle: () => favorites.toggle(favoriteFromHotel(hotel)) }} tripChoice={{ selected: tripMatches && myTrip.trip?.hotel?.key === favoriteKey('hotel', hotel.id || hotel.name), disabled: !myTrip.ready, onSelect: () => myTrip.add(tripContext, { hotel: favoriteFromHotel(hotel) }, 'Hotel') }}/>)}</div>
+      <div className="offer-grid">{sortedHotels.slice(0, hotelLimit).map(hotel => <HotelCard key={hotel.id} hotel={hotel} stay={searched ?? undefined} favorite={{ saved: favorites.has(favoriteKey('hotel', hotel.id || hotel.name)), disabled: !favorites.ready, onToggle: () => favorites.toggle(favoriteFromHotel(hotel)) }} tripChoice={{ selected: tripMatches && myTrip.trip?.hotel?.key === favoriteKey('hotel', hotel.id || hotel.name), disabled: !myTrip.ready, onSelect: () => myTrip.add(tripContext, { hotel: favoriteFromHotel(hotel) }, 'Hotel') }}/>)}</div>
       {sortedHotels.length > hotelLimit && <div className="more-results"><button type="button" className="secondary-button" onClick={() => setHotelLimit(limit => limit + HOTEL_PAGE)}>Weitere Hotels anzeigen</button></div>}
     </section>}
     <FavoritesPanel items={favorites.items} message={favorites.message} onRemove={favorites.remove} onClear={favorites.clear}/>
