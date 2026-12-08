@@ -29,7 +29,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (req.method !== 'GET') { res.setHeader('Allow', 'GET'); return res.status(405).json({ error: 'Nur GET wird unterstützt.' }) }
   const { city, checkin, checkout, adults = '1' } = req.query
   const dateError = validateTravelDates(checkin, checkout, true)
-  if (typeof city !== 'string' || !city.trim() || !validAdults(adults) || dateError) return res.status(400).json({ error: dateError || 'Eine Stadt und 1–9 Erwachsene sind erforderlich.' })
+  if (typeof city !== 'string' || !city.trim() || city.length > 120 || !validAdults(adults) || dateError) return res.status(400).json({ error: dateError || 'Eine Stadt und 1–9 Erwachsene sind erforderlich.' })
   const liteKey = liteApiSandboxKey()
   if (liteKey) {
     // Sandbox environment: Nuitée/LiteAPI test rates replace the RapidAPI hotel search.
