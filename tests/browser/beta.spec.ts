@@ -297,7 +297,7 @@ test('flight, hotel and day plan come together on «Meine Reise» and survive a 
  await expect(page.getByRole('heading',{name:'Meine Reise',level:1})).toBeVisible()
  await page.reload()
  await expect(page.getByText(/Flug \+ Hotel: 420[.,]50 CHF/)).toBeVisible()
- await expect(page.getByRole('link',{name:'Hotel beim Anbieter buchen'})).toHaveAttribute('href','https://example.com/h1')
+ await expect(page.getByRole('link',{name:/Hotel bei example\.com buchen/})).toHaveAttribute('href','https://example.com/h1')
  await expect(page.getByRole('heading',{name:'Tag 5 in Berlin'})).toBeVisible()
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy()
  await page.getByRole('button',{name:'Ganze Reise löschen'}).click()
@@ -391,6 +391,28 @@ test('my trip exports a calendar file and a share link that another browser can 
  await friend.reload();await expect(friend.getByRole('heading',{name:'Casa Zürich'})).toBeVisible()
  expect(new URL(friend.url()).hash).toBe('')
  await other.close()
+})
+test('my trip books everything from one checklist with a running total and no payment on our site',async({page})=>{
+ const saved='2099-01-01T10:00:00.000Z'
+ const trip={destination:'Lissabon',date:'2099-05-01',returnDate:'2099-05-04',people:2,updatedAt:saved,
+  flight:{key:'flight:f1',kind:'flight',title:'ZRH → LIS und zurück',detail:'TAP · Direktflug',price:240,currency:'CHF',link:'https://flights.booking.com/f1',savedAt:saved},
+  hotel:{key:'hotel:h1',kind:'hotel',title:'Casa Zürich',detail:'Lisboa',price:390.5,currency:'CHF',link:'https://www.booking.com/h1',savedAt:saved}}
+ await page.addInitScript(value=>{if(!localStorage.getItem('book-repeat:my-trip:v1'))localStorage.setItem('book-repeat:my-trip:v1',value)},JSON.stringify({version:1,trip}))
+ await page.goto('/meine-reise')
+ const checkout=page.getByRole('region',{name:'Buchen in einer Übersicht'})
+ await expect(checkout.getByRole('status')).toHaveText('0 von 2 gebucht')
+ await expect(checkout.getByRole('link',{name:/Flug bei flights\.booking\.com buchen/})).toHaveAttribute('href','https://flights.booking.com/f1')
+ await expect(checkout.getByRole('link',{name:/Hotel bei booking\.com buchen/})).toHaveAttribute('target','_blank')
+ await expect(checkout.getByText('630.50 CHF')).toHaveCount(2);await expect(page.getByText(/Flug \+ Hotel: 630[.,]50 CHF/)).toBeVisible()
+ await checkout.getByRole('checkbox').first().check()
+ await expect(checkout.getByRole('status')).toHaveText('1 von 2 gebucht')
+ await expect(checkout.getByText('390.50 CHF',{exact:true})).toHaveCount(1)
+ await page.reload()
+ await expect(checkout.getByRole('checkbox').first()).toBeChecked()
+ await checkout.getByRole('checkbox').nth(1).check()
+ await expect(checkout.getByRole('status')).toHaveText('Alles gebucht. Gute Reise!')
+ await expect(page.locator('input[type=password], input[autocomplete^=cc-]')).toHaveCount(0)
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy()
 })
 test('price check explains the cheapest offer, loads nearby days on request and searches another day or airport',async({page},testInfo)=>{
  const leg=(from:string,to:string,at:string,stops:number)=>({duration:stops?'PT5H':'PT2H',stops,departure:{iataCode:from,at},arrival:{iataCode:to,at},airline:'LX',airlineCode:'LX',segments:[{departure:{iataCode:from,at},arrival:{iataCode:to,at},airlineCode:'LX'}]})

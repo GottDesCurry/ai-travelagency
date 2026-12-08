@@ -255,6 +255,27 @@ main>section:not(.hero):not(.section-wrap),main>div.max-w-5xl { margin-top:30px;
 .trip-parts { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); }
 .trip-part { display:grid; gap:10px; align-content:start; }
 .trip-part p { margin:0; font-size:14px; }
+.checkout { display:grid; gap:14px; }
+.checkout-head { display:flex; justify-content:space-between; align-items:end; gap:12px; flex-wrap:wrap; }
+.checkout-head h2 { margin:0; }
+.checkout-progress { margin:0; font-size:14px; color:#c9ffe9; }
+.checkout progress { width:100%; height:8px; accent-color:#6ee7b7; }
+.checkout-steps { list-style:none; margin:0; padding:0; display:grid; gap:12px; }
+.checkout-step { display:grid; grid-template-columns:auto 1fr auto; gap:14px; align-items:center; padding:14px; border:1px solid var(--border); border-radius:12px; background:#0a1a3399; }
+.checkout-step.is-missing { grid-template-columns:auto 1fr; border-style:dashed; }
+.checkout-step.is-booked { border-color:#6ee7b766; background:#0f3b2f55; }
+.checkout-step h3 { margin:2px 0; font-size:16px; }
+.checkout-step p { margin:0; font-size:14px; }
+.checkout-number { width:32px; height:32px; border-radius:99px; display:grid; place-items:center; border:1px solid #60d5ff66; font-weight:700; }
+.is-booked .checkout-number { border-color:#6ee7b7; color:#6ee7b7; }
+.checkout-actions { display:grid; gap:8px; justify-items:end; }
+.checkout-check { display:flex; gap:8px; align-items:center; font-size:13px; min-height:44px; cursor:pointer; }
+.checkout-check input { width:20px; height:20px; accent-color:#6ee7b7; }
+.checkout-total { margin:0; display:grid; gap:6px; border-top:1px solid var(--border); padding-top:12px; }
+.checkout-total div { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.checkout-total dt { color:var(--muted); }
+.checkout-total dd { margin:0; font-size:18px; font-weight:700; }
+@media(max-width:600px) { .checkout-step { grid-template-columns:auto 1fr; }.checkout-actions { grid-column:1 / -1; justify-items:stretch; }.checkout-actions .primary-button,.checkout-actions .secondary-button { text-align:center; } }
 @media(max-width:600px) { .trip-bar { padding:10px 14px; gap:10px; bottom:8px; }.trip-bar-message { display:none; }.trip-bar .primary-button { min-height:44px; padding:10px 16px; } }
 .offer-badges { display:flex; flex-wrap:wrap; gap:8px; }
 .test-badge { display:inline-flex; align-self:flex-start; border:1px solid #ffd27a66; background:#3a2a0a99; color:#ffe2a8; border-radius:99px; padding:5px 11px; font-size:11px; }

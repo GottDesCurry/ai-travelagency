@@ -2,6 +2,7 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import BookingLink from '@/components/BookingLink'
+import TripCheckout from '@/components/TripCheckout'
 import { useMyTrip } from '@/components/useMyTrip'
 import { myTripTotal, type MyTrip } from '@/lib/my-trip'
 import { tripFromShareHash, tripShareHash, tripToIcs } from '@/lib/trip-export'
@@ -12,7 +13,7 @@ function formatDate(value: string) {
 }
 const money = (value: number, currency: string) => `${value.toLocaleString('de-CH', { minimumFractionDigits: 2 })} ${currency}`
 
-function OfferPart({ title, item, onRemove }: { title: string; item?: Favorite; onRemove?: () => void }) {
+function OfferPart({ title, item }: { title: string; item?: Favorite }) {
   return <section className="day-card trip-part" aria-label={title}>
     <p className="day-number">{title.toUpperCase()}</p>
     {item ? <>
@@ -20,7 +21,6 @@ function OfferPart({ title, item, onRemove }: { title: string; item?: Favorite; 
       {item.detail && <p className="subtle-note">{item.detail}</p>}
       <p>{item.price === null ? 'Preis war nicht verfügbar' : `${money(item.price, item.currency)} laut Anbieter`} <span className="subtle-note">(Stand {new Date(item.savedAt).toLocaleString('de-CH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })})</span></p>
       <BookingLink url={item.link} label={title === 'Flug' ? 'Flug beim Anbieter buchen' : 'Hotel beim Anbieter buchen'}/>
-      {onRemove && <button type="button" className="secondary-button" onClick={onRemove}>Entfernen</button>}
     </> : <p className="subtle-note">Noch kein {title} gewählt. <Link href="/#reise-suche" className="underline">Jetzt suchen</Link></p>}
   </section>
 }
@@ -76,11 +76,13 @@ export default function MyTripPage() {
         {total && <p className="trip-total">Flug + Hotel: {money(total.total, total.currency)} <span className="subtle-note">laut Anbieter, ohne Umrechnung. Ob ein Preis pro Person oder für alle gilt, beim Anbieter prüfen.</span></p>}
         {trip.flight && trip.hotel && !total && <p className="subtle-note">Kein Gesamtpreis: Ein Preis fehlt oder die Währungen unterscheiden sich.</p>}
       </div>
-      {!shared && <TripExport trip={trip}/>}
-      <div className="trip-parts">
-        <OfferPart title="Flug" item={trip.flight} onRemove={shared ? undefined : () => remove('flight')}/>
-        <OfferPart title="Hotel" item={trip.hotel} onRemove={shared ? undefined : () => remove('hotel')}/>
-      </div>
+      {shared ? <div className="trip-parts">
+        <OfferPart title="Flug" item={trip.flight}/>
+        <OfferPart title="Hotel" item={trip.hotel}/>
+      </div> : <>
+        <TripCheckout trip={trip} onRemove={remove}/>
+        <TripExport trip={trip}/>
+      </>}
       <section aria-labelledby="trip-plan-title" className="itinerary">
         <h2 id="trip-plan-title">Tagesplan</h2>
         {trip.plan ? <>
