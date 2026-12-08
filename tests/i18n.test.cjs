@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),ts=require('typescript'),fs=require('node:fs'),Module=require('node:module')
 function load(p,deps={}){const m=new Module(p);m.require=name=>deps[name]||require(name);m._compile(ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText,p);return m.exports}
-const i=load('src/lib/i18n.ts')
+const i=load('src/lib/i18n.ts', {'./i18n-trip':load('src/lib/i18n-trip.ts')})
 test('cookie choice wins, then the browser languages by preference, else German',()=>{
  assert.equal(i.pickLocale('en','nl-NL,nl;q=0.9'),'en')
  assert.equal(i.pickLocale(undefined,'nl-BE,nl;q=0.9,en;q=0.8'),'nl')

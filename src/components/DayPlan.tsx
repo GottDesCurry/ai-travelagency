@@ -1,9 +1,11 @@
 'use client'
 import { useRef, useState } from 'react'
 import { requestJson } from '@/lib/search-client'
+import { useI18n } from './I18nProvider'
 import { INTERESTS, MAX_PLAN_DAYS, isItinerary, planDays, type Interest, type Itinerary } from '@/lib/itinerary'
 
 export default function DayPlan({ destination, date, returnDate, people, onSave, saved = false }: { destination: string; date: string; returnDate: string; people: number; onSave?: (plan: Itinerary) => void; saved?: boolean }) {
+  const { t, locale } = useI18n()
   const [interests, setInterests] = useState<Interest[]>([])
   const [plan, setPlan] = useState<Itinerary | null>(null)
   const [error, setError] = useState('')
@@ -17,38 +19,38 @@ export default function DayPlan({ destination, date, returnDate, people, onSave,
     const controller = new AbortController(); active.current = controller
     setLoading(true); setError(''); setPlan(null)
     try {
-      const data = await requestJson('/api/itinerary', { method: 'POST', signal: controller.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ destination, date, returnDate, people, interests }) }, 40000)
-      if (!isItinerary(data, planDays(date, returnDate))) throw new Error('Der Tagesplan war unvollständig. Bitte erneut versuchen.')
+      const data = await requestJson('/api/itinerary', { method: 'POST', signal: controller.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ destination, date, returnDate, people, interests, language: locale }) }, 40000)
+      if (!isItinerary(data, planDays(date, returnDate))) throw new Error(t('plan.incomplete'))
       setPlan(data)
     } catch (err) {
-      if (!controller.signal.aborted) setError(err instanceof Error ? err.message : 'Der Tagesplan konnte nicht erstellt werden.')
+      if (!controller.signal.aborted) setError(err instanceof Error ? err.message : t('plan.failed'))
     } finally {
       if (active.current === controller) { active.current = null; setLoading(false) }
     }
   }
 
   return <section className="section-wrap" aria-labelledby="day-plan-title">
-    <div className="section-heading"><div><p className="eyebrow">VOR ORT</p><h2 id="day-plan-title">KI-Tagesplan{ready ? ` für ${destination}` : ''}</h2></div><p>Ideen für jeden Tag deiner Reise, passend zu deinen Interessen.</p></div>
+    <div className="section-heading"><div><p className="eyebrow">{t('plan.eyebrow')}</p><h2 id="day-plan-title">{ready ? t('plan.titleFor', { destination }) : t('plan.title')}</h2></div><p>{t('plan.intro')}</p></div>
     <div className="planner-card day-plan">
-      {!ready && <p className="subtle-note">Gib oben Reiseziel, Hin- und Rückreisedatum ein, dann kann die KI deinen Tagesplan vorschlagen (bis {MAX_PLAN_DAYS} Tage).</p>}
+      {!ready && <p className="subtle-note">{t('plan.needTrip', { days: MAX_PLAN_DAYS })}</p>}
       <fieldset className="interest-chips" disabled={loading}>
-        <legend className="field-label">Interessen (optional)</legend>
-        {INTERESTS.map(item => <button key={item} type="button" className={`interest-chip${interests.includes(item) ? ' is-on' : ''}`} aria-pressed={interests.includes(item)} onClick={() => toggle(item)}>{item}</button>)}
+        <legend className="field-label">{t('plan.interests')}</legend>
+        {INTERESTS.map(item => <button key={item} type="button" className={`interest-chip${interests.includes(item) ? ' is-on' : ''}`} aria-pressed={interests.includes(item)} onClick={() => toggle(item)}>{t(`interest.${item}`)}</button>)}
       </fieldset>
       <div className="day-plan-actions">
-        <button type="button" className="primary-button" disabled={!ready || loading} aria-busy={loading} onClick={() => void create()}>{loading ? 'Tagesplan wird erstellt …' : plan ? 'Neu erstellen' : 'Tagesplan erstellen'}</button>
-        {loading && <button type="button" className="secondary-button" onClick={() => { active.current?.abort(); active.current = null; setLoading(false) }}>Abbrechen</button>}
+        <button type="button" className="primary-button" disabled={!ready || loading} aria-busy={loading} onClick={() => void create()}>{loading ? t('plan.creating') : plan ? t('plan.recreate') : t('plan.create')}</button>
+        {loading && <button type="button" className="secondary-button" onClick={() => { active.current?.abort(); active.current = null; setLoading(false) }}>{t('plan.cancel')}</button>}
       </div>
       {error && <p role="alert" className="notice">{error}</p>}
       {plan && <div className="itinerary" aria-live="polite">
         <p>{plan.summary}</p>
-        <p className="subtle-note">KI-Vorschlag: Öffnungszeiten, Wege und Verfügbarkeit bitte vor Ort prüfen. Nichts davon ist gebucht.</p>
-        {onSave && <button type="button" className="secondary-button" disabled={saved} onClick={() => onSave(plan)}>{saved ? '✓ In «Meine Reise»' : 'Tagesplan in «Meine Reise» übernehmen'}</button>}
+        <p className="subtle-note">{t('plan.aiNote')}</p>
+        {onSave && <button type="button" className="secondary-button" disabled={saved} onClick={() => onSave(plan)}>{saved ? t('plan.saved') : t('plan.save')}</button>}
         <ol className="day-list">{plan.days.map(day => <li key={day.day} className="day-card">
-          <p className="day-number">TAG {String(day.day).padStart(2, '0')}</p><h3>{day.title}</h3>
-          <dl className="day-slots"><div><dt>Vormittag</dt><dd>{day.morning}</dd></div><div><dt>Nachmittag</dt><dd>{day.afternoon}</dd></div><div><dt>Abend</dt><dd>{day.evening}</dd></div></dl>
+          <p className="day-number">{t('plan.day', { n: String(day.day).padStart(2, '0') })}</p><h3>{day.title}</h3>
+          <dl className="day-slots"><div><dt>{t('plan.morning')}</dt><dd>{day.morning}</dd></div><div><dt>{t('plan.afternoon')}</dt><dd>{day.afternoon}</dd></div><div><dt>{t('plan.evening')}</dt><dd>{day.evening}</dd></div></dl>
         </li>)}</ol>
-        {plan.tips.length > 0 && <aside className="day-card"><h3>Gut zu wissen</h3><ul>{plan.tips.map((tip, index) => <li key={index}>{tip}</li>)}</ul></aside>}
+        {plan.tips.length > 0 && <aside className="day-card"><h3>{t('plan.tips')}</h3><ul>{plan.tips.map((tip, index) => <li key={index}>{tip}</li>)}</ul></aside>}
       </div>}
     </div>
   </section>

@@ -1,5 +1,7 @@
 // Interface languages. German is the source; English and Dutch must translate every key
 // (TypeScript enforces this). Provider texts (hotel names, airline names) stay as delivered.
+import { tripDe, tripEn, tripNl } from './i18n-trip'
+
 export const LOCALES = ['de', 'en', 'nl'] as const
 export type Locale = typeof LOCALES[number]
 export const DEFAULT_LOCALE: Locale = 'de'
@@ -60,6 +62,7 @@ const de = {
   'beta.note': 'Die Beta hilft dir beim Vergleichen. Buchung und Zahlung erfolgen beim Anbieter.',
   'beta.feedback': 'Problem melden oder Feedback geben',
   'flights.title': 'Flüge · {count} Angebote',
+  'flights.titleOne': 'Flüge · 1 Angebot',
   'flights.subtitle': 'Alle gültigen Angebote des Anbieters. Preise können bis zu 15 Minuten alt sein, der aktuelle Preis steht beim Anbieter.',
   'flights.recommendNote': 'Empfehlungen vergleichen eine Auswahl der günstigsten Angebote. Bei KI-Ausfall zählen Preis und Zwischenstopps.',
   'flights.noneFiltered': 'Keine Flüge passen zu deinen Filtern.',
@@ -79,6 +82,7 @@ const de = {
   'filters.visible': '{shown} von {total} Angeboten sichtbar',
   'filters.reset': 'Filter zurücksetzen',
   'hotels.title': 'Hotels · {count} Angebote',
+  'hotels.titleOne': 'Hotels · 1 Angebot',
   'hotels.subtitle': 'Für deinen angefragten Aufenthalt.',
   'hotels.noneFiltered': 'Keine Hotels passen zu deinen Filtern.',
   'hotels.showAll': 'Alle Hotels anzeigen',
@@ -135,6 +139,7 @@ const de = {
   'card.chooseLabel': '{label} für meine Reise wählen',
   'card.arrivesLater': 'Ankunft {n} Tag(e) später',
   'card.noDate': 'Datum nicht verfügbar',
+  ...tripDe,
 } as const
 
 export type MessageKey = keyof typeof de
@@ -192,6 +197,7 @@ const en: Messages = {
   'beta.note': 'The beta helps you compare. Booking and payment happen with the provider.',
   'beta.feedback': 'Report a problem or give feedback',
   'flights.title': 'Flights · {count} offers',
+  'flights.titleOne': 'Flights · 1 offer',
   'flights.subtitle': 'All valid offers from the provider. Prices can be up to 15 minutes old; the current price is shown by the provider.',
   'flights.recommendNote': 'Recommendations compare a selection of the cheapest offers. If the AI is unavailable, price and stops decide.',
   'flights.noneFiltered': 'No flights match your filters.',
@@ -211,6 +217,7 @@ const en: Messages = {
   'filters.visible': '{shown} of {total} offers shown',
   'filters.reset': 'Reset filters',
   'hotels.title': 'Hotels · {count} offers',
+  'hotels.titleOne': 'Hotels · 1 offer',
   'hotels.subtitle': 'For the stay you asked for.',
   'hotels.noneFiltered': 'No hotels match your filters.',
   'hotels.showAll': 'Show all hotels',
@@ -267,6 +274,7 @@ const en: Messages = {
   'card.chooseLabel': 'Choose {label} for my trip',
   'card.arrivesLater': 'Arrives {n} day(s) later',
   'card.noDate': 'Date not available',
+  ...tripEn,
 }
 
 const nl: Messages = {
@@ -321,6 +329,7 @@ const nl: Messages = {
   'beta.note': 'De bèta helpt je vergelijken. Boeken en betalen gebeurt bij de aanbieder.',
   'beta.feedback': 'Probleem melden of feedback geven',
   'flights.title': 'Vluchten · {count} aanbiedingen',
+  'flights.titleOne': 'Vluchten · 1 aanbieding',
   'flights.subtitle': 'Alle geldige aanbiedingen van de aanbieder. Prijzen kunnen tot 15 minuten oud zijn; de actuele prijs staat bij de aanbieder.',
   'flights.recommendNote': 'Aanbevelingen vergelijken een selectie van de goedkoopste aanbiedingen. Als de AI niet beschikbaar is, tellen prijs en tussenstops.',
   'flights.noneFiltered': 'Geen vluchten passen bij je filters.',
@@ -340,6 +349,7 @@ const nl: Messages = {
   'filters.visible': '{shown} van {total} aanbiedingen zichtbaar',
   'filters.reset': 'Filters wissen',
   'hotels.title': 'Hotels · {count} aanbiedingen',
+  'hotels.titleOne': 'Hotels · 1 aanbieding',
   'hotels.subtitle': 'Voor het verblijf dat je zocht.',
   'hotels.noneFiltered': 'Geen hotels passen bij je filters.',
   'hotels.showAll': 'Alle hotels tonen',
@@ -396,6 +406,7 @@ const nl: Messages = {
   'card.chooseLabel': '{label} kiezen voor mijn reis',
   'card.arrivesLater': 'Aankomst {n} dag(en) later',
   'card.noDate': 'Datum niet beschikbaar',
+  ...tripNl,
 }
 
 const MESSAGES: Record<Locale, Messages> = { de, en, nl }
