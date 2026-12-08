@@ -21,15 +21,16 @@ async function withKey(key,fn){const old=process.env.RAPIDAPI_KEY;if(key===undef
 test('activity route validates input, needs a key, makes two provider calls and hides upstream details',async()=>{
  const calls=[]
  const axios={get:async(url,o)=>{calls.push({url,o});return {data:calls.length===1?{data:{destinations:[{id:'dest-1'}]}}:{data:{products:[product(1)]}}}}}
- const route=load('app/api/activities/route.ts',{...server,axios,'@/lib/activities':acts,'@/lib/provider-errors':failures,'@/lib/rate-limit':require('./helpers/rate-limit.cjs')})
+ const route=load('app/api/activities/route.ts',{...server,axios,'@/lib/activities':acts,'@/lib/provider-errors':failures,'@/lib/provider-cache':load('src/lib/provider-cache.ts'),'@/lib/rate-limit':require('./helpers/rate-limit.cjs')})
  assert.equal((await route.GET({url:'https://x/api/activities?city=',headers:new Headers()})).status,400)
  await withKey(undefined,async()=>assert.equal((await route.GET({url:'https://x/api/activities?city=Berlin',headers:new Headers()})).status,503))
  await withKey('k',async()=>{
   const res=await route.GET({url:'https://x/api/activities?city=Berlin',headers:new Headers()});const body=await res.json()
   assert.equal(res.status,200);assert.equal(body.results.length,1);assert.equal(calls.length,2)
   assert.equal(calls[0].url,'https://booking-com15.p.rapidapi.com/api/v1/attraction/searchLocation');assert.equal(calls[0].o.params.query,'Berlin')
+  const again=await route.GET({url:'https://x/api/activities?city=berlin',headers:new Headers()});assert.equal(again.status,200);assert.equal(calls.length,2,'repeated city comes from the cache');assert.match(again.headers.get('cache-control'),/s-maxage=900/)
   assert.equal(calls[1].url,'https://booking-com15.p.rapidapi.com/api/v1/attraction/searchAttractions');assert.equal(calls[1].o.params.id,'dest-1');assert.equal(calls[1].o.params.currency_code,'CHF')
-  const failing=load('app/api/activities/route.ts',{...server,axios:{get:async()=>{throw {response:{status:403,data:{secret:'private'}}}}},'@/lib/activities':acts,'@/lib/provider-errors':failures,'@/lib/rate-limit':require('./helpers/rate-limit.cjs')})
+  const failing=load('app/api/activities/route.ts',{...server,axios:{get:async()=>{throw {response:{status:403,data:{secret:'private'}}}}},'@/lib/activities':acts,'@/lib/provider-errors':failures,'@/lib/provider-cache':load('src/lib/provider-cache.ts'),'@/lib/rate-limit':require('./helpers/rate-limit.cjs')})
   const bad=await failing.GET({url:'https://x/api/activities?city=Berlin',headers:new Headers()});assert.equal(bad.status,503);assert.ok(!(await bad.text()).includes('private'))
  })
 })
