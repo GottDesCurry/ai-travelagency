@@ -1,7 +1,8 @@
 // Cleaned AI Reiseplaner Layout (visually refined, type-safe)
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import FlightExperience from '@/components/FlightExperience'
+import ServiceWorker from '@/components/ServiceWorker'
 import { Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
 
@@ -19,13 +20,18 @@ export const metadata = {
     url: 'https://book-repeat.ch',
     siteName: 'Book Repeat',
     locale: 'de_CH'
-  } satisfies Partial<Metadata['openGraph']>
+  } satisfies Partial<Metadata['openGraph']>,
+  appleWebApp: { capable: true, title: 'Book Repeat', statusBarStyle: 'black-translucent' },
+  icons: { apple: '/icons/apple-touch-icon.png' }
 } satisfies Metadata
+
+export const viewport: Viewport = { themeColor: '#050c1c' }
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="de">
       <body className={`${geistSans.variable} ${geistMono.variable}`}>
+        <ServiceWorker/>
         <noscript><p className="notice">Die Suche benötigt JavaScript. Aktiviere es, um Reiseangebote zu suchen. Hilfe und Kontakt sind auch ohne JavaScript erreichbar.</p></noscript>
         <FlightExperience>
         <a href="#main-content" className="skip-link">Zum Inhalt</a>
