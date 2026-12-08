@@ -93,7 +93,7 @@ input[type=checkbox] { accent-color:#66cfff; }
 .offer-card section p { color:var(--muted); }
 .offer-price { font-size:19px!important; font-weight:600; color:#e2f3ff; }
 .recommendation { display:inline-flex; border:1px solid #60d5ff55; background:#2589bb22; color:#9eeaff; border-radius:99px; padding:5px 11px; font-size:11px; }
-.hotel-photo { height:190px; position:relative; border-radius:10px; overflow:hidden; }
+.hotel-photo { height:190px; position:relative; border-radius:12px; overflow:hidden; background:#10233f; }
 .travel-input[aria-invalid=true] { border-color:#ff9fb4; }
 .feedback-link { display:inline-flex; align-items:center; min-height:44px; color:var(--cyan); text-decoration:underline; }
 .search-options label,.result-toolbar label:has(input[type=checkbox]) { display:inline-flex; align-items:center; gap:10px; min-height:44px; }
@@ -287,3 +287,17 @@ main>section:not(.hero):not(.section-wrap),main>div.max-w-5xl { margin-top:30px;
 .flight-actions { display:flex; flex-wrap:wrap; align-items:flex-start; gap:10px 12px; }
 .flight-actions .trip-choice { min-height:48px; }
 @media(max-width:600px) { .leg-row { grid-template-columns:32px auto 1fr auto; gap:8px; }.airline-logo { width:32px; height:32px; }.leg-point strong { font-size:18px; }.offer-card .leg-airline,.leg-details { padding-left:40px; }.flight-actions > * { flex:1 1 100%; } }
+
+/* Hotelkarte */
+.hotel-card { display:flex; flex-direction:column; gap:12px; }
+.hotel-photo-empty { position:absolute; inset:0; display:grid; place-items:center; font-size:40px; opacity:.5; }
+.hotel-photo-favorite { position:absolute; top:10px; right:10px; z-index:1; }
+.hotel-photo-favorite button { background:#0a1a33cc; backdrop-filter:blur(4px); }
+.hotel-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+.hotel-head h3 { margin:0; font-size:18px; font-weight:600; line-height:1.3; }
+.offer-card .hotel-stars { color:#ffd27a; letter-spacing:2px; font-size:13px; line-height:1.4; }
+.offer-card .hotel-area { color:var(--muted); font-size:13px; }
+.offer-card .review-badge { flex:none; min-width:44px; padding:8px 6px; border-radius:10px 10px 10px 2px; background:#2563eb; color:#fff; font-weight:700; font-size:15px; text-align:center; line-height:1.2; }
+.offer-card .review-line { color:#cfe6ff; font-size:13px; }
+.hotel-toolbar { margin-bottom:16px; }
+.more-results { display:flex; justify-content:center; margin-top:20px; }

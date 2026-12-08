@@ -51,3 +51,14 @@ test('hotel access, quota and timeout failures retain distinct HTTP statuses',as
   }
  } finally {if(previous===undefined)delete process.env.RAPIDAPI_KEY;else process.env.RAPIDAPI_KEY=previous}
 })
+test('hotel adapter keeps up to 20 hotels with provider stars, review score, count and a larger photo', () => {
+ const one = i => ({hotel_id:i,property:{name:`Hotel ${i}`,propertyClass:4,accuratePropertyClass:i===0?0:4,reviewScore:8.4,reviewCount:1234,photoUrls:['https://cf.bstatic.com/xdata/images/hotel/square60/1.jpg?k=a'],priceBreakdown:{grossPrice:{value:100+i,currency:'CHF'}}}})
+ const offers = hotels.normalizeHotelOffers({data:{hotels:Array.from({length:25},(_,i)=>one(i))}})
+ assert.equal(offers.length,20); const [h]=offers
+ assert.equal(h.stars,4); assert.equal(h.reviewScore,8.4); assert.equal(h.reviewCount,1234)
+ assert.equal(h.photo,'https://cf.bstatic.com/xdata/images/hotel/max500/1.jpg?k=a')
+ const [bare] = hotels.normalizeHotelOffers({data:{hotels:[{hotel_id:1,property:{name:'X',propertyClass:7,reviewScore:11,reviewCount:-1,priceBreakdown:{grossPrice:{value:1,currency:'CHF'}}}}]}})
+ assert.equal(bare.stars,undefined); assert.equal(bare.reviewScore,undefined); assert.equal(bare.reviewCount,undefined); assert.ok(hotels.isHotelOffer(bare))
+ assert.equal(hotels.largerPhoto('https://example.com/square60/a.jpg'),'https://example.com/square60/a.jpg')
+ assert.equal(hotels.isHotelOffer({...bare,stars:2.5}),false)
+})
