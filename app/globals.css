@@ -336,3 +336,8 @@ main>section:not(.hero):not(.section-wrap),main>div.max-w-5xl { margin-top:30px;
 .trip-activity-actions { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:10px; }
 .price-range { min-width:220px; }
 .price-range input[type=range] { width:100%; max-width:320px; accent-color:#7fd0ff; min-height:32px; }
+.trip-export { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin:18px 0; }
+.trip-export > p { flex-basis:100%; margin:0; }
+.share-url { flex-basis:100%; display:grid; gap:6px; font-size:13px; }
+.share-url input { width:100%; min-width:0; background:#0b1d36; color:var(--ink); border:1px solid #8ec4ff44; border-radius:9px; padding:10px; font:inherit; font-size:12px; }
+.shared-trip { margin-bottom:20px; }
