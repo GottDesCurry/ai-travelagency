@@ -2,14 +2,18 @@
 // (TypeScript enforces this). Provider texts (hotel names, airline names) stay as delivered.
 import { tripDe, tripEn, tripNl } from './i18n-trip'
 import { toolsDe, toolsEn, toolsNl } from './i18n-tools'
+import { fr } from './locales/fr'
+import { it } from './locales/it'
+import { es } from './locales/es'
 
-export const LOCALES = ['de', 'en', 'nl'] as const
+// To add a language: add its code here, a name, a format locale, a dictionary in ./locales and the AI language in ai-language.ts.
+export const LOCALES = ['de', 'en', 'fr', 'it', 'es', 'nl'] as const
 export type Locale = typeof LOCALES[number]
 export const DEFAULT_LOCALE: Locale = 'de'
 export const LOCALE_COOKIE = 'lang'
-export const LOCALE_NAMES: Record<Locale, string> = { de: 'Deutsch', en: 'English', nl: 'Nederlands' }
+export const LOCALE_NAMES: Record<Locale, string> = { de: 'Deutsch', en: 'English', fr: 'Français', it: 'Italiano', es: 'Español', nl: 'Nederlands' }
 /** Locale for number and date formatting. */
-export const FORMAT_LOCALE: Record<Locale, string> = { de: 'de-CH', en: 'en-GB', nl: 'nl-NL' }
+export const FORMAT_LOCALE: Record<Locale, string> = { de: 'de-CH', en: 'en-GB', fr: 'fr-CH', it: 'it-CH', es: 'es-ES', nl: 'nl-NL' }
 
 const de = {
   'nav.plan': 'Reise planen',
@@ -145,7 +149,7 @@ const de = {
 } as const
 
 export type MessageKey = keyof typeof de
-type Messages = Record<MessageKey, string>
+export type Messages = Record<MessageKey, string>
 
 const en: Messages = {
   'nav.plan': 'Plan a trip',
@@ -413,7 +417,7 @@ const nl: Messages = {
   ...toolsNl,
 }
 
-const MESSAGES: Record<Locale, Messages> = { de, en, nl }
+const MESSAGES: Record<Locale, Messages> = { de, en, fr, it, es, nl }
 
 export function isLocale(value: unknown): value is Locale {
   return typeof value === 'string' && (LOCALES as readonly string[]).includes(value)
