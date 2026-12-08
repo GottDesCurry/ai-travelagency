@@ -365,3 +365,5 @@ main>section:not(.hero):not(.section-wrap),main>div.max-w-5xl { margin-top:30px;
 .price-elsewhere { color:var(--muted); }
 @media(forced-colors:active) { .calendar-day[aria-pressed=true],.calendar-day.is-cheapest { outline:2px solid Highlight; } }
 .language-switcher select { background:#0b1d36; color:var(--ink); border:1px solid #8ec4ff44; border-radius:99px; padding:7px 10px; font:inherit; font-size:11px; min-height:36px; color-scheme:dark; }
+/* Phones: the header nav wraps instead of pushing the language switcher past the screen edge. */
+@media(max-width:600px) { .site-header nav { flex-wrap:wrap; justify-content:flex-start; column-gap:14px; row-gap:0; } .language-switcher { margin-left:auto; } }
