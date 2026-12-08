@@ -1,7 +1,10 @@
 // Cleaned AI Reiseplaner Layout (visually refined, type-safe)
 import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
+import { cookies, headers } from 'next/headers'
 import FlightExperience from '@/components/FlightExperience'
+import { I18nProvider, LanguageSwitcher } from '@/components/I18nProvider'
+import { LOCALE_COOKIE, pickLocale, translate, type MessageKey } from '@/lib/i18n'
 import ServiceWorker from '@/components/ServiceWorker'
 import { Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
@@ -27,38 +30,41 @@ export const metadata = {
 
 export const viewport: Viewport = { themeColor: '#050c1c' }
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const locale = pickLocale((await cookies()).get(LOCALE_COOKIE)?.value, (await headers()).get('accept-language'))
+  const t = (key: MessageKey) => translate(locale, key)
   return (
-    <html lang="de">
+    <html lang={locale}>
       <body className={`${geistSans.variable} ${geistMono.variable}`}>
         <ServiceWorker/>
-        <noscript><p className="notice">Die Suche benötigt JavaScript. Aktiviere es, um Reiseangebote zu suchen. Hilfe und Kontakt sind auch ohne JavaScript erreichbar.</p></noscript>
-        <FlightExperience>
-        <a href="#main-content" className="skip-link">Zum Inhalt</a>
+        <noscript><p className="notice">{t('noscript')}</p></noscript>
+        <I18nProvider locale={locale}><FlightExperience>
+        <a href="#main-content" className="skip-link">{t('nav.skip')}</a>
         <header className="site-header">
-          <Link href="/" className="wordmark" aria-label="Book Repeat Startseite"><span className="brand-icon" aria-hidden="true">b.</span>book repeat<span className="brand-dot" aria-hidden="true">.</span></Link>
-          <nav aria-label="Hauptnavigation">
-            <Link href="/#reise-suche">Reise planen</Link>
-            <Link href="/#entdecken">Entdecken</Link>
-            <Link href="/meine-reise">Meine Reise</Link>
-            <Link href="/hilfe" className="help-nav">Hilfe</Link>
+          <Link href="/" className="wordmark" aria-label={t('nav.home')}><span className="brand-icon" aria-hidden="true">b.</span>book repeat<span className="brand-dot" aria-hidden="true">.</span></Link>
+          <nav aria-label={t('nav.main')}>
+            <Link href="/#reise-suche">{t('nav.plan')}</Link>
+            <Link href="/#entdecken">{t('nav.discover')}</Link>
+            <Link href="/meine-reise">{t('nav.myTrip')}</Link>
+            <Link href="/hilfe" className="help-nav">{t('nav.help')}</Link>
             <span className="beta-label">BETA</span>
+            <LanguageSwitcher/>
           </nav>
         </header>
         <main id="main-content" tabIndex={-1}>{children}</main>
         <footer className="site-footer">
-          <div><Link href="/" className="wordmark">book repeat.</Link><p>Weniger organisieren. Mehr erleben.</p><p>Flüge und Hotels entdecken. Beim Anbieter buchen.</p></div>
-          <nav aria-label="Informationen und Rechtliches">
-            <Link href="/hilfe">Hilfe & Support</Link>
-            <Link href="/impressum">Impressum</Link>
-            <Link href="/datenschutz">Datenschutz</Link>
-            <Link href="/datenschutz#settings">Datenschutz-Einstellungen</Link>
-            <Link href="/agb#terms">AGB</Link>
-            <Link href="/kontakt">Kontakt</Link>
+          <div><Link href="/" className="wordmark">book repeat.</Link><p>{t('footer.tagline')}</p><p>{t('footer.claim')}</p></div>
+          <nav aria-label={t('footer.nav')}>
+            <Link href="/hilfe">{t('footer.help')}</Link>
+            <Link href="/impressum">{t('footer.imprint')}</Link>
+            <Link href="/datenschutz">{t('footer.privacy')}</Link>
+            <Link href="/datenschutz#settings">{t('footer.privacySettings')}</Link>
+            <Link href="/agb#terms">{t('footer.terms')}</Link>
+            <Link href="/kontakt">{t('footer.contact')}</Link>
           </nav>
           <p className="footer-note">© {new Date().getFullYear()} Book Repeat – Spechtenstrasse 28, 6036 Dierikon</p>
         </footer>
-        </FlightExperience>
+        </FlightExperience></I18nProvider>
       </body>
     </html>
   )

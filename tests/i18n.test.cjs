@@ -1,0 +1,24 @@
+const test=require('node:test'),assert=require('node:assert/strict'),ts=require('typescript'),fs=require('node:fs'),Module=require('node:module')
+function load(p,deps={}){const m=new Module(p);m.require=name=>deps[name]||require(name);m._compile(ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText,p);return m.exports}
+const i=load('src/lib/i18n.ts')
+test('cookie choice wins, then the browser languages by preference, else German',()=>{
+ assert.equal(i.pickLocale('en','nl-NL,nl;q=0.9'),'en')
+ assert.equal(i.pickLocale(undefined,'nl-BE,nl;q=0.9,en;q=0.8'),'nl')
+ assert.equal(i.pickLocale(undefined,'fr-CH,fr;q=0.9,en;q=0.8,de;q=0.7'),'en')
+ assert.equal(i.pickLocale(undefined,'de;q=0.5,en;q=0.9'),'en')
+ assert.equal(i.pickLocale('xx','it-IT'),'de');assert.equal(i.pickLocale(undefined,null),'de');assert.equal(i.pickLocale(undefined,'*'),'de')
+})
+test('every language has every text, with the same placeholders',()=>{
+ const keys=Object.keys(Object.fromEntries(['de','en','nl'].map(l=>[l,1])))
+ const src=fs.readFileSync('src/lib/i18n.ts','utf8')
+ for(const l of keys)assert.ok(i.translate(l,'search.title').length>0)
+ const placeholders=(l,k)=>(i.translate(l,k).match(/\{\w+\}/g)||[]).sort().join()
+ const allKeys=[...src.matchAll(/^  '([a-z]+(?:\.[A-Za-z0-9]+)?)':/gm)].map(m=>m[1]).filter((k,idx,arr)=>arr.indexOf(k)===idx)
+ assert.ok(allKeys.length>100)
+ for(const k of allKeys)for(const l of ['en','nl']){assert.equal(placeholders(l,k),placeholders('de',k),`${l} ${k}`)}
+})
+test('placeholders are filled and unknown ones stay visible',()=>{
+ assert.equal(i.translate('en','flights.title',{count:3}),'Flights · 3 offers')
+ assert.equal(i.translate('nl','hotels.visibleFiltered',{shown:2,filtered:4,total:9}),'2 van 4 passende (9 totaal) hotels zichtbaar')
+ assert.equal(i.translate('de','flights.title'),'Flüge · {count} Angebote')
+})
