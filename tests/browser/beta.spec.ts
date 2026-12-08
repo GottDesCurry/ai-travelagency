@@ -137,7 +137,7 @@ test('flight intro is skipped with Data Saver enabled',async({page})=>{
  expect(await page.locator('.site-content').evaluate(element=>element.hasAttribute('inert'))).toBe(false)
 })
 test('flight intro stays out of server HTML and content works without JavaScript',async({browser})=>{
- const context=await browser.newContext({javaScriptEnabled:false})
+ const context=await browser.newContext({javaScriptEnabled:false,locale:'de-CH'})
  try {
   const page=await context.newPage()
   const response=await page.goto('http://127.0.0.1:3174/')
@@ -380,7 +380,7 @@ test('my trip exports a calendar file and a share link that another browser can 
  await page.getByRole('button',{name:'Link zum Teilen kopieren'}).click()
  const link=await page.getByLabel('Link zu dieser Reise').inputValue()
  expect(link).toMatch(/\/meine-reise#reise=[A-Za-z0-9_-]+$/)
- const other=await browser.newContext();const friend=await other.newPage()
+ const other=await browser.newContext({locale:'de-CH'});const friend=await other.newPage()
  await friend.addInitScript(()=>sessionStorage.setItem('bookrepeat-flight-intro-v4','seen'))
  await friend.goto(link)
  await expect(friend.getByRole('region',{name:'Geteilte Reise'})).toBeVisible()

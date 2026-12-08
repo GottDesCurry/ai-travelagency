@@ -3,7 +3,7 @@
 :root { --ink:#edf6ff; --muted:#abc0d8; --paper:#050c1c; --border:#a7c9ff29; --cyan:#79e6ff; --blue:#4276ff; --panel:#0c1a32; }
 @theme inline { --font-sans:var(--font-geist-sans); --font-mono:var(--font-geist-mono); }
 * { box-sizing:border-box; }
-html { scroll-behavior:smooth; scroll-padding-top:28px; }
+html { scroll-behavior:smooth; scroll-padding-top:28px; scroll-padding-bottom:120px; }
 body { margin:0; background:radial-gradient(ellipse at 85% 8%,#12397666,transparent 42%),radial-gradient(ellipse at 0 50%,#07295255,transparent 45%),var(--paper); color:var(--ink); font-family:var(--font-geist-sans),Arial,sans-serif; }
 a { text-decoration:none; }
 button,a,input,textarea,select { touch-action:manipulation; }
