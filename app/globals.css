@@ -380,3 +380,12 @@ main>section:not(.hero):not(.section-wrap),main>div.max-w-5xl { margin-top:30px;
 .language-switcher select { background:#0b1d36; color:var(--ink); border:1px solid #8ec4ff44; border-radius:99px; padding:7px 10px; font:inherit; font-size:11px; min-height:36px; color-scheme:dark; }
 /* Phones: the header nav wraps instead of pushing the language switcher past the screen edge. */
 @media(max-width:600px) { .site-header nav { flex-wrap:wrap; justify-content:flex-start; column-gap:14px; row-gap:0; } .language-switcher { margin-left:auto; } }
+/* Affiliate partners (Aviasales, Viator): marked as partner links, same card language as offers. */
+.partner-card { display:flex; flex-direction:column; gap:12px; }
+.partner-card h2 { font-size:20px; }
+.partner-deals { list-style:none; margin:0; padding:0; display:grid; gap:10px; }
+.partner-deals li { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; padding:12px 0; border-top:1px solid #9bcaff1f; }
+.partner-badge { font-size:11px; line-height:1.6; color:var(--muted); }
+.text-link { text-decoration:underline; text-underline-offset:3px; }
+.tour-card h3 { margin-top:14px; }
+.footer-disclosure { font-size:11px; line-height:1.7; color:var(--muted); max-width:720px; }

@@ -10,6 +10,10 @@ Live-Beta: **Booking.com über RapidAPI** und **OpenAI**. Seit 28.11.2026 vom Be
 | `OPENAI_API_KEY` | parse-trip, ai-correct-city, ai | ebenso |
 | `DUFFEL_ACCESS_TOKEN` | Flugsuche über Duffel statt RapidAPI | nur Vercel **Preview**; nur `duffel_test_…` wird verwendet |
 | `LITEAPI_KEY` | Hotelsuche über Nuitée statt RapidAPI | nur Vercel **Preview**; nur `sand_…` wird verwendet |
+| `TRAVELPAYOUTS_MARKER` | Partner-ID (Zahl) für Aviasales- und Partnerlinks | Vercel Production + Preview |
+| `TRAVELPAYOUTS_TOKEN` | Aviasales-Preise (Data API) und Partnerlink-API | ebenso |
+| `TRAVELPAYOUTS_TRS` | Projekt-ID (Zahl) bei Travelpayouts, nötig für Partnerlinks (Booking.com) | ebenso |
+| `VIATOR_API_KEY` | Aktivitäten von Viator (Affiliate-API, Basic access) | ebenso |
 
 Nur serverseitig, nie mit `NEXT_PUBLIC_`. `.env.example` enthält nur leere Platzhalter. `.env*` ist in `.gitignore`.
 
@@ -36,6 +40,20 @@ Gleiche Markennamen auf RapidAPI bedeuten nicht dieselbe API. Vor der Live-Beta 
 - Duffel liefert keinen Buchungslink; Buchung bräuchte später `POST /air/orders` mit Passagierdaten und Zahlung (Live: ca. 3 USD pro Buchung). Nuitée-Buchung (`/rates/prebook`, `/rates/book`) ist noch nicht eingebaut.
 - Nuitée-Sandbox: 5 Anfragen pro Sekunde pro Schlüssel.
 - Prüfen nach dem Eintragen: `npm run live-check` bzw. Workflow «Live check (manual)» (je 1 Abfrage).
+
+## Partnerprogramme (Provision, seit 08.12.2026)
+
+Freigabe Betreiber «Stufe 1»: Geld über Provisionen, ohne eigene Zahlung. Einrichtung: [AFFILIATE_SETUP.md](AFFILIATE_SETUP.md).
+
+| Anbieter | Endpunkt | Code | Status |
+|---|---|---|---|
+| Travelpayouts / Aviasales | `GET https://api.travelpayouts.com/aviasales/v3/prices_for_dates`, Header `X-Access-Token` | `src/lib/travelpayouts.ts`, Route `/api/flight-deals` | Preise aus dem Aviasales-Zwischenspeicher (letzte 48 h, pro Person), als solche angezeigt. Nur Angebote für genau die gesuchten Tage. Feldnamen laut Hilfe-Center, **nicht live bestätigt**. |
+| Travelpayouts Partnerlinks | `POST https://api.travelpayouts.com/links/v1/create` (`trs`, `marker`, `links[]`) | `convertPartnerLink`, Route `/api/go` | Wandelt Booking.com-Links beim Klick in Partnerlinks um (24 h zwischengespeichert). Setzt voraus, dass das Booking.com-Programm in Travelpayouts angenommen ist. Header-Name **nicht live bestätigt**. Fehler → normaler Link. |
+| Viator | `GET https://api.viator.com/partner/destinations`, `POST /partner/products/search`, Header `exp-api-key`, `Accept: application/json;version=2.0` | `src/lib/viator.ts`, Route `/api/tours` | Ziel über Flughafencode, sonst Stadtname. `productUrl` enthält die Partner-Kennung bereits. Feldnamen laut Viator-Doku, **nicht live bestätigt**. |
+
+- `/api/go?u=…` leitet nur zu `booking.com`, `aviasales.com`, `viator.com` weiter (kein offener Redirect). Buchungsknöpfe nutzen die Weiterleitung nur, wenn `/api/status` `partners.links: true` meldet.
+- Partnerlinks tragen `rel="sponsored"`, Werbehinweis im Fusszeilenbereich (`#werbehinweis`) und bei den Partnerkarten.
+- Ohne Variablen: keine Aviasales-/Viator-Abschnitte, Buchungsknöpfe wie bisher.
 
 ## OpenAI
 

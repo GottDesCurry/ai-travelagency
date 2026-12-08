@@ -9,6 +9,8 @@ import FlightResultsControls from '@/components/FlightResultsControls'
 import PriceCheck, { type AlternativeSearch, type SearchedTrip } from '@/components/PriceCheck'
 import PriceWatchList from '@/components/PriceWatchList'
 import TravelAdvisor from '@/components/TravelAdvisor'
+import FlightDeals from '@/components/FlightDeals'
+import Tours, { type ToursQuery } from '@/components/Tours'
 import { usePriceWatch } from '@/components/usePriceWatch'
 import { watchId } from '@/lib/price-watch'
 import HotelResultsControls from '@/components/HotelResultsControls'
@@ -97,6 +99,7 @@ export default function Home() {
   const errorSummary = useRef<HTMLParagraphElement>(null)
 
   const [searchedTrip, setSearchedTrip] = useState<SearchedTrip | null>(null)
+  const [toursQuery, setToursQuery] = useState<ToursQuery | null>(null)
   const [pendingSearch, setPendingSearch] = useState(false)
   const [flightError, setFlightError] = useState('')
   const [hotelError, setHotelError] = useState('')
@@ -220,6 +223,7 @@ export default function Home() {
 
       const tasks: Promise<void>[] = []
       setSearched({ nights: nightsBetween(newDate, newReturnDate), adults: newPeople })
+      setToursQuery({ city: destinationResult.ok ? hotelCityName(destinationResult.name) : newDestination.trim(), ...(destinationCode ? { iata: destinationCode } : {}), start: newDate, end: newReturnDate })
       if (searchFlights) {
         setSearchedTrip({ origin: originCode!, destination: destinationCode!, date: newDate, returnDate: newReturnDate, people: newPeople })
         tasks.push(settleSearch(
@@ -371,6 +375,7 @@ export default function Home() {
         <FlightCard flight={flight} adults={searched?.adults} recommended={recommendedFlightIds.includes(flight.id)} favorite={{ saved: favorites.has(favoriteKey('flight', flight.id)), disabled: !favorites.ready, onToggle: () => favorites.toggle(favoriteFromFlight(flight)) }} tripChoice={{ selected: tripMatches && myTrip.trip?.flight?.key === favoriteKey('flight', flight.id), disabled: !myTrip.ready, onSelect: () => myTrip.add(tripContext, { flight: favoriteFromFlight(flight) }, 'flight') }}/>
       </div>)}</div>}
     </section>}
+    {searchedTrip && flightDone && <FlightDeals trip={searchedTrip}/>}
     {hotelResults.length > 0 && <section className="section-wrap" aria-labelledby="hotels-title">
       <div className="section-heading"><h2 id="hotels-title">{hotelResults.length === 1 ? t('hotels.titleOne') : t('hotels.title', { count: hotelResults.length })}</h2><p>{t('hotels.subtitle')}</p></div>
       <HotelResultsControls hotels={hotelResults} filters={hotelFilters} onFilters={value => { setHotelFilters(value); setHotelLimit(HOTEL_PAGE) }} sort={hotelSort} onSort={setHotelSort} shown={Math.min(hotelLimit, sortedHotels.length)} filtered={sortedHotels.length}/>
@@ -378,6 +383,7 @@ export default function Home() {
       <div className="offer-grid">{sortedHotels.slice(0, hotelLimit).map(hotel => <HotelCard key={hotel.id} hotel={hotel} stay={searched ?? undefined} favorite={{ saved: favorites.has(favoriteKey('hotel', hotel.id || hotel.name)), disabled: !favorites.ready, onToggle: () => favorites.toggle(favoriteFromHotel(hotel)) }} tripChoice={{ selected: tripMatches && myTrip.trip?.hotel?.key === favoriteKey('hotel', hotel.id || hotel.name), disabled: !myTrip.ready, onSelect: () => myTrip.add(tripContext, { hotel: favoriteFromHotel(hotel) }, 'hotel') }}/>)}</div>
       {sortedHotels.length > hotelLimit && <div className="more-results"><button type="button" className="secondary-button" onClick={() => setHotelLimit(limit => limit + HOTEL_PAGE)}>{t('hotels.more')}</button></div>}
     </section>}
+    {toursQuery && <Tours query={toursQuery}/>}
     <PriceWatchList items={priceWatch.items} message={priceWatch.message} today={today} disabled={loading} onRecord={priceWatch.record} onRemove={priceWatch.remove} onOpen={watch => { setSearchFlights(true); searchAlternative({ origin: watch.origin, destination: watch.destination, date: watch.date, returnDate: watch.returnDate, people: watch.people }) }}/>
     <TravelAdvisor origin={advisorOrigin} date={date} returnDate={returnDate} people={people} disabled={loading} onChoose={chooseDestination}/>
     <FavoritesPanel items={favorites.items} message={favorites.message} onRemove={favorites.remove} onClear={favorites.clear}/>

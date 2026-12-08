@@ -62,6 +62,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             <Link href="/agb#terms">{t('footer.terms')}</Link>
             <Link href="/kontakt">{t('footer.contact')}</Link>
           </nav>
+          <p className="footer-note footer-disclosure" id="werbehinweis">{t('partner.disclosure')}</p>
           <p className="footer-note">© {new Date().getFullYear()} Book Repeat – Spechtenstrasse 28, 6036 Dierikon</p>
         </footer>
         </FlightExperience></I18nProvider>

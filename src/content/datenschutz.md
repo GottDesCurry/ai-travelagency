@@ -27,6 +27,8 @@ Bei Nutzung der optionalen KI-Funktionen werden die dafür eingegebenen Reisebes
 **5. Cookies und Tracking**
 Unsere Website verwendet nur technisch notwendige Cookies. Eine weitergehende Analyse Ihres Nutzerverhaltens erfolgt nicht ohne ausdrückliche Zustimmung.
 
+Einige Links zu Anbietern sind Partnerlinks (z. B. Travelpayouts/Aviasales, Booking.com, Viator). Wenn Sie einen solchen Link anklicken, öffnet sich die Seite des Anbieters; dieser oder das Partnernetzwerk kann dort Cookies setzen, um eine Buchung uns zuzuordnen. Auf unserer Website selbst setzen wir dafür keine Cookies. Es gelten die Datenschutzhinweise des jeweiligen Anbieters.
+
 **6. Speicherdauer**
 Personenbezogene Daten werden nur so lange gespeichert, wie es für die genannten Zwecke erforderlich ist oder eine gesetzliche Pflicht dazu besteht.
 
