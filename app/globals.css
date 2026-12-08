@@ -321,3 +321,5 @@ main>section:not(.hero):not(.section-wrap),main>div.max-w-5xl { margin-top:30px;
 .text-button { background:none; border:0; color:#8fd3ff; text-decoration:underline; font:inherit; font-size:13px; cursor:pointer; min-height:44px; padding:0; }
 @media(max-width:600px) { .sort-tab { padding:10px; min-height:58px; }.sort-tab-label { font-size:14px; }.sort-tab-meta { font-size:11px; } }
 @media(forced-colors:active) { .sort-tab[aria-pressed=true],.filter-chip[aria-pressed=true] { outline:2px solid Highlight; } }
+.price-range { min-width:220px; }
+.price-range input[type=range] { width:100%; max-width:320px; accent-color:#7fd0ff; min-height:32px; }
