@@ -43,6 +43,9 @@ Live: Workflow «Live check (manual)» (Repository-Secret `RAPIDAPI_KEY`, option
 | Hotelkarten mit Sternen, Bewertung, Foto, Buchungslink | live |
 | Hotelfilter und Sortierung | live (im Browser) |
 | Zwischenspeicher für gleiche Suchen | live |
+| Preis-Check (Einordnung, Direktflug-Aufpreis) und Nachbarflughäfen | live (im Browser, ohne API-Kosten) |
+| Preiskalender ±Tage, Stadtsuche `XXX.CITY` | umgesetzt, Live-Prüfung offen (Kontingent) |
+| Mehrquellen-Vergleich Booking + Duffel | umgesetzt, aktiv sobald Duffel-Testschlüssel gesetzt |
 | Merkliste, gespeicherte Suchen, günstigste Kombination | live (lokal im Browser) |
 | «Meine Reise» (Flug, Hotel, Tagesplan) | live (lokal im Browser) |
 | Aktivitäten (Touren, Tickets) inkl. «Meine Reise» | fertig, Entwurf PR #20, Live-Prüfung offen |

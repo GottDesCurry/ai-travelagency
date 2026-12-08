@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-08 – Branch `claude/project-thread-f9sfgb` (Günstiger finden)
+
+- **Preis-Check** über den Flugergebnissen: günstigster Flug, Anzahl verglichener Angebote und Quellen, Abstand zum mittleren Preis der Suche, was ein Direktflug bzw. der schnellste Flug mehr kostet und an Zeit/Umstiegen spart. Nur Zahlen aus den Angeboten der Suche.
+- **Preiskalender** («Preise rund um dein Datum zeigen»): Tiefstpreis pro Abflugtag über `flights/getMinPrice`, nur auf Klick (1 Anfrage, 15 min Zwischenspeicher). Klick auf einen Tag sucht neu, die Reisedauer bleibt gleich. Schema nicht live geprüft; bei unerwarteter Antwort erscheint eine Meldung statt Zahlen.
+- **Nachbarflughäfen**: Knöpfe wie «Ab Basel (BSL)» oder «Nach Girona (GRO)» starten eine normale Suche ab/nach dem anderen Flughafen.
+- **Ganze Städte**: Städte mit mehreren Flughäfen (London, Paris, New York, Mailand …) werden als `XXX.CITY` gesucht und verlinkt statt als nicht existierender Flughafen `XXX.AIRPORT`. Nicht live geprüft (Live-Check `--prices`).
+- **Mehrere Quellen**: Sind Booking COM und Duffel (Test) eingerichtet, werden beide parallel gefragt und verglichen. Gleiche Flüge erscheinen einmal mit dem tieferen Preis und dem Preis der anderen Quelle; fällt eine Quelle aus, bleiben die Angebote der anderen. Vorher ersetzte Duffel die Booking-Suche.
+
 ## 2026-12-08 – Branch `claude/hotel-cards`
 
 - Hotels: alle bis zu 20 Treffer der einen Anbieterabfrage werden genutzt (vorher 3), 6 sichtbar, «Weitere Hotels anzeigen», Sortierung nach Preis oder Bewertung. Keine zusätzlichen API-Anfragen.
