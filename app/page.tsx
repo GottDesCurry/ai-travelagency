@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { airportCode, hotelCityName, resolveCity, unresolvedCityMessage } from '@/lib/city-lookup'
 import FlightCard from '@/components/FlightCard'
 import FlightResultsControls from '@/components/FlightResultsControls'
+import PriceCheck, { type AlternativeSearch, type SearchedTrip } from '@/components/PriceCheck'
 import HotelResultsControls from '@/components/HotelResultsControls'
 import { filterHotels, NO_HOTEL_FILTERS, type HotelFilters } from '@/lib/hotel-filters'
 import { filterFlights, sortFlights, NO_FLIGHT_FILTERS, type FlightFilters, type FlightSort } from '@/lib/flight-filters'
@@ -84,6 +85,8 @@ export default function Home() {
   const [invalidFields, setInvalidFields] = useState<string[]>([])
   const errorSummary = useRef<HTMLParagraphElement>(null)
 
+  const [searchedTrip, setSearchedTrip] = useState<SearchedTrip | null>(null)
+  const [pendingSearch, setPendingSearch] = useState(false)
   const [flightError, setFlightError] = useState('')
   const [hotelError, setHotelError] = useState('')
   const [flightDone, setFlightDone] = useState(false)
@@ -204,6 +207,7 @@ export default function Home() {
 
       const tasks: Promise<void>[] = []
       if (searchFlights) {
+        setSearchedTrip({ origin: originCode!, destination: destinationCode!, date: newDate, returnDate: newReturnDate, people: newPeople })
         tasks.push(settleSearch(
           () => loadFlights(flightQuery(originCode!, destinationCode!, newDate, newReturnDate, newPeople), controller.signal, setRecommendedFlightIds),
           offers => { setFlightResults(offers); setFlightDone(true) },
@@ -227,6 +231,26 @@ export default function Home() {
       searchInProgress.current = false
       setLoading(false)
     }
+  }
+
+  // Price-check levers (other day, nearby airport) change the form and search again once the
+  // new values are rendered, so the search reads exactly what the form shows.
+  const latestSearch = useRef(handleSearch)
+  useEffect(() => { latestSearch.current = handleSearch })
+  useEffect(() => {
+    if (!pendingSearch || loading) return
+    setPendingSearch(false)
+    void latestSearch.current()
+  }, [pendingSearch, loading])
+  const searchAlternative = (change: AlternativeSearch) => {
+    if (loading) return
+    if (change.origin) setOrigin(change.origin)
+    if (change.destination) setDestination(change.destination)
+    if (change.date) setDate(change.date)
+    if (change.returnDate !== undefined) setReturnDate(change.returnDate)
+    setPrompt('')
+    setPendingSearch(true)
+    document.getElementById('search-title')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' })
   }
 
   const visibleFlights = useMemo(() => sortFlights(filterFlights(flightResults, flightFilters), flightSort), [flightResults, flightFilters, flightSort])
@@ -313,6 +337,7 @@ export default function Home() {
     </section>}
     {flightResults.length > 0 && <section className="section-wrap" aria-labelledby="flights-title">
       <div className="section-heading"><h2 id="flights-title">Flüge · {flightResults.length} Angebote</h2><p>Alle gültigen Angebote aus der aktuellen Anbieterantwort.</p></div>
+      {searchedTrip && <PriceCheck flights={flightResults} trip={searchedTrip} disabled={loading} onSearch={searchAlternative}/>}
       <FlightResultsControls flights={flightResults} sort={flightSort} onSort={setFlightSort} filters={flightFilters} onFilters={setFlightFilters} filtered={visibleFlights}/>
       <p className="subtle-note">Empfehlungen vergleichen eine Auswahl der günstigsten Angebote. Bei KI-Ausfall zählen Preis und Zwischenstopps.</p>
       {visibleFlights.length === 0 ? <div className="empty-results"><p>Keine Flüge passen zu deinen Filtern.</p><button type="button" onClick={() => setFlightFilters(NO_FLIGHT_FILTERS)} className="secondary-button">Alle Flüge anzeigen</button></div> : <div className="offer-grid">{visibleFlights.map(flight => <div key={flight.id} className="offer-wrap">
