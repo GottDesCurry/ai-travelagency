@@ -4,11 +4,11 @@ import type { HotelOffer } from './hotel-offers'
 export interface HotelFilters { minStars: number; minScore: number; maxPrice: number | null }
 export const NO_HOTEL_FILTERS: HotelFilters = { minStars: 0, minScore: 0, maxPrice: null }
 export const STAR_OPTIONS = [3, 4, 5]
-export const SCORE_OPTIONS: { value: number; label: string }[] = [
+export const SCORE_OPTIONS = [
   { value: 7, label: 'Gut 7+' },
   { value: 8, label: 'Sehr gut 8+' },
   { value: 9, label: 'Hervorragend 9+' },
-]
+] as const
 
 /** Lowest and highest known price, rounded outward to steps of 10, for the price slider. */
 export function priceBounds(hotels: HotelOffer[]): { min: number; max: number } | null {

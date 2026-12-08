@@ -137,7 +137,7 @@ test('flight intro is skipped with Data Saver enabled',async({page})=>{
  expect(await page.locator('.site-content').evaluate(element=>element.hasAttribute('inert'))).toBe(false)
 })
 test('flight intro stays out of server HTML and content works without JavaScript',async({browser})=>{
- const context=await browser.newContext({javaScriptEnabled:false})
+ const context=await browser.newContext({javaScriptEnabled:false,locale:'de-CH'})
  try {
   const page=await context.newPage()
   const response=await page.goto('http://127.0.0.1:3174/')
@@ -297,7 +297,7 @@ test('flight, hotel and day plan come together on «Meine Reise» and survive a 
  await expect(page.getByRole('heading',{name:'Meine Reise',level:1})).toBeVisible()
  await page.reload()
  await expect(page.getByText(/Flug \+ Hotel: 420[.,]50 CHF/)).toBeVisible()
- await expect(page.getByRole('link',{name:'Hotel beim Anbieter buchen'})).toHaveAttribute('href','https://example.com/h1')
+ await expect(page.getByRole('link',{name:/Hotel bei example\.com buchen/})).toHaveAttribute('href','https://example.com/h1')
  await expect(page.getByRole('heading',{name:'Tag 5 in Berlin'})).toBeVisible()
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy()
  await page.getByRole('button',{name:'Ganze Reise löschen'}).click()
@@ -380,7 +380,7 @@ test('my trip exports a calendar file and a share link that another browser can 
  await page.getByRole('button',{name:'Link zum Teilen kopieren'}).click()
  const link=await page.getByLabel('Link zu dieser Reise').inputValue()
  expect(link).toMatch(/\/meine-reise#reise=[A-Za-z0-9_-]+$/)
- const other=await browser.newContext();const friend=await other.newPage()
+ const other=await browser.newContext({locale:'de-CH'});const friend=await other.newPage()
  await friend.addInitScript(()=>sessionStorage.setItem('bookrepeat-flight-intro-v4','seen'))
  await friend.goto(link)
  await expect(friend.getByRole('region',{name:'Geteilte Reise'})).toBeVisible()
@@ -391,6 +391,28 @@ test('my trip exports a calendar file and a share link that another browser can 
  await friend.reload();await expect(friend.getByRole('heading',{name:'Casa Zürich'})).toBeVisible()
  expect(new URL(friend.url()).hash).toBe('')
  await other.close()
+})
+test('my trip books everything from one checklist with a running total and no payment on our site',async({page})=>{
+ const saved='2099-01-01T10:00:00.000Z'
+ const trip={destination:'Lissabon',date:'2099-05-01',returnDate:'2099-05-04',people:2,updatedAt:saved,
+  flight:{key:'flight:f1',kind:'flight',title:'ZRH → LIS und zurück',detail:'TAP · Direktflug',price:240,currency:'CHF',link:'https://flights.booking.com/f1',savedAt:saved},
+  hotel:{key:'hotel:h1',kind:'hotel',title:'Casa Zürich',detail:'Lisboa',price:390.5,currency:'CHF',link:'https://www.booking.com/h1',savedAt:saved}}
+ await page.addInitScript(value=>{if(!localStorage.getItem('book-repeat:my-trip:v1'))localStorage.setItem('book-repeat:my-trip:v1',value)},JSON.stringify({version:1,trip}))
+ await page.goto('/meine-reise')
+ const checkout=page.getByRole('region',{name:'Buchen in einer Übersicht'})
+ await expect(checkout.getByRole('status')).toHaveText('0 von 2 gebucht')
+ await expect(checkout.getByRole('link',{name:/Flug bei flights\.booking\.com buchen/})).toHaveAttribute('href','https://flights.booking.com/f1')
+ await expect(checkout.getByRole('link',{name:/Hotel bei booking\.com buchen/})).toHaveAttribute('target','_blank')
+ await expect(checkout.getByText('630.50 CHF')).toHaveCount(2);await expect(page.getByText(/Flug \+ Hotel: 630[.,]50 CHF/)).toBeVisible()
+ await checkout.getByRole('checkbox').first().check()
+ await expect(checkout.getByRole('status')).toHaveText('1 von 2 gebucht')
+ await expect(checkout.getByText('390.50 CHF',{exact:true})).toHaveCount(1)
+ await page.reload()
+ await expect(checkout.getByRole('checkbox').first()).toBeChecked()
+ await checkout.getByRole('checkbox').nth(1).check()
+ await expect(checkout.getByRole('status')).toHaveText('Alles gebucht. Gute Reise!')
+ await expect(page.locator('input[type=password], input[autocomplete^=cc-]')).toHaveCount(0)
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy()
 })
 test('price check explains the cheapest offer, loads nearby days on request and searches another day or airport',async({page},testInfo)=>{
  const leg=(from:string,to:string,at:string,stops:number)=>({duration:stops?'PT5H':'PT2H',stops,departure:{iataCode:from,at},arrival:{iataCode:to,at},airline:'LX',airlineCode:'LX',segments:[{departure:{iataCode:from,at},arrival:{iataCode:to,at},airlineCode:'LX'}]})
@@ -470,6 +492,27 @@ test('the AI advisor suggests known destinations and prices come from the provid
  await expect(advisor).toContainText('Flug ab CHF 150 am 2099-01-01 · im Budget (nur Flug)')
  await advisor.getByRole('button',{name:'Als Reiseziel übernehmen'}).nth(1).click()
  await expect(page.getByLabel('Reiseziel',{exact:true})).toHaveValue('MLA')
+})
+test('the interface switches between German, English and Dutch and remembers the choice',async({page,browser})=>{
+ const at='2099-01-01T10:00:00'
+ await page.route('**/api/flights-aggregated?*',route=>route.fulfill({json:[{id:'f',price:200,currency:'CHF',duration:'PT2H',stops:0,departure:{iataCode:'ZRH',at},arrival:{iataCode:'BER',at},airline:'LX',airlineCode:'LX',bookingLink:'https://example.com/f'}]}))
+ await page.route('**/api/ai',route=>route.fulfill({json:[]}))
+ await page.goto('/')
+ await expect(page.getByRole('heading',{name:'Wohin zieht es dich?'})).toBeVisible()
+ await page.getByLabel('Sprache').selectOption('en')
+ await expect(page.getByRole('heading',{name:'Where do you want to go?'})).toBeVisible()
+ await expect(page.locator('html')).toHaveAttribute('lang','en')
+ await page.reload();await expect(page.getByRole('heading',{name:'Where do you want to go?'})).toBeVisible()
+ await page.getByLabel('Departure / check-in').fill('2099-01-01');await page.getByLabel('Return / check-out').fill('2099-01-05')
+ await page.getByLabel('Search hotels').uncheck();await page.getByRole('button',{name:'Search'}).click()
+ await expect(page.getByRole('heading',{name:'Flights · 1 offers'})).toBeVisible()
+ await expect(page.locator('.FlightCard')).toContainText('Outbound');await expect(page.locator('.FlightCard')).toContainText('Direct')
+ await page.getByLabel('Language').selectOption('nl')
+ await expect(page.getByRole('heading',{name:'Waar wil je naartoe?'})).toBeVisible()
+ const dutch=await browser.newContext({locale:'nl-NL'});const fresh=await dutch.newPage()
+ await fresh.addInitScript(()=>sessionStorage.setItem('bookrepeat-flight-intro-v4','seen'))
+ await fresh.goto('/');await expect(fresh.getByRole('heading',{name:'Waar wil je naartoe?'})).toBeVisible()
+ await dutch.close()
 })
 test('the app is installable and «Meine Reise» opens without a connection',async({page,context})=>{
  const manifest=await (await page.request.get('/manifest.webmanifest')).json()
