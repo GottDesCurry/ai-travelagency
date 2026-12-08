@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useMemo } from 'react'
 import Link from 'next/link'
 import { airportCode, hotelCityName, resolveCity, unresolvedCityMessage } from '@/lib/city-lookup'
 import FlightCard from '@/components/FlightCard'
+import { useI18n } from '@/components/I18nProvider'
 import FlightResultsControls from '@/components/FlightResultsControls'
 import PriceCheck, { type AlternativeSearch, type SearchedTrip } from '@/components/PriceCheck'
 import HotelResultsControls from '@/components/HotelResultsControls'
@@ -99,6 +100,7 @@ export default function Home() {
   const [hotelDone, setHotelDone] = useState(false)
   const [today, setToday] = useState('')
   const favorites = useFavorites()
+  const { t } = useI18n()
   const myTrip = useMyTrip()
   // Set after mount so server and client render the same markup.
   useEffect(() => { setToday(new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Zurich' })) }, [])
@@ -283,39 +285,39 @@ export default function Home() {
 
   return <>
     <section id="reise-suche" className="section-wrap search-first" aria-labelledby="search-title">
-      <div className="section-heading"><div><p className="eyebrow">VON DER IDEE ZUR REISE</p><h1 id="search-title" tabIndex={-1}>Wohin zieht es dich?</h1></div><p>Dein Ziel. Deine Daten. Deine Auswahl.</p></div>
+      <div className="section-heading"><div><p className="eyebrow">{t('search.eyebrow')}</p><h1 id="search-title" tabIndex={-1}>{t('search.title')}</h1></div><p>{t('search.subtitle')}</p></div>
       <ServiceNotice/>
       <div className="planner-card planner-grid">
         <div>
           <form onSubmit={event => { event.preventDefault(); void handleSearch() }} className="planner-form">
             <fieldset disabled={loading} className="planner-form">
-              <legend className="sr-only">Reisedaten</legend>
-              <label htmlFor="trip-prompt"><span className="field-label">Reisewunsch (optional)</span>
-                <textarea id="trip-prompt" maxLength={4000} value={prompt} onChange={event => setPrompt(event.target.value)} placeholder="Zum Beispiel: Zwei Erwachsene ab Zürich nach Berlin vom 10. bis 14. November." className="travel-input prompt-field" rows={3}/>
+              <legend className="sr-only">{t('search.legend')}</legend>
+              <label htmlFor="trip-prompt"><span className="field-label">{t('search.prompt')}</span>
+                <textarea id="trip-prompt" maxLength={4000} value={prompt} onChange={event => setPrompt(event.target.value)} placeholder={t('search.promptPlaceholder')} className="travel-input prompt-field" rows={3}/>
               </label>
-              <p className="form-note">Die KI kann deine Reisedaten ergänzen. Du kannst die Felder auch selbst ausfüllen.</p>
+              <p className="form-note">{t('search.promptNote')}</p>
               <div className="field-grid">
-                <label htmlFor="origin"><span className="field-label">Abflugort</span><input id="origin" {...fieldAccessibility('origin')} value={origin} maxLength={120} onChange={event => setOrigin(event.target.value)} placeholder="ZRH / Zürich" className="travel-input"/></label>
-                <label htmlFor="destination"><span className="field-label">Reiseziel</span><input id="destination" {...fieldAccessibility('destination')} value={destination} maxLength={120} onChange={event => setDestination(event.target.value)} placeholder="BER / Berlin" className="travel-input"/></label>
-                <label htmlFor="departure-date"><span className="field-label">Hinreise / Check-in</span><input id="departure-date" {...fieldAccessibility('departure-date')} type="date" min={today || undefined} value={date} onChange={event => setDate(event.target.value)} className="travel-input"/></label>
-                <label htmlFor="return-date"><span className="field-label">Rückreise / Check-out</span><input id="return-date" {...fieldAccessibility('return-date')} type="date" min={date || today || undefined} value={returnDate} onChange={event => setReturnDate(event.target.value)} className="travel-input"/></label>
-                <label htmlFor="adults"><span className="field-label">Erwachsene (1–9)</span><input id="adults" {...fieldAccessibility('adults')} type="number" min={1} max={9} step={1} value={people || ''} onChange={event => setPeople(Number(event.target.value))} className="travel-input"/></label>
+                <label htmlFor="origin"><span className="field-label">{t('search.origin')}</span><input id="origin" {...fieldAccessibility('origin')} value={origin} maxLength={120} onChange={event => setOrigin(event.target.value)} placeholder="ZRH / Zürich" className="travel-input"/></label>
+                <label htmlFor="destination"><span className="field-label">{t('search.destination')}</span><input id="destination" {...fieldAccessibility('destination')} value={destination} maxLength={120} onChange={event => setDestination(event.target.value)} placeholder="BER / Berlin" className="travel-input"/></label>
+                <label htmlFor="departure-date"><span className="field-label">{t('search.departure')}</span><input id="departure-date" {...fieldAccessibility('departure-date')} type="date" min={today || undefined} value={date} onChange={event => setDate(event.target.value)} className="travel-input"/></label>
+                <label htmlFor="return-date"><span className="field-label">{t('search.return')}</span><input id="return-date" {...fieldAccessibility('return-date')} type="date" min={date || today || undefined} value={returnDate} onChange={event => setReturnDate(event.target.value)} className="travel-input"/></label>
+                <label htmlFor="adults"><span className="field-label">{t('search.adults')}</span><input id="adults" {...fieldAccessibility('adults')} type="number" min={1} max={9} step={1} value={people || ''} onChange={event => setPeople(Number(event.target.value))} className="travel-input"/></label>
               </div>
               <div className="search-options">
-                <label><input id="search-flights" {...fieldAccessibility('search-flights')} type="checkbox" checked={searchFlights} onChange={event => setSearchFlights(event.target.checked)}/> Flüge suchen</label>
-                <label><input id="search-hotels" {...fieldAccessibility('search-hotels')} type="checkbox" checked={searchHotels} onChange={event => setSearchHotels(event.target.checked)}/> Hotels suchen</label>
+                <label><input id="search-flights" {...fieldAccessibility('search-flights')} type="checkbox" checked={searchFlights} onChange={event => setSearchFlights(event.target.checked)}/> {t('search.flights')}</label>
+                <label><input id="search-hotels" {...fieldAccessibility('search-hotels')} type="checkbox" checked={searchHotels} onChange={event => setSearchHotels(event.target.checked)}/> {t('search.hotels')}</label>
               </div>
-              <p className="form-note">Hotelsuche: ein Zimmer für alle Erwachsenen. Bitte ein Check-out-Datum angeben.</p>
-              <button type="submit" disabled={loading} aria-busy={loading} className="primary-button">{loading ? 'Angebote werden gesucht …' : 'Suche starten'} <span aria-hidden="true">↗</span></button>
+              <p className="form-note">{t('search.hotelNote')}</p>
+              <button type="submit" disabled={loading} aria-busy={loading} className="primary-button">{loading ? t('search.searching') : t('search.submit')} <span aria-hidden="true">↗</span></button>
             </fieldset>
-            {loading && <button type="button" onClick={() => activeSearch.current?.abort()} className="secondary-button">Suche abbrechen</button>}
+            {loading && <button type="button" onClick={() => activeSearch.current?.abort()} className="secondary-button">{t('search.cancel')}</button>}
             {promptWarning && <p role="status" className="notice notice-warning">{promptWarning}</p>}
             {error && <p id="search-error" ref={errorSummary} tabIndex={-1} role="alert" className="notice">{error}</p>}
             <p role="status" aria-atomic="true" className="loading-state">{loading ? `Wir suchen deine ${searchFlights && searchHotels ? 'Flug- und Hotelangebote' : searchFlights ? 'Flugangebote' : 'Hotelangebote'} …` : flightDone || hotelDone ? `Suche beendet. ${flightDone ? `${flightResults.length} Flugangebote. ` : ''}${hotelDone ? `${hotelResults.length} Hotelangebote.` : ''}` : ''}</p>
-            {flightError && <p role="alert" className="notice">Flüge: {flightError}</p>}
-            {hotelError && <p role="alert" className="notice">Hotels: {hotelError}</p>}
-            {flightDone && !flightError && flightResults.length === 0 && <p role="status" className="empty-results">Keine passenden Flüge gefunden.</p>}
-            {hotelDone && !hotelError && hotelResults.length === 0 && <p role="status" className="empty-results">Keine passenden Hotels gefunden.</p>}
+            {flightError && <p role="alert" className="notice">{t('search.flightsLabel')}: {flightError}</p>}
+            {hotelError && <p role="alert" className="notice">{t('search.hotelsLabel')}: {hotelError}</p>}
+            {flightDone && !flightError && flightResults.length === 0 && <p role="status" className="empty-results">{t('search.noFlights')}</p>}
+            {hotelDone && !hotelError && hotelResults.length === 0 && <p role="status" className="empty-results">{t('search.noHotels')}</p>}
           </form>
           <SavedSearches current={{ origin, destination, date, returnDate, people, searchFlights, searchHotels }} disabled={loading} onRestore={value => {
             setOrigin(value.origin); setDestination(value.destination); setDate(value.date); setReturnDate(value.returnDate)
@@ -324,14 +326,14 @@ export default function Home() {
             setFlightFilters(NO_FLIGHT_FILTERS); setFlightSort('best')
           }}/>
         </div>
-        <aside className="planner-sidebar" aria-label="So funktioniert die Suche">
-          <p className="eyebrow">ALLES IM BLICK</p><h3>Eine Reise.<br/>Viele Möglichkeiten.</h3>
-          <div className="sidebar-step"><span>1</span>Reisedaten eingeben</div><div className="sidebar-step"><span>2</span>Flüge und Hotels vergleichen</div><div className="sidebar-step"><span>3</span>Beim Anbieter buchen</div>
-          <p className="sidebar-rule">Du buchst und bezahlst direkt beim jeweiligen Anbieter. Verfügbarkeit, Endpreis und Bedingungen bitte dort prüfen.</p>
+        <aside className="planner-sidebar" aria-label={t('side.label')}>
+          <p className="eyebrow">{t('side.eyebrow')}</p><h3>{t('side.title1')}<br/>{t('side.title2')}</h3>
+          <div className="sidebar-step"><span>1</span>{t('side.step1')}</div><div className="sidebar-step"><span>2</span>{t('side.step2')}</div><div className="sidebar-step"><span>3</span>{t('side.step3')}</div>
+          <p className="sidebar-rule">{t('side.rule')}</p>
         </aside>
       </div>
-      <p className="subtle-note" style={{ marginTop: 16 }}>Die Beta hilft dir beim Vergleichen. Buchung und Zahlung erfolgen beim Anbieter.</p>
-      <Link href="/kontakt#beta-feedback" className="feedback-link">Problem melden oder Feedback geben</Link>
+      <p className="subtle-note" style={{ marginTop: 16 }}>{t('beta.note')}</p>
+      <Link href="/kontakt#beta-feedback" className="feedback-link">{t('beta.feedback')}</Link>
     </section>
     {combination && <section className="section-wrap" aria-labelledby="combination-title">
       <div className="combination-card">
@@ -343,20 +345,20 @@ export default function Home() {
       </div>
     </section>}
     {flightResults.length > 0 && <section className="section-wrap" aria-labelledby="flights-title">
-      <div className="section-heading"><h2 id="flights-title">Flüge · {flightResults.length} Angebote</h2><p>Alle gültigen Angebote des Anbieters. Preise können bis zu 15 Minuten alt sein, der aktuelle Preis steht beim Anbieter.</p></div>
+      <div className="section-heading"><h2 id="flights-title">{t('flights.title', { count: flightResults.length })}</h2><p>{t('flights.subtitle')}</p></div>
       {searchedTrip && <PriceCheck flights={flightResults} trip={searchedTrip} disabled={loading} onSearch={searchAlternative}/>}
       <FlightResultsControls flights={flightResults} sort={flightSort} onSort={setFlightSort} filters={flightFilters} onFilters={setFlightFilters} filtered={visibleFlights}/>
-      <p className="subtle-note">Empfehlungen vergleichen eine Auswahl der günstigsten Angebote. Bei KI-Ausfall zählen Preis und Zwischenstopps.</p>
-      {visibleFlights.length === 0 ? <div className="empty-results"><p>Keine Flüge passen zu deinen Filtern.</p><button type="button" onClick={() => setFlightFilters(NO_FLIGHT_FILTERS)} className="secondary-button">Alle Flüge anzeigen</button></div> : <div className="offer-grid">{visibleFlights.map(flight => <div key={flight.id} className="offer-wrap">
+      <p className="subtle-note">{t('flights.recommendNote')}</p>
+      {visibleFlights.length === 0 ? <div className="empty-results"><p>{t('flights.noneFiltered')}</p><button type="button" onClick={() => setFlightFilters(NO_FLIGHT_FILTERS)} className="secondary-button">{t('flights.showAll')}</button></div> : <div className="offer-grid">{visibleFlights.map(flight => <div key={flight.id} className="offer-wrap">
         <FlightCard flight={flight} adults={searched?.adults} recommended={recommendedFlightIds.includes(flight.id)} favorite={{ saved: favorites.has(favoriteKey('flight', flight.id)), disabled: !favorites.ready, onToggle: () => favorites.toggle(favoriteFromFlight(flight)) }} tripChoice={{ selected: tripMatches && myTrip.trip?.flight?.key === favoriteKey('flight', flight.id), disabled: !myTrip.ready, onSelect: () => myTrip.add(tripContext, { flight: favoriteFromFlight(flight) }, 'Flug') }}/>
       </div>)}</div>}
     </section>}
     {hotelResults.length > 0 && <section className="section-wrap" aria-labelledby="hotels-title">
-      <div className="section-heading"><h2 id="hotels-title">Hotels · {hotelResults.length} Angebote</h2><p>Für deinen angefragten Aufenthalt.</p></div>
+      <div className="section-heading"><h2 id="hotels-title">{t('hotels.title', { count: hotelResults.length })}</h2><p>{t('hotels.subtitle')}</p></div>
       <HotelResultsControls hotels={hotelResults} filters={hotelFilters} onFilters={value => { setHotelFilters(value); setHotelLimit(HOTEL_PAGE) }} sort={hotelSort} onSort={setHotelSort} shown={Math.min(hotelLimit, sortedHotels.length)} filtered={sortedHotels.length}/>
-      {sortedHotels.length === 0 && <div className="empty-results"><p>Keine Hotels passen zu deinen Filtern.</p><button type="button" onClick={() => setHotelFilters(NO_HOTEL_FILTERS)} className="secondary-button">Alle Hotels anzeigen</button></div>}
+      {sortedHotels.length === 0 && <div className="empty-results"><p>{t('hotels.noneFiltered')}</p><button type="button" onClick={() => setHotelFilters(NO_HOTEL_FILTERS)} className="secondary-button">{t('hotels.showAll')}</button></div>}
       <div className="offer-grid">{sortedHotels.slice(0, hotelLimit).map(hotel => <HotelCard key={hotel.id} hotel={hotel} stay={searched ?? undefined} favorite={{ saved: favorites.has(favoriteKey('hotel', hotel.id || hotel.name)), disabled: !favorites.ready, onToggle: () => favorites.toggle(favoriteFromHotel(hotel)) }} tripChoice={{ selected: tripMatches && myTrip.trip?.hotel?.key === favoriteKey('hotel', hotel.id || hotel.name), disabled: !myTrip.ready, onSelect: () => myTrip.add(tripContext, { hotel: favoriteFromHotel(hotel) }, 'Hotel') }}/>)}</div>
-      {sortedHotels.length > hotelLimit && <div className="more-results"><button type="button" className="secondary-button" onClick={() => setHotelLimit(limit => limit + HOTEL_PAGE)}>Weitere Hotels anzeigen</button></div>}
+      {sortedHotels.length > hotelLimit && <div className="more-results"><button type="button" className="secondary-button" onClick={() => setHotelLimit(limit => limit + HOTEL_PAGE)}>{t('hotels.more')}</button></div>}
     </section>}
     <FavoritesPanel items={favorites.items} message={favorites.message} onRemove={favorites.remove} onClear={favorites.clear}/>
     <DayPlan destination={planDestination} date={date} returnDate={returnDate} people={people} saved={false} onSave={plan => myTrip.add(tripContext, { plan }, 'Tagesplan')}/>
