@@ -9,6 +9,7 @@ export const BOOKED_KEY = 'book-repeat:booked:v1'
 
 export interface CheckoutStep {
   key: string
+  part: 'flight' | 'hotel'
   label: string
   title: string
   detail: string
@@ -19,11 +20,11 @@ export interface CheckoutStep {
 }
 
 export function checkoutSteps(trip: MyTrip): CheckoutStep[] {
-  const parts: Array<[string, Favorite | undefined]> = [['Flug', trip.flight], ['Hotel', trip.hotel]]
-  return parts.flatMap(([label, item]) => {
+  const parts: Array<['flight' | 'hotel', string, Favorite | undefined]> = [['flight', 'Flug', trip.flight], ['hotel', 'Hotel', trip.hotel]]
+  return parts.flatMap(([part, label, item]) => {
     if (!item) return []
     const link = httpsBookingLink(item.link)
-    return [{ key: item.key, label, title: item.title, detail: item.detail, price: item.price, currency: item.currency, ...(link ? { link } : {}), host: link ? linkHost(link) : '' }]
+    return [{ key: item.key, part, label, title: item.title, detail: item.detail, price: item.price, currency: item.currency, ...(link ? { link } : {}), host: link ? linkHost(link) : '' }]
   })
 }
 

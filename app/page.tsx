@@ -363,25 +363,25 @@ export default function Home() {
       </div>
     </section>}
     {flightResults.length > 0 && <section className="section-wrap" aria-labelledby="flights-title">
-      <div className="section-heading"><h2 id="flights-title">{t('flights.title', { count: flightResults.length })}</h2><p>{t('flights.subtitle')}</p></div>
+      <div className="section-heading"><h2 id="flights-title">{flightResults.length === 1 ? t('flights.titleOne') : t('flights.title', { count: flightResults.length })}</h2><p>{t('flights.subtitle')}</p></div>
       {searchedTrip && <PriceCheck flights={flightResults} trip={searchedTrip} disabled={loading} onSearch={searchAlternative} watch={cheapestFlight ? { saved: priceWatch.items.some(item => item.id === watchId(searchedTrip)), disabled: !priceWatch.ready, onWatch: () => priceWatch.watch({ origin: searchedTrip.origin, destination: searchedTrip.destination, date: searchedTrip.date, returnDate: searchedTrip.returnDate, people: searchedTrip.people, currency: cheapestFlight.currency }, cheapestFlight.price) } : undefined}/>}
       <FlightResultsControls flights={flightResults} sort={flightSort} onSort={setFlightSort} filters={flightFilters} onFilters={setFlightFilters} filtered={visibleFlights}/>
       <p className="subtle-note">{t('flights.recommendNote')}</p>
       {visibleFlights.length === 0 ? <div className="empty-results"><p>{t('flights.noneFiltered')}</p><button type="button" onClick={() => setFlightFilters(NO_FLIGHT_FILTERS)} className="secondary-button">{t('flights.showAll')}</button></div> : <div className="offer-grid">{visibleFlights.map(flight => <div key={flight.id} className="offer-wrap">
-        <FlightCard flight={flight} adults={searched?.adults} recommended={recommendedFlightIds.includes(flight.id)} favorite={{ saved: favorites.has(favoriteKey('flight', flight.id)), disabled: !favorites.ready, onToggle: () => favorites.toggle(favoriteFromFlight(flight)) }} tripChoice={{ selected: tripMatches && myTrip.trip?.flight?.key === favoriteKey('flight', flight.id), disabled: !myTrip.ready, onSelect: () => myTrip.add(tripContext, { flight: favoriteFromFlight(flight) }, 'Flug') }}/>
+        <FlightCard flight={flight} adults={searched?.adults} recommended={recommendedFlightIds.includes(flight.id)} favorite={{ saved: favorites.has(favoriteKey('flight', flight.id)), disabled: !favorites.ready, onToggle: () => favorites.toggle(favoriteFromFlight(flight)) }} tripChoice={{ selected: tripMatches && myTrip.trip?.flight?.key === favoriteKey('flight', flight.id), disabled: !myTrip.ready, onSelect: () => myTrip.add(tripContext, { flight: favoriteFromFlight(flight) }, 'flight') }}/>
       </div>)}</div>}
     </section>}
     {hotelResults.length > 0 && <section className="section-wrap" aria-labelledby="hotels-title">
-      <div className="section-heading"><h2 id="hotels-title">{t('hotels.title', { count: hotelResults.length })}</h2><p>{t('hotels.subtitle')}</p></div>
+      <div className="section-heading"><h2 id="hotels-title">{hotelResults.length === 1 ? t('hotels.titleOne') : t('hotels.title', { count: hotelResults.length })}</h2><p>{t('hotels.subtitle')}</p></div>
       <HotelResultsControls hotels={hotelResults} filters={hotelFilters} onFilters={value => { setHotelFilters(value); setHotelLimit(HOTEL_PAGE) }} sort={hotelSort} onSort={setHotelSort} shown={Math.min(hotelLimit, sortedHotels.length)} filtered={sortedHotels.length}/>
       {sortedHotels.length === 0 && <div className="empty-results"><p>{t('hotels.noneFiltered')}</p><button type="button" onClick={() => setHotelFilters(NO_HOTEL_FILTERS)} className="secondary-button">{t('hotels.showAll')}</button></div>}
-      <div className="offer-grid">{sortedHotels.slice(0, hotelLimit).map(hotel => <HotelCard key={hotel.id} hotel={hotel} stay={searched ?? undefined} favorite={{ saved: favorites.has(favoriteKey('hotel', hotel.id || hotel.name)), disabled: !favorites.ready, onToggle: () => favorites.toggle(favoriteFromHotel(hotel)) }} tripChoice={{ selected: tripMatches && myTrip.trip?.hotel?.key === favoriteKey('hotel', hotel.id || hotel.name), disabled: !myTrip.ready, onSelect: () => myTrip.add(tripContext, { hotel: favoriteFromHotel(hotel) }, 'Hotel') }}/>)}</div>
+      <div className="offer-grid">{sortedHotels.slice(0, hotelLimit).map(hotel => <HotelCard key={hotel.id} hotel={hotel} stay={searched ?? undefined} favorite={{ saved: favorites.has(favoriteKey('hotel', hotel.id || hotel.name)), disabled: !favorites.ready, onToggle: () => favorites.toggle(favoriteFromHotel(hotel)) }} tripChoice={{ selected: tripMatches && myTrip.trip?.hotel?.key === favoriteKey('hotel', hotel.id || hotel.name), disabled: !myTrip.ready, onSelect: () => myTrip.add(tripContext, { hotel: favoriteFromHotel(hotel) }, 'hotel') }}/>)}</div>
       {sortedHotels.length > hotelLimit && <div className="more-results"><button type="button" className="secondary-button" onClick={() => setHotelLimit(limit => limit + HOTEL_PAGE)}>{t('hotels.more')}</button></div>}
     </section>}
     <PriceWatchList items={priceWatch.items} message={priceWatch.message} today={today} disabled={loading} onRecord={priceWatch.record} onRemove={priceWatch.remove} onOpen={watch => { setSearchFlights(true); searchAlternative({ origin: watch.origin, destination: watch.destination, date: watch.date, returnDate: watch.returnDate, people: watch.people }) }}/>
     <TravelAdvisor origin={advisorOrigin} date={date} returnDate={returnDate} people={people} disabled={loading} onChoose={chooseDestination}/>
     <FavoritesPanel items={favorites.items} message={favorites.message} onRemove={favorites.remove} onClear={favorites.clear}/>
-    <DayPlan destination={planDestination} date={date} returnDate={returnDate} people={people} saved={false} onSave={plan => myTrip.add(tripContext, { plan }, 'Tagesplan')}/>
+    <DayPlan destination={planDestination} date={date} returnDate={returnDate} people={people} saved={false} onSave={plan => myTrip.add(tripContext, { plan }, 'plan')}/>
     <TripBar trip={myTrip.trip} message={myTrip.message}/>
     <TravelLanding />
     <DestinationIdeas onChoose={chooseDestination} disabled={loading}/>

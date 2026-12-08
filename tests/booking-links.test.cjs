@@ -7,10 +7,10 @@ function load(path, dependencies = {}) {
  return m.exports
 }
 const offers = load('src/lib/flight-offers.ts')
-const i18n = load('src/lib/i18n.ts')
+const i18n = load('src/lib/i18n.ts', {'./i18n-trip':load('src/lib/i18n-trip.ts'),'./i18n-tools':load('src/lib/i18n-tools.ts')})
 const I18n = load('src/components/I18nProvider.tsx', {'@/lib/i18n':i18n,'next/navigation':{useRouter:()=>({refresh(){}})}})
 const BookingLink = load('src/components/BookingLink.tsx', {'@/lib/flight-offers':offers,'./I18nProvider':I18n}).default
-const FavoriteButton = load('src/components/FavoriteButton.tsx').default
+const FavoriteButton = load('src/components/FavoriteButton.tsx', {'./I18nProvider':I18n}).default
 const FlightCard = load('src/components/FlightCard.tsx', {'./BookingLink':BookingLink,'./FavoriteButton':FavoriteButton,'next/image':()=>null,'@/lib/flight-offers':offers,'./I18nProvider':I18n}).default
 const HotelCard = load('src/components/HotelCard.tsx', {'./BookingLink':BookingLink,'./FavoriteButton':FavoriteButton,'./FlightCard':{},'next/image':()=>null,'./I18nProvider':I18n,'@/lib/i18n':i18n}).default
 const flight={id:'1',price:120,currency:'CHF',duration:'PT2H',stops:0,departure:{iataCode:'ZRH',at:'2026-12-01T10:00:00'},arrival:{iataCode:'BER',at:'2026-12-01T12:00:00'},airline:'LX',airlineCode:'LX'}

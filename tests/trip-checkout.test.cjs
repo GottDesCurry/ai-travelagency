@@ -8,7 +8,7 @@ const hotel={key:'hotel:h1',kind:'hotel',title:'Casa',detail:'Lisboa',price:390.
 const trip={destination:'Lissabon',date:'2099-05-01',returnDate:'2099-05-04',people:2,updatedAt:saved,flight,hotel}
 test('checkout lists flight and hotel with provider host and sums only real prices',()=>{
  const steps=co.checkoutSteps(trip)
- assert.deepEqual(steps.map(s=>[s.label,s.host]),[['Flug','flights.booking.com'],['Hotel','booking.com']])
+ assert.deepEqual(steps.map(s=>[s.part,s.label,s.host]),[['flight','Flug','flights.booking.com'],['hotel','Hotel','booking.com']])
  const none=co.checkoutSummary(steps,{});assert.deepEqual(none,{booked:0,count:2,total:{amount:630.5,currency:'CHF'},open:{amount:630.5,currency:'CHF'}})
  const one=co.checkoutSummary(steps,{'flight:f1':saved});assert.equal(one.booked,1);assert.equal(one.open.amount,390.5)
  assert.equal(co.checkoutSummary(co.checkoutSteps({...trip,hotel:{...hotel,currency:'EUR'}}),{}).total,null)

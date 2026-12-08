@@ -4,9 +4,10 @@ import { priceChange, type PriceWatch } from '@/lib/price-watch'
 import { isFlightOffer } from '@/lib/flight-offers'
 import { requestJson } from '@/lib/search-client'
 import { flightQuery } from '@/lib/trip-search'
+import { useI18n } from './I18nProvider'
 
-const money = (value: number, currency: string) => `${currency} ${value.toLocaleString('de-CH', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`
-const when = (iso: string) => new Date(iso).toLocaleString('de-CH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const formatMoney = (value: number, currency: string, format: string) => `${currency} ${value.toLocaleString(format, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`
+const formatWhen = (iso: string, format: string) => new Date(iso).toLocaleString(format, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
 /** Watched routes with the price trend since watching started. «Jetzt prüfen» runs one normal search. */
 export default function PriceWatchList({ items, message, today, disabled, onRecord, onRemove, onOpen }: {
@@ -15,6 +16,9 @@ export default function PriceWatchList({ items, message, today, disabled, onReco
   onRemove: (id: string) => void
   onOpen: (watch: PriceWatch) => void
 }) {
+  const { t, format } = useI18n()
+  const money = (value: number, currency: string) => formatMoney(value, currency, format)
+  const when = (iso: string) => formatWhen(iso, format)
   const [checking, setChecking] = useState('')
   const [status, setStatus] = useState('')
   if (!items.length && !message) return null
@@ -23,38 +27,38 @@ export default function PriceWatchList({ items, message, today, disabled, onReco
     try {
       const offers = await requestJson(`/api/flights-aggregated?${flightQuery(watch.origin, watch.destination, watch.date, watch.returnDate, watch.people)}`)
       const prices = Array.isArray(offers) ? offers.filter(isFlightOffer).filter(offer => offer.currency === watch.currency).map(offer => offer.price) : []
-      if (!prices.length) { setStatus(`${watch.origin} → ${watch.destination}: zurzeit keine Angebote in ${watch.currency}.`); return }
+      if (!prices.length) { setStatus(t('watch.noOffers', { route: `${watch.origin} → ${watch.destination}`, currency: watch.currency })); return }
       const lowest = Math.min(...prices)
       onRecord(watch.id, lowest, watch.currency)
-      setStatus(`${watch.origin} → ${watch.destination}: günstigster Flug jetzt ${money(lowest, watch.currency)}.`)
+      setStatus(t('watch.lowest', { route: `${watch.origin} → ${watch.destination}`, amount: money(lowest, watch.currency) }))
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Die Prüfung ist gerade nicht möglich.')
+      setStatus(error instanceof Error ? error.message : t('watch.checkFailed'))
     } finally { setChecking('') }
   }
   return <section className="section-wrap" aria-labelledby="price-watch-title">
     <div className="price-check">
-      <p className="eyebrow">PREIS BEOBACHTEN</p>
-      <h2 id="price-watch-title" className="price-watch-title">Deine beobachteten Flüge</h2>
+      <p className="eyebrow">{t('watch.eyebrow')}</p>
+      <h2 id="price-watch-title" className="price-watch-title">{t('watch.title')}</h2>
       {message && <p role="status" className="subtle-note">{message}</p>}
       <ul className="watch-list">
         {items.map(watch => {
           const change = priceChange(watch), past = watch.date < today
           return <li key={watch.id} className="watch-item">
             <div>
-              <strong>{watch.origin} → {watch.destination}</strong> · {watch.date}{watch.returnDate ? ` bis ${watch.returnDate}` : ''} · {watch.people} Erw.
-              <p className="subtle-note">Start {money(watch.firstPrice, watch.currency)} ({when(watch.firstSeen)}) · zuletzt {money(watch.lastPrice, watch.currency)} ({when(watch.lastSeen)})</p>
+              <strong>{watch.origin} → {watch.destination}</strong> · {watch.date}{watch.returnDate ? ` ${t('watch.until', { date: watch.returnDate })}` : ''} · {t('watch.adults', { n: watch.people })}
+              <p className="subtle-note">{t('watch.history', { first: money(watch.firstPrice, watch.currency), firstAt: when(watch.firstSeen), last: money(watch.lastPrice, watch.currency), lastAt: when(watch.lastSeen) })}</p>
             </div>
-            <span className={`watch-trend ${change < 0 ? 'is-down' : change > 0 ? 'is-up' : ''}`}>{past ? 'Reisedatum vorbei' : change < 0 ? `${money(-change, watch.currency)} günstiger` : change > 0 ? `${money(change, watch.currency)} teurer` : 'unverändert'}</span>
+            <span className={`watch-trend ${change < 0 ? 'is-down' : change > 0 ? 'is-up' : ''}`}>{past ? t('watch.past') : change < 0 ? t('watch.cheaper', { amount: money(-change, watch.currency) }) : change > 0 ? t('watch.dearer', { amount: money(change, watch.currency) }) : t('watch.same')}</span>
             <div className="watch-actions">
-              {!past && <button type="button" className="secondary-button" disabled={disabled || !!checking} onClick={() => void check(watch)}>{checking === watch.id ? 'Wird geprüft …' : 'Jetzt prüfen'}</button>}
-              {!past && <button type="button" className="text-button" disabled={disabled} onClick={() => onOpen(watch)}>Suche öffnen</button>}
-              <button type="button" className="text-button" onClick={() => onRemove(watch.id)} aria-label={`Beobachtung ${watch.origin} nach ${watch.destination} entfernen`}>Entfernen</button>
+              {!past && <button type="button" className="secondary-button" disabled={disabled || !!checking} onClick={() => void check(watch)}>{checking === watch.id ? t('watch.checking') : t('watch.check')}</button>}
+              {!past && <button type="button" className="text-button" disabled={disabled} onClick={() => onOpen(watch)}>{t('watch.open')}</button>}
+              <button type="button" className="text-button" onClick={() => onRemove(watch.id)} aria-label={t('watch.removeLabel', { origin: watch.origin, destination: watch.destination })}>{t('watch.remove')}</button>
             </div>
           </li>
         })}
       </ul>
       {status && <p role="status" className="subtle-note">{status}</p>}
-      <p className="subtle-note">Preise werden nur geprüft, wenn du suchst oder «Jetzt prüfen» drückst. Gespeichert nur in diesem Browser. Eine Benachrichtigung per E-Mail gibt es noch nicht.</p>
+      <p className="subtle-note">{t('watch.note')}</p>
     </div>
   </section>
 }
