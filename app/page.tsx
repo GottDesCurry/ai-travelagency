@@ -5,6 +5,8 @@ import Link from 'next/link'
 import { airportCode, hotelCityName, resolveCity, unresolvedCityMessage } from '@/lib/city-lookup'
 import FlightCard from '@/components/FlightCard'
 import FlightResultsControls from '@/components/FlightResultsControls'
+import HotelResultsControls from '@/components/HotelResultsControls'
+import { filterHotels, NO_HOTEL_FILTERS, type HotelFilters } from '@/lib/hotel-filters'
 import { filterFlights, sortFlights, NO_FLIGHT_FILTERS, type FlightFilters, type FlightSort } from '@/lib/flight-filters'
 import HotelCard from '@/components/HotelCard'
 import SavedSearches from '@/components/SavedSearches'
@@ -76,6 +78,7 @@ export default function Home() {
   const [hotelResults, setHotelResults] = useState<HotelOffer[]>([])
   const [hotelSort, setHotelSort] = useState<'price' | 'rating'>('price')
   const [hotelLimit, setHotelLimit] = useState(HOTEL_PAGE)
+  const [hotelFilters, setHotelFilters] = useState<HotelFilters>(NO_HOTEL_FILTERS)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [invalidFields, setInvalidFields] = useState<string[]>([])
@@ -113,7 +116,7 @@ export default function Home() {
     setFlightFilters(NO_FLIGHT_FILTERS)
     setRecommendedFlightIds([])
     setPromptWarning('')
-    setHotelResults([]); setHotelLimit(HOTEL_PAGE)
+    setHotelResults([]); setHotelLimit(HOTEL_PAGE); setHotelFilters(NO_HOTEL_FILTERS)
 
     let newOrigin = origin.trim()
     let newDestination = destination.trim()
@@ -230,9 +233,9 @@ export default function Home() {
   const planDestination = useMemo(() => { const found = resolveCity(destination); return found.kind === 'found' ? found.city : destination.trim() }, [destination])
   const tripContext = { destination: planDestination, date, returnDate, people }
   const tripMatches = !!myTrip.trip && myTrip.trip.destination === planDestination && myTrip.trip.date === date && myTrip.trip.returnDate === returnDate && myTrip.trip.people === people
-  const sortedHotels = useMemo(() => [...hotelResults].sort((a, b) => hotelSort === 'rating'
+  const sortedHotels = useMemo(() => filterHotels(hotelResults, hotelFilters).sort((a, b) => hotelSort === 'rating'
     ? (b.reviewScore ?? 0) - (a.reviewScore ?? 0) || (a.price ?? Infinity) - (b.price ?? Infinity)
-    : (a.price ?? Infinity) - (b.price ?? Infinity)), [hotelResults, hotelSort])
+    : (a.price ?? Infinity) - (b.price ?? Infinity)), [hotelResults, hotelSort, hotelFilters])
   const combination = useMemo(() => cheapestCombination(flightResults, hotelResults), [flightResults, hotelResults])
   const fieldAccessibility = (id: string) => ({
     'aria-invalid': invalidFields.includes(id) || undefined,
@@ -286,7 +289,7 @@ export default function Home() {
           <SavedSearches current={{ origin, destination, date, returnDate, people, searchFlights, searchHotels }} disabled={loading} onRestore={value => {
             setOrigin(value.origin); setDestination(value.destination); setDate(value.date); setReturnDate(value.returnDate)
             setPeople(value.people); setSearchFlights(value.searchFlights); setSearchHotels(value.searchHotels); setPrompt('')
-            setFlightResults([]); setRecommendedFlightIds([]); setPromptWarning(''); setHotelResults([]); setError(''); setInvalidFields([]); setFlightError(''); setHotelError(''); setFlightDone(false); setHotelDone(false)
+            setFlightResults([]); setRecommendedFlightIds([]); setPromptWarning(''); setHotelResults([]); setHotelFilters(NO_HOTEL_FILTERS); setError(''); setInvalidFields([]); setFlightError(''); setHotelError(''); setFlightDone(false); setHotelDone(false)
             setFlightFilters(NO_FLIGHT_FILTERS); setFlightSort('best')
           }}/>
         </div>
@@ -318,10 +321,8 @@ export default function Home() {
     </section>}
     {hotelResults.length > 0 && <section className="section-wrap" aria-labelledby="hotels-title">
       <div className="section-heading"><h2 id="hotels-title">Hotels · {hotelResults.length} Angebote</h2><p>Für deinen angefragten Aufenthalt.</p></div>
-      <div className="result-toolbar hotel-toolbar">
-        <label htmlFor="hotel-sort">Sortieren nach<br/><select id="hotel-sort" value={hotelSort} onChange={event => setHotelSort(event.target.value as typeof hotelSort)}><option value="price">Preis: günstig zuerst</option><option value="rating">Beste Bewertung</option></select></label>
-        <p role="status" className="subtle-note">{Math.min(hotelLimit, sortedHotels.length)} von {sortedHotels.length} Hotels sichtbar</p>
-      </div>
+      <HotelResultsControls hotels={hotelResults} filters={hotelFilters} onFilters={value => { setHotelFilters(value); setHotelLimit(HOTEL_PAGE) }} sort={hotelSort} onSort={setHotelSort} shown={Math.min(hotelLimit, sortedHotels.length)} filtered={sortedHotels.length}/>
+      {sortedHotels.length === 0 && <div className="empty-results"><p>Keine Hotels passen zu deinen Filtern.</p><button type="button" onClick={() => setHotelFilters(NO_HOTEL_FILTERS)} className="secondary-button">Alle Hotels anzeigen</button></div>}
       <div className="offer-grid">{sortedHotels.slice(0, hotelLimit).map(hotel => <HotelCard key={hotel.id} hotel={hotel} favorite={{ saved: favorites.has(favoriteKey('hotel', hotel.id || hotel.name)), disabled: !favorites.ready, onToggle: () => favorites.toggle(favoriteFromHotel(hotel)) }} tripChoice={{ selected: tripMatches && myTrip.trip?.hotel?.key === favoriteKey('hotel', hotel.id || hotel.name), disabled: !myTrip.ready, onSelect: () => myTrip.add(tripContext, { hotel: favoriteFromHotel(hotel) }, 'Hotel') }}/>)}</div>
       {sortedHotels.length > hotelLimit && <div className="more-results"><button type="button" className="secondary-button" onClick={() => setHotelLimit(limit => limit + HOTEL_PAGE)}>Weitere Hotels anzeigen</button></div>}
     </section>}
