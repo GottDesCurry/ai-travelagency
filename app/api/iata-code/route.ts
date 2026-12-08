@@ -10,7 +10,7 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
   const city = searchParams.get('city')
 
-  if (!city || city.trim().length === 0) {
+  if (!city || city.trim().length === 0 || city.length > 120) {
     return NextResponse.json({ error: 'Stadtname fehlt oder ist ungültig.' }, { status: 400 })
   }
 
