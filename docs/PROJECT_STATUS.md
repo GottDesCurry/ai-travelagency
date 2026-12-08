@@ -1,70 +1,51 @@
 # Projektstatus
 
-Stand: 28. November 2026. `main` = PR #9 (b635958), Production auf Vercel deployt. Weiterentwicklung auf `claude/beta-readiness`.
+Stand: 8. Dezember 2026. GitHub `main` ist massgeblich und wird nach jedem gemergten PR automatisch auf Vercel (Production) deployt.
 
 ## Kurzfassung
 
-Der Code baut, alle Prüfungen sind grün und die Bedienung ist mit Mock-Daten getestet. **Die Beta ist nicht live-fähig**, weil die externen Zugänge fehlen (siehe Blocker). Eine echte Flug- oder Hotelantwort von Booking über RapidAPI wurde nie erfolgreich empfangen; das Antwortschema der Adapter ist daher nicht live bestätigt.
+Die Beta ist live und sucht echte Flüge und Hotels über RapidAPI «Booking COM» von DataCrawler (`booking-com15.p.rapidapi.com`). Flug- und Hotelkarten haben Buchungslinks zu Booking.com. Am 8.12.2026 ist das Monatskontingent des Plans BASIC aufgebraucht (HTTP 429); bis zur Erneuerung liefert die Live-Suche keine Ergebnisse. Entscheid des Betreibers: vorerst kein Upgrade, zuerst alles ohne Live-Anfragen fertigstellen.
 
-## Git-Stand
+## Wichtige PRs
 
-| Ort | Stand | Bemerkung |
-|---|---|---|
-| GitHub `main` | 3c2b397 (27.11.2026) | PR #8 gemergt (PR #7 + Stabilisierung + neues Intro). Baut, CI grün, Production-Deployment erfolgreich. |
-| PRs #1–#7 | geschlossen | Durch #8 ersetzt. Branch `fix/travel-search-dates-guests` (PR #1) bleibt als Referenz für KI-Tagesplan, gespeicherte Reisen und Airbnb-Link. |
-| PR #9 `claude/ux-improvements` | gemergt 28.11.2026 | Merkliste, Kombination Flug + Hotel, Kalendersperre, Suche zuoberst. |
-| PR #10 `claude/beta-readiness` | gemergt 28.11.2026 | Statusanzeige, Live-Check-Skript. |
-| `claude/duffel-nuitee-sandbox` | neuer PR | Duffel- und Nuitée-Adapter, nur Sandbox. |
-| Lokal `F:\ai-travelagency` | 0624547 (02.08.2025) | Veraltet, keine ungepushten neueren Änderungen. GitHub ist massgeblich. |
-
-Der frühere Vercel-Fehler `Can't resolve '@/lib/amadeus'` (Commit dac2b9d) ist auf PR #7 behoben; Amadeus/Kiwi kommen im Code nicht mehr vor.
-
-## Prüfergebnisse am 27.11.2026 (Cloud-Klon)
-
-| Prüfung | Ergebnis |
+| PR | Inhalt |
 |---|---|
-| `npm audit --omit=dev` | 0 Schwachstellen (nach Update auf Next 15.5.29, axios 1.21) |
-| `npx tsc --noEmit` | ok |
-| `npx eslint .` | ok, `no-explicit-any` wieder aktiv, 0 `any` im Code |
-| `npm test` | 82/82 |
-| `npm run build` | ok |
-| `npm run smoke` | ok (Seite + 10 API-Fälle ohne Schlüssel) |
-| `npm run e2e` | 46/46 (Desktop + Mobile, alle APIs gemockt) |
-| Echte API-Tests | **nicht möglich**: keine Schlüssel in dieser Umgebung, Zugänge laut letzter Live-Prüfung gesperrt |
+| #14 | Wechsel auf booking-com15 (Flüge `flights/searchFlights`, Hotels `hotels/searchDestination` → `searchHotels`), live bestätigt 7.12.2026 |
+| #15, #16 | Buchungslinks: Flüge `flights.booking.com/flights/…/<token>/`, Hotels `booking.com/searchresults.html`; Live-Check 15/15 Flüge mit Link |
+| #16 | Neue Flugkarte mit Airline-Logo (vom Anbieter), Zeiten, Dauer, Stopps, Details |
+| #17 | Bis 20 Hotels pro Suche, Sortierung, Hotelkarte mit Sternen, Bewertung, Foto |
+| #18 | Zwischenspeicher: gleiche Suche 15 min ohne neue API-Anfrage, CDN-Header |
+| #19 | Flüge: Reiter Beste/Günstigste/Schnellste, Filter Airline, Abflugzeit, Direktflug |
+| #21 | Hotels: Filter Sterne, Gästebewertung, Höchstpreis |
+| #20 (Entwurf) | Aktivitäten am Reiseziel und in «Meine Reise»; wartet auf Live-Prüfung von `attraction/searchAttractions` |
 
-## Externe Blocker (Entscheidung des Betreibers nötig)
+## Prüfungen
 
-1. **RapidAPI «Booking COM» von DataCrawler** (`booking-com15.p.rapidapi.com`): seit 06.12.2026 Anbieter für Flüge und Hotels (vorher Booking COM 18: 429/401/403). Ohne Abo dieses Produkts in der RapidAPI-App des Schlüssels keine Flüge und keine Hotels. Antwortschema noch nicht live bestätigt: nach dem Abo `npm run live-check` laufen lassen. Die Suche liefert keine Buchungslinks; die Karten zeigen deshalb «kein gültiger Buchungslink».
-2. **OpenAI**: HTTP 429 `insufficient_quota` (kein API-Guthaben). Die Suche funktioniert ohne KI weiter (Formular + deterministisches Ranking), aber KI-Suche, Rechtschreibkorrektur und KI-Ranking nicht.
-3. **Vercel**: Vorschau-Deployments sind geschützt (403 für die bisherige Verbindung). Für Tester ist eine zugängliche URL nötig.
-4. **RapidAPI-Schlüssel kompromittiert**: Ein Schlüssel stand früher als Fallback im Quellcode und ist in der öffentlichen Git-Historie sichtbar. Beim Anbieter rotieren und in Vercel ersetzen. Eine Bereinigung der Historie wäre destruktiv (Force-Push) und ersetzt die Rotation nicht.
+Lokal und in CI (`verify`): `npx tsc --noEmit`, `npm run lint`, `npm test` (Node-Tests), `npm run build`, `npm run smoke`, Playwright `npx playwright test --trace off` (Desktop + Mobil, alle APIs gemockt). Bekannt: Der Test «flight intro supports skip and Escape» schlägt beim ersten Kaltstart gelegentlich fehl, auch auf `main`.
+
+Live: Workflow «Live check (manual)» (Repository-Secret `RAPIDAPI_KEY`, optional `OPENAI_API_KEY`), Inputs `openai` und (auf PR #20) `activities`. Verbraucht Kontingent.
+
+## Offene Punkte beim Betreiber
+
+1. **RapidAPI-Kontingent**: Erneuerungsdatum im RapidAPI-Dashboard; danach PR #20 live prüfen und mergen.
+2. **Alter RapidAPI-Schlüssel** stand früher im Quellcode (öffentliche Git-Historie) und muss rotiert werden.
+3. **OpenAI-Guthaben**: ohne Guthaben laufen KI-Suche, KI-Ranking und Tagesplan nicht; die normale Suche funktioniert weiter.
+4. **Duffel / Nuitée**: nur Sandbox freigegeben; Sandbox-Schlüssel fehlen noch.
+5. Vor echtem Verkauf: Schweizer Pauschalreiserecht prüfen.
 
 ## Funktionsstand
 
 | Funktion | Stand |
 |---|---|
-| Manuelle Suche Flug / Hotel / beides | umgesetzt, Mock-getestet |
-| KI-Reisesuche (`parse-trip`) | umgesetzt; fehlende Angaben werden nicht erfunden, Übernahme aus dem Formular wird angezeigt |
-| Stadterkennung | lokal (112 Flughäfen, deutsche/englische Namen, Akzente, IATA), KI-Korrektur nur bei Unbekanntem, mit Cache; unklare Eingaben erzeugen eine Meldung |
-| KI-Auswahl der besten 3 Flüge | umgesetzt (nur IDs, Originaldaten serverseitig), Fallback Preis/Stopps |
-| Alle Flugangebote sichtbar, Sortierung, Direktflugfilter | umgesetzt |
-| Hin-/Rückflug inkl. Segmente | umgesetzt |
-| Fehler je Suchbereich, Ladeanzeige, Abbrechen, Timeouts | umgesetzt |
-| Rate Limiting / Kostenbremse | umgesetzt (pro Serverless-Instanz, nicht global) |
-| Gespeicherte Suchen (lokal, max. 10) | umgesetzt |
-| Merkliste (Herz, lokal, max. 30) | umgesetzt, Mock-getestet |
-| Günstigste Kombination Flug + Hotel | umgesetzt (nur gleiche Währung, keine Umrechnung) |
-| Kalender sperrt vergangene Daten | umgesetzt |
-| KI-Tagesplan | umgesetzt, Mock-getestet (braucht OpenAI-Guthaben) |
-| «Meine Reise» (Flug + Hotel + Tagesplan, lokal) | umgesetzt, Mock-getestet |
-| Duffel-Flüge / Nuitée-Hotels (Sandbox, nur Suche) | umgesetzt, Mock-getestet; Schema nicht live bestätigt, Sandbox-Konten fehlen noch |
-| FlightCard: Airline-Logo | offen (früher externer Dienst airhex, Lizenz/Schlüssel ungeklärt) |
-| HotelCard: Sterne, Bewertungszahl, Rezensionen, Tags | offen; erst nach Live-Schema von Booking COM (booking-com15) abbildbar (nichts erfinden) |
-| Gepäckinformationen | nach der Beta |
-
-## Nächste Schritte
-
-1. Betreiber: RapidAPI-Abo/Schlüsselrotation, OpenAI-Guthaben mit Budget, Vercel-Zugang, Entscheid zum Namen «Book Repeat».
-2. Nach Schlüsselwechsel: `npm run live-check` (siehe docs/TESTING.md), Adapter bei Schema-Abweichung anpassen.
-3. Mit gültigen Schlüsseln: wenige echte Aufrufe (ZRH→BER einfach/retour, 1 und 2 Erwachsene, Hotel Berlin) und Adapter gegen das echte Schema prüfen.
-4. Preview-Deployment testen, dann Production freigeben.
+| Suche Flug / Hotel / beides, KI-Reisewunsch, Stadterkennung | live |
+| Flugkarten mit Logo, Buchungslink, Hin-/Rückflug, Details | live |
+| Flug-Reiter und -Filter | live (im Browser, ohne API-Kosten) |
+| Hotelkarten mit Sternen, Bewertung, Foto, Buchungslink | live |
+| Hotelfilter und Sortierung | live (im Browser) |
+| Zwischenspeicher für gleiche Suchen | live |
+| Merkliste, gespeicherte Suchen, günstigste Kombination | live (lokal im Browser) |
+| «Meine Reise» (Flug, Hotel, Tagesplan) | live (lokal im Browser) |
+| Aktivitäten (Touren, Tickets) inkl. «Meine Reise» | fertig, Entwurf PR #20, Live-Prüfung offen |
+| KI-Tagesplan | umgesetzt, braucht OpenAI-Guthaben |
+| Duffel / Nuitée Sandbox | umgesetzt, Sandbox-Schlüssel fehlen |
+| Ferienwohnungen, Mietwagen, Flughafentransfer | offen (Anbieter und Kosten klären; Airbnb hat keine offene API) |
