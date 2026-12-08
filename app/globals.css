@@ -334,3 +334,5 @@ main>section:not(.hero):not(.section-wrap),main>div.max-w-5xl { margin-top:30px;
 .trip-activities { margin-top:28px; }
 .trip-activity-list { list-style:none; padding:0; display:grid; gap:14px; }
 .trip-activity-actions { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:10px; }
+.price-range { min-width:220px; }
+.price-range input[type=range] { width:100%; max-width:320px; accent-color:#7fd0ff; min-height:32px; }
