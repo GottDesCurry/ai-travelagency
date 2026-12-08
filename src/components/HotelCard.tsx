@@ -9,7 +9,15 @@ import type { HotelOffer } from '@/lib/hotel-offers'
 function scoreWord(rating: string): string {
   return rating.replace(/\s*\(\d+(?:\.\d+)?\/10\)\s*$/, '').trim()
 }
-export default function HotelCard({ hotel, favorite, tripChoice }: { hotel: HotelOffer; favorite?: FavoriteControl; tripChoice?: TripChoice }) {
+const chf = (value: number) => value.toLocaleString('de-CH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+export function hotelPriceNote(price: number | null, currency: string, stay?: { nights: number; adults: number }): string {
+  if (price === null) return 'Kein Preis in der Anbieterantwort'
+  if (!stay || stay.nights < 1) return 'Gesamtpreis für den Aufenthalt laut Anbieter'
+  const guests = `${stay.adults} ${stay.adults === 1 ? 'Person' : 'Personen'}`
+  const nights = `${stay.nights} ${stay.nights === 1 ? 'Nacht' : 'Nächte'}`
+  return stay.nights > 1 ? `Gesamtpreis für ${nights}, ${guests} · ≈ ${chf(price / stay.nights)} ${currency} pro Nacht` : `Gesamtpreis für ${nights}, ${guests}`
+}
+export default function HotelCard({ hotel, favorite, tripChoice, stay }: { hotel: HotelOffer; favorite?: FavoriteControl; tripChoice?: TripChoice; stay?: { nights: number; adults: number } }) {
   const [photoFailed, setPhotoFailed] = useState(false)
   const word = scoreWord(hotel.rating)
   return <article className="HotelCard offer-card hotel-card">
@@ -30,7 +38,7 @@ export default function HotelCard({ hotel, favorite, tripChoice }: { hotel: Hote
     <div className="flight-footer">
       <div>
         <p className="offer-price">{hotel.price === null ? 'Preis beim Anbieter' : `${hotel.price.toLocaleString('de-CH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${hotel.currency}`}</p>
-        <p className="price-note">{hotel.price === null ? 'Kein Preis in der Anbieterantwort' : 'Gesamtpreis für den Aufenthalt laut Anbieter'}</p>
+        <p className="price-note">{hotelPriceNote(hotel.price, hotel.currency, stay)}</p>
       </div>
       <div className="flight-actions">
         {hotel.testData ? <p className="text-sm text-gray-500">Testangebot aus der Nuitée-Sandbox. Eine Buchung ist hier nicht möglich.</p> : <BookingLink url={hotel.bookingLink} label="Zum Hotelangebot" />}
