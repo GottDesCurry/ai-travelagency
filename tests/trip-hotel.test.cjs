@@ -32,7 +32,7 @@ test('hotel adapter emits the format used by HotelCard with actual currency and 
 test('hotel handler forwards dates and adults to the provider', async () => {
  const previous = process.env.RAPIDAPI_KEY; process.env.RAPIDAPI_KEY = 'test'
  const calls=[]
- const handler=load('pages/api/hotels.ts',{'../../src/lib/booking-deeplinks':deeplinks,'../../src/lib/hotel-offers':hotels,'../../src/lib/flight-offers':flights,'../../src/lib/trip-search':trip,'../../src/lib/provider-errors':failures,...noSandbox,axios:{get:async(url,options)=>{calls.push({url,options});return {data:calls.length===1?{status:true,data:[{dest_id:'-1',search_type:'district'},{dest_id:-1746443,search_type:'city'}]}:{status:true,data:{hotels:[]}}}}}}).default
+ const handler=load('pages/api/hotels.ts',{'../../src/lib/booking-deeplinks':deeplinks,'../../src/lib/hotel-offers':hotels,'../../src/lib/flight-offers':flights,'../../src/lib/trip-search':trip,'../../src/lib/provider-cache':load('src/lib/provider-cache.ts'),'../../src/lib/provider-errors':failures,...noSandbox,axios:{get:async(url,options)=>{calls.push({url,options});return {data:calls.length===1?{status:true,data:[{dest_id:'-1',search_type:'district'},{dest_id:-1746443,search_type:'city'}]}:{status:true,data:{hotels:[]}}}}}}).default
  let status,payload; const res={setHeader(){},status(s){status=s;return this},json(p){payload=p;return this}}
  try { await handler({method:'GET',query:{city:'Berlin',checkin:'2099-01-01',checkout:'2099-01-05',adults:'4'}},res)
  assert.equal(status,200);assert.deepEqual(payload.results,[]);const p=calls[1].options.params;assert.equal(p.adults,'4');assert.equal(p.arrival_date,'2099-01-01');assert.equal(p.departure_date,'2099-01-05');assert.equal(p.dest_id,'-1746443');assert.equal(p.search_type,'city');assert.equal(p.currency_code,'CHF')
@@ -44,7 +44,7 @@ test('hotel access, quota and timeout failures retain distinct HTTP statuses',as
  const previous=process.env.RAPIDAPI_KEY;process.env.RAPIDAPI_KEY='test'
  try {
   for(const [error,expected] of [[{response:{status:403,data:{secret:'private'}}},503],[{response:{status:429}},429],[{code:'ETIMEDOUT'},504]]) {
-   const handler=load('pages/api/hotels.ts',{'../../src/lib/booking-deeplinks':deeplinks,'../../src/lib/hotel-offers':hotels,'../../src/lib/flight-offers':flights,'../../src/lib/trip-search':trip,'../../src/lib/provider-errors':failures,...noSandbox,axios:{get:async()=>{throw error}}}).default
+   const handler=load('pages/api/hotels.ts',{'../../src/lib/booking-deeplinks':deeplinks,'../../src/lib/hotel-offers':hotels,'../../src/lib/flight-offers':flights,'../../src/lib/trip-search':trip,'../../src/lib/provider-cache':load('src/lib/provider-cache.ts'),'../../src/lib/provider-errors':failures,...noSandbox,axios:{get:async()=>{throw error}}}).default
    let status,payload;const res={setHeader(){},status(s){status=s;return this},json(p){payload=p;return this}}
    await handler({method:'GET',query:{city:'Berlin',checkin:'2099-01-01',checkout:'2099-01-05',adults:'1'}},res)
    assert.equal(status,expected);assert.ok(!JSON.stringify(payload).includes('private'))

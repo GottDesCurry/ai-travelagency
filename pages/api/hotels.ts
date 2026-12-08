@@ -2,7 +2,8 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import axios from 'axios'
 import { providerFailure } from '../../src/lib/provider-errors'
 import { allowRequest, pagesClient, RATE_LIMIT_MESSAGE } from '../../src/lib/rate-limit'
-import { normalizeHotelOffers } from '../../src/lib/hotel-offers'
+import { normalizeHotelOffers, isHotelOffer, type HotelOffer } from '../../src/lib/hotel-offers'
+import { cacheKey, readCache, writeCache, PROVIDER_CACHE_HEADER } from '../../src/lib/provider-cache'
 import { record } from '../../src/lib/flight-offers'
 import { validAdults, validateTravelDates } from '../../src/lib/trip-search'
 import { liteApiSandboxKey } from '../../src/lib/sandbox-providers'
@@ -20,6 +21,9 @@ function destination(payload: unknown): { dest_id: string; search_type: string }
   if (!best) return null
   const id = best.dest_id, type = best.search_type
   return (typeof id === 'string' || typeof id === 'number') && typeof type === 'string' && type ? { dest_id: String(id), search_type: type } : null
+}
+function isHotelList(value: unknown): value is HotelOffer[] {
+  return Array.isArray(value) && value.every(isHotelOffer)
 }
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'GET') { res.setHeader('Allow', 'GET'); return res.status(405).json({ error: 'Nur GET wird unterstützt.' }) }
@@ -44,6 +48,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
   }
   if (!process.env.RAPIDAPI_KEY) return res.status(503).json({ error: 'Die Hotelsuche ist noch nicht konfiguriert.' })
+  const key = cacheKey('hotels', { city: city.trim().toLowerCase(), checkin, checkout, adults })
+  const cached = readCache(key, isHotelList)
+  if (cached) { res.setHeader('Cache-Control', PROVIDER_CACHE_HEADER); return res.status(200).json({ city: city.trim(), results: cached }) }
   if (!allowRequest('provider', pagesClient(req))) return res.status(429).json({ error: RATE_LIMIT_MESSAGE })
   const options = { timeout: 15000, headers: { 'X-RapidAPI-Key': process.env.RAPIDAPI_KEY, 'X-RapidAPI-Host': API_HOST } }
   try {
@@ -52,7 +59,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (!place) return res.status(404).json({ error: 'Kein Hotel-Ort gefunden.' })
     const hotelRes = await axios.get(`https://${API_HOST}/api/v1/hotels/searchHotels`, { ...options, params: { ...place, arrival_date: checkin, departure_date: checkout, adults, room_qty: '1', page_number: '1', languagecode: 'de', currency_code: 'CHF' } })
     const context = { city: city.trim(), checkin: String(checkin), checkout: String(checkout), adults: Number(adults) }
-    return res.status(200).json({ city: city.trim(), results: normalizeHotelOffers(hotelRes.data).map(hotel => ({ ...hotel, bookingLink: bookingHotelLink(hotel.name, context) })) })
+    const results = normalizeHotelOffers(hotelRes.data).map(hotel => ({ ...hotel, bookingLink: bookingHotelLink(hotel.name, context) }))
+    if (results.length) { writeCache(key, results); res.setHeader('Cache-Control', PROVIDER_CACHE_HEADER) }
+    return res.status(200).json({ city: city.trim(), results })
   } catch (error) {
     const failure = providerFailure(error, 'Hotel')
     console.warn(`[hotel-provider] ${failure.code} (${failure.upstream})`)

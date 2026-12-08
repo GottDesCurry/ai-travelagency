@@ -4,6 +4,8 @@ import { useState, useRef, useEffect, useMemo } from 'react'
 import Link from 'next/link'
 import { airportCode, hotelCityName, resolveCity, unresolvedCityMessage } from '@/lib/city-lookup'
 import FlightCard from '@/components/FlightCard'
+import FlightResultsControls from '@/components/FlightResultsControls'
+import { filterFlights, sortFlights, NO_FLIGHT_FILTERS, type FlightFilters, type FlightSort } from '@/lib/flight-filters'
 import HotelCard from '@/components/HotelCard'
 import Activities from '@/components/Activities'
 import SavedSearches from '@/components/SavedSearches'
@@ -70,8 +72,8 @@ export default function Home() {
   const [flightResults, setFlightResults] = useState<FlightOffer[]>([])
   const [recommendedFlightIds, setRecommendedFlightIds] = useState<string[]>([])
   const [promptWarning, setPromptWarning] = useState('')
-  const [directOnly, setDirectOnly] = useState(false)
-  const [flightSort, setFlightSort] = useState<'price' | 'price-desc' | 'stops'>('price')
+  const [flightFilters, setFlightFilters] = useState<FlightFilters>(NO_FLIGHT_FILTERS)
+  const [flightSort, setFlightSort] = useState<FlightSort>('best')
   const [hotelResults, setHotelResults] = useState<HotelOffer[]>([])
   const [hotelSort, setHotelSort] = useState<'price' | 'rating'>('price')
   const [hotelLimit, setHotelLimit] = useState(HOTEL_PAGE)
@@ -109,6 +111,7 @@ export default function Home() {
     setHotelDone(false)
     setLoading(true)
     setFlightResults([])
+    setFlightFilters(NO_FLIGHT_FILTERS)
     setRecommendedFlightIds([])
     setPromptWarning('')
     setHotelResults([]); setHotelLimit(HOTEL_PAGE)
@@ -224,11 +227,7 @@ export default function Home() {
     }
   }
 
-  const visibleFlights = useMemo(() => flightResults.filter(flight => !directOnly || (flight.stops === 0 && (!flight.returnLeg || flight.returnLeg.stops === 0))).sort((a, b) => {
-    if (flightSort === 'price-desc') return b.price - a.price
-    if (flightSort === 'stops') return (a.stops + (a.returnLeg?.stops || 0)) - (b.stops + (b.returnLeg?.stops || 0)) || a.price - b.price
-    return a.price - b.price
-  }), [flightResults, directOnly, flightSort])
+  const visibleFlights = useMemo(() => sortFlights(filterFlights(flightResults, flightFilters), flightSort), [flightResults, flightFilters, flightSort])
   const planDestination = useMemo(() => { const found = resolveCity(destination); return found.kind === 'found' ? found.city : destination.trim() }, [destination])
   const tripContext = { destination: planDestination, date, returnDate, people }
   const tripMatches = !!myTrip.trip && myTrip.trip.destination === planDestination && myTrip.trip.date === date && myTrip.trip.returnDate === returnDate && myTrip.trip.people === people
@@ -289,7 +288,7 @@ export default function Home() {
             setOrigin(value.origin); setDestination(value.destination); setDate(value.date); setReturnDate(value.returnDate)
             setPeople(value.people); setSearchFlights(value.searchFlights); setSearchHotels(value.searchHotels); setPrompt('')
             setFlightResults([]); setRecommendedFlightIds([]); setPromptWarning(''); setHotelResults([]); setError(''); setInvalidFields([]); setFlightError(''); setHotelError(''); setFlightDone(false); setHotelDone(false)
-            setDirectOnly(false); setFlightSort('price')
+            setFlightFilters(NO_FLIGHT_FILTERS); setFlightSort('best')
           }}/>
         </div>
         <aside className="planner-sidebar" aria-label="So funktioniert die Suche">
@@ -312,13 +311,9 @@ export default function Home() {
     </section>}
     {flightResults.length > 0 && <section className="section-wrap" aria-labelledby="flights-title">
       <div className="section-heading"><h2 id="flights-title">Flüge · {flightResults.length} Angebote</h2><p>Alle gültigen Angebote aus der aktuellen Anbieterantwort.</p></div>
-      <div className="result-toolbar">
-        <label htmlFor="flight-sort">Sortieren nach<br/><select id="flight-sort" value={flightSort} onChange={event => setFlightSort(event.target.value as typeof flightSort)}><option value="price">Preis: günstig zuerst</option><option value="price-desc">Preis: teuer zuerst</option><option value="stops">Wenigste Zwischenstopps</option></select></label>
-        <label><input type="checkbox" checked={directOnly} onChange={event => setDirectOnly(event.target.checked)}/> Nur Direktflüge (Hin- und Rückflug)</label>
-        <p role="status" className="subtle-note">{visibleFlights.length} von {flightResults.length} Angeboten sichtbar</p>
-      </div>
+      <FlightResultsControls flights={flightResults} sort={flightSort} onSort={setFlightSort} filters={flightFilters} onFilters={setFlightFilters} filtered={visibleFlights}/>
       <p className="subtle-note">Empfehlungen vergleichen eine Auswahl der günstigsten Angebote. Bei KI-Ausfall zählen Preis und Zwischenstopps.</p>
-      {visibleFlights.length === 0 ? <div className="empty-results"><p>Keine Direktflüge in diesen Angeboten gefunden.</p><button type="button" onClick={() => setDirectOnly(false)} className="secondary-button">Alle Flüge anzeigen</button></div> : <div className="offer-grid">{visibleFlights.map(flight => <div key={flight.id} className="offer-wrap">
+      {visibleFlights.length === 0 ? <div className="empty-results"><p>Keine Flüge passen zu deinen Filtern.</p><button type="button" onClick={() => setFlightFilters(NO_FLIGHT_FILTERS)} className="secondary-button">Alle Flüge anzeigen</button></div> : <div className="offer-grid">{visibleFlights.map(flight => <div key={flight.id} className="offer-wrap">
         <FlightCard flight={flight} recommended={recommendedFlightIds.includes(flight.id)} favorite={{ saved: favorites.has(favoriteKey('flight', flight.id)), disabled: !favorites.ready, onToggle: () => favorites.toggle(favoriteFromFlight(flight)) }} tripChoice={{ selected: tripMatches && myTrip.trip?.flight?.key === favoriteKey('flight', flight.id), disabled: !myTrip.ready, onSelect: () => myTrip.add(tripContext, { flight: favoriteFromFlight(flight) }, 'Flug') }}/>
       </div>)}</div>}
     </section>}

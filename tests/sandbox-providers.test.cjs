@@ -59,12 +59,12 @@ test('with a Duffel test token the flight search uses Duffel and still hides ups
  const posts=[]
  const axios={post:async(url,body,options)=>{posts.push({url,body,options});return {data:{data:{offers:[offer('off_1','120',[out])]}}}},get:async()=>{throw Error('RapidAPI must not be called')}}
  const duffelReal=load('src/lib/duffel.ts',{'./flight-offers':offers,axios})
- const search=load('src/lib/flight-search.ts',{'./booking-deeplinks':deeplinks,'./trip-search':trip,'./flight-offers':offers,'./provider-errors':failures,'./sandbox-providers':{duffelTestToken:()=>'duffel_test_secret'},'./duffel':duffelReal,axios}).searchFlights
+ const search=load('src/lib/flight-search.ts',{'./booking-deeplinks':deeplinks,'./trip-search':trip,'./flight-offers':offers,'./provider-errors':failures,'./provider-cache':load('src/lib/provider-cache.ts'),'./sandbox-providers':{duffelTestToken:()=>'duffel_test_secret'},'./duffel':duffelReal,axios}).searchFlights
  const result=await search({origin:'ZRH',destination:'BER',date:'2099-01-01',adults:'2'})
  assert.equal(result.status,200);assert.equal(result.body[0].testData,true)
  assert.equal(posts[0].url,'https://api.duffel.com/air/offer_requests');assert.equal(posts[0].options.headers['Duffel-Version'],'v2')
  assert.equal(posts[0].options.headers.Authorization,'Bearer duffel_test_secret');assert.equal(posts[0].body.data.passengers.length,2)
- const failing=load('src/lib/flight-search.ts',{'./booking-deeplinks':deeplinks,'./trip-search':trip,'./flight-offers':offers,'./provider-errors':failures,'./sandbox-providers':{duffelTestToken:()=>'duffel_test_secret'},'./duffel':{searchDuffel:async()=>{const e=Error('duffel_test_secret leaked');e.response={status:401};throw e}},axios}).searchFlights
+ const failing=load('src/lib/flight-search.ts',{'./booking-deeplinks':deeplinks,'./trip-search':trip,'./flight-offers':offers,'./provider-errors':failures,'./provider-cache':load('src/lib/provider-cache.ts'),'./sandbox-providers':{duffelTestToken:()=>'duffel_test_secret'},'./duffel':{searchDuffel:async()=>{const e=Error('duffel_test_secret leaked');e.response={status:401};throw e}},axios}).searchFlights
  const denied=await failing({origin:'ZRH',destination:'BER',date:'2099-01-01',adults:'1'})
  assert.equal(denied.status,503);assert.ok(!JSON.stringify(denied.body).includes('secret'))
 })
@@ -72,7 +72,7 @@ test('with a LiteAPI sandbox key the hotel search sends city and country, and re
  const posts=[]
  const axios={post:async(url,body,options)=>{posts.push({url,body,options});return {data:{data:[{hotelId:'h',roomTypes:[{offerRetailRate:{amount:100,currency:'CHF'}}]}],hotels:[{id:'h',name:'Hotel Test'}]}}},get:async()=>{throw Error('RapidAPI must not be called')}}
  const city=load('src/lib/city-lookup.ts',{'../data/iata-codes.json':require('../src/data/iata-codes.json'),'../data/city-translations.json':require('../src/data/city-translations.json')})
- const handler=load('pages/api/hotels.ts',{'../../src/lib/booking-deeplinks':deeplinks,'../../src/lib/hotel-offers':hotels,'../../src/lib/flight-offers':offers,'../../src/lib/trip-search':trip,'../../src/lib/provider-errors':failures,'../../src/lib/rate-limit':rate,'../../src/lib/sandbox-providers':{liteApiSandboxKey:()=>'sand_secret'},'../../src/lib/liteapi':load('src/lib/liteapi.ts',{'./flight-offers':offers,axios}),'../../src/lib/city-lookup':city,'../../src/lib/country-codes':load('src/lib/country-codes.ts'),axios}).default
+ const handler=load('pages/api/hotels.ts',{'../../src/lib/booking-deeplinks':deeplinks,'../../src/lib/hotel-offers':hotels,'../../src/lib/flight-offers':offers,'../../src/lib/trip-search':trip,'../../src/lib/provider-cache':load('src/lib/provider-cache.ts'),'../../src/lib/provider-errors':failures,'../../src/lib/rate-limit':rate,'../../src/lib/sandbox-providers':{liteApiSandboxKey:()=>'sand_secret'},'../../src/lib/liteapi':load('src/lib/liteapi.ts',{'./flight-offers':offers,axios}),'../../src/lib/city-lookup':city,'../../src/lib/country-codes':load('src/lib/country-codes.ts'),axios}).default
  const response=()=>{const r={statusCode:0,body:null,status(c){r.statusCode=c;return r},json(b){r.body=b;return r},setHeader(){}};return r}
  const ok=response();await handler({method:'GET',query:{city:'Lisbon',checkin:'2099-01-01',checkout:'2099-01-05',adults:'2'},headers:{}},ok)
  assert.equal(ok.statusCode,200);assert.equal(ok.body.results[0].name,'Hotel Test');assert.equal(ok.body.results[0].testData,true)
