@@ -2,7 +2,7 @@
 import Image from 'next/image'
 import BookingLink from './BookingLink'
 import FavoriteButton from './FavoriteButton'
-import type { FlightOffer, FlightLeg } from '@/lib/flight-offers'
+import { PROVIDER_LABELS, type FlightOffer, type FlightLeg } from '@/lib/flight-offers'
 
 function valid(value: string): Date | null {
   const date = new Date(value)
@@ -70,7 +70,8 @@ export default function FlightCard({ flight, recommended = false, favorite, trip
     <div className="flight-footer">
       <div>
         <p className="offer-price">{flight.price.toLocaleString('de-CH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {flight.currency}</p>
-        <p className="price-note">Gesamtpreis{flight.returnLeg ? ' Hin- und Rückflug' : ''} laut Anbieter</p>
+        <p className="price-note">Gesamtpreis{flight.returnLeg ? ' Hin- und Rückflug' : ''} laut {flight.provider ? PROVIDER_LABELS[flight.provider] : 'Anbieter'}</p>
+        {flight.alsoAt?.map(other => <p key={other.provider} className="price-note price-elsewhere">Gleicher Flug bei {PROVIDER_LABELS[other.provider]}: {other.price.toLocaleString('de-CH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {other.currency}</p>)}
       </div>
       <div className="flight-actions">
         {flight.testData ? <p className="text-sm text-gray-500">Testangebot aus der Duffel-Sandbox. Eine Buchung ist hier nicht möglich.</p> : <BookingLink url={flight.bookingLink} label="Zum Flugangebot" />}
