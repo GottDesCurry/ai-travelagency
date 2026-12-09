@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-09 – Freunde-Test: Live-Rundgang und Korrekturen
+
+- Live-Rundgang mit echtem Browser gegen die Produktionsseite (`scripts/live-ui-walk.cjs`, z. B. aus GitHub Actions, da der Cloud-Container die Seite nicht erreicht). Ergebnis: Suche ZRH–BCN liefert Google-Flüge, Google-Hotels, Viator-Touren und KI-Ranking; Reiseplaner liefert Ideen, Flüge und Tagesplan.
+- Fehler: Hotels waren durch die SerpApi-Bremse pausiert (18/250 am Anfang des Abrechnungsmonats), danach zeigte der Reiseplaner fälschlich «keinen Flug und kein Hotel» und nichts zum Speichern. Jetzt: Flug (wenig Umstiege, günstig, Budget pro Person), Aktivitäten und Tagesplan bleiben, dazu ein Link zur Booking.com-Hotelsuche für Ort und Daten; speichern in «Meine Reise» geht. Die Hauptsuche zeigt bei einem Hotelfehler denselben Link.
+- SerpApi-Vorsprung am Monatsanfang: Flüge 40, Hotels 30 (vorher 30/15); die 250 im Monat bleiben die Obergrenze.
+- Reisewunsch: ausgeschriebene Zahlen («4 Nächte», «2 Personen») gehen vor der KI-Lesart (die KI machte aus 4 Nächten 3). «Ab Zürich» am Satzanfang wird erkannt. Die KI duzt.
+- Bekannt, nicht von uns behebbar: Das Travelpayouts-Drive-Skript (`TRAVELPAYOUTS_DRIVE=on`) meldet auf jeder Seite einen CORS-Fehler in der Konsole (`tpembars.com/entrypoint_config`). Für Nutzer unsichtbar.
+
 ## 2026-12-09 – KI-Reiseplaner ohne KI-Guthaben
 
 - Live-Test zeigte «Die KI ist aktuell nicht verfügbar»: das OpenAI-Guthaben ist leer (`insufficient_quota`).

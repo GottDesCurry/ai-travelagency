@@ -46,7 +46,7 @@ export function readWishLocally(wish: string): LocalWish {
   const nights = range(nightMatch ? count(nightMatch[1]) : dayMatch ? (count(dayMatch[1]) ?? 0) - 1 : week ? 7 : null, 1, MAX_NIGHTS)
   const peopleMatch = text.match(new RegExp(`${n}\\s*(?:personen|person|leute|erwachsene|people|persons|adults|personnes|adultes|persone|adulti|personas|adultos|volwassenen)\\b`, 'u'))
   const people = range(peopleMatch ? count(peopleMatch[1]) : /\b(?:zu zweit|wir zwei|as a couple|à deux|in due|en pareja|met z'n tweeën)\b/u.test(text) ? 2 : null, 1, 9)
-  const from = wish.match(/(?:^|\s)(?:ab|von|from|depuis|de|da|desde|vanaf|uit)\s+([A-Za-zÀ-ÿ' -]{3,30}?)(?=[,.;!?]|\s+(?:nach|to|à|a|para|naar|im|in|unter|für|for|mit|with)\b|$)/u)
+  const from = wish.match(/(?:^|\s)(?:ab|von|from|depuis|de|da|desde|vanaf|uit)\s+([A-Za-zÀ-ÿ' -]{3,30}?)(?=[,.;!?]|\s+(?:nach|to|à|a|para|naar|im|in|unter|für|for|mit|with)\b|$)/iu)
   return { budget, month, nights, people, originText: from ? from[1].trim() : null }
 }
 

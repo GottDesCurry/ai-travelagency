@@ -11,13 +11,16 @@ import type { HotelOffer } from '@/lib/hotel-offers'
 import { isTour, type Tour } from '@/lib/viator'
 import { isItinerary, planDays, MAX_PLAN_DAYS, type Itinerary } from '@/lib/itinerary'
 import { isTripIdeas, nightsBetween, type TripIdea, type TripIdeas } from '@/lib/trip-planner'
-import { flightChoices, hotelChoices, tourChoices, isComposition, perPerson, fitsBudget, pickPackage, pickTours } from '@/lib/trip-compose'
+import { flightChoices, hotelChoices, tourChoices, isComposition, perPerson, fitsBudget, pickPackage, pickTours, pickFlight } from '@/lib/trip-compose'
+import { bookingHotelLink } from '@/lib/booking-deeplinks'
+import BookingLink from './BookingLink'
 import { favoriteFromFlight, favoriteFromHotel } from '@/lib/favorites'
 import type { MyTrip } from '@/lib/my-trip'
 
 type Step = 'flights' | 'hotels' | 'tours' | 'plan' | 'pick'
 type StepState = 'waiting' | 'running' | 'done'
-interface TripPackage { flight: FlightOffer; hotel: HotelOffer; tours: Tour[]; why: string; byAi: boolean }
+// hotel is null when the hotel search gave nothing (e.g. search limit); flight, activities and plan still count.
+interface TripPackage { flight: FlightOffer; hotel: HotelOffer | null; tours: Tour[]; why: string; byAi: boolean }
 interface Build {
   idea: TripIdea
   steps: Record<Step, StepState>
@@ -100,7 +103,14 @@ export default function TripPlanner({ origin, people, disabled, request, onSave,
       const [flightList, hotelList, tourList] = await Promise.all([flights, hotels, tours])
       update({}, { pick: 'running' })
       const flightPick = flightChoices(flightList), hotelPick = hotelChoices(hotelList), tourPick = tourChoices(tourList)
-      if (!flightPick.length || !hotelPick.length) { update({ empty: true}, { pick: 'done' }); return }
+      if (!flightPick.length) { update({ empty: true}, { pick: 'done' }); return }
+      if (!hotelPick.length) {
+        const flightId = pickFlight(flightPick, trip.people, trip.budget), flight = flightList.find(offer => offer.id === flightId)
+        if (!flight) { update({ empty: true}, { pick: 'done' }); return }
+        const codes = pickTours(tourPick)
+        update({ pkg: { flight, hotel: null, tours: tourList.filter(tour => codes.includes(tour.code)), why: t('tp.whyNoHotel'), byAi: false }}, { pick: 'done' })
+        return
+      }
       let choice: { flightId: string; hotelId: string; tourCodes: string[]; why: string; byAi: boolean } | null = null
       try {
         const data = await requestJson('/api/trip-compose', { method: 'POST', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ wish, budget: trip.budget, people: trip.people, nights, flights: flightPick, hotels: hotelPick, tours: tourPick, language: locale }) }, 30000)
@@ -122,14 +132,14 @@ export default function TripPlanner({ origin, people, disabled, request, onSave,
   const save = () => {
     if (!build?.pkg || !ideas) return
     const { idea, pkg, plan } = build
-    onSave({ destination: idea.city, date: idea.date, returnDate: idea.returnDate, people: ideas.people, flight: favoriteFromFlight(pkg.flight), hotel: favoriteFromHotel(pkg.hotel), ...(plan ? { plan } : {}), updatedAt: new Date().toISOString() })
+    onSave({ destination: idea.city, date: idea.date, returnDate: idea.returnDate, people: ideas.people, flight: favoriteFromFlight(pkg.flight), ...(pkg.hotel ? { hotel: favoriteFromHotel(pkg.hotel) } : {}), ...(plan ? { plan } : {}), updatedAt: new Date().toISOString() })
     setSaved(true)
   }
 
   const tip = ideas?.budget ? ideas.ideas.find(idea => idea.flight && fitsBudget(idea.flight.price, idea.flight.currency, ideas.budget))?.code : undefined
   const stepLabel: Record<Step, string> = { flights: t('tp.step.flights'), hotels: t('tp.step.hotels'), tours: t('tp.step.tours'), plan: t('tp.step.plan'), pick: t('tp.step.pick') }
   const pkg = build?.pkg
-  const amount = pkg && pkg.hotel.price !== null ? perPerson(pkg.flight, { price: pkg.hotel.price, currency: pkg.hotel.currency }, ideas?.people ?? people) : null
+  const amount = pkg?.hotel && pkg.hotel.price !== null ? perPerson(pkg.flight, { price: pkg.hotel.price, currency: pkg.hotel.currency }, ideas?.people ?? people) : null
   const budgetFit = pkg && ideas ? fitsBudget(amount, pkg.flight.currency, ideas.budget) : null
 
   return <section className="section-wrap" aria-labelledby="trip-planner-title">
@@ -175,15 +185,17 @@ export default function TripPlanner({ origin, people, disabled, request, onSave,
           <div className="combination-card">
             <p className="eyebrow">{t('tp.why')}</p>
             <p>{pkg.why}</p>
-            {pkg.hotel.price !== null && pkg.flight.currency === pkg.hotel.currency
+            {!pkg.hotel ? null : pkg.hotel.price !== null && pkg.flight.currency === pkg.hotel.currency
               ? <p><strong>{t('tp.total', { amount: money(pkg.flight.price + pkg.hotel.price, pkg.flight.currency) })}</strong>{amount !== null && ideas.people > 1 ? ` · ${t('tp.perPerson', { amount: money(amount, pkg.flight.currency) })}` : ''}{budgetFit === true ? ` · ${t('tp.inBudget')}` : ''}</p>
               : <p className="subtle-note">{t('tp.noTotal')}</p>}
             {budgetFit === false && <p className="subtle-note">{t('tp.overBudget')}</p>}
-            {ideas.budget && budgetFit === null && pkg.hotel.price !== null && pkg.flight.currency === pkg.hotel.currency && <p className="subtle-note">{t('tp.budgetUnknown')}</p>}
+            {ideas.budget && budgetFit === null && pkg.hotel && pkg.hotel.price !== null && pkg.flight.currency === pkg.hotel.currency && <p className="subtle-note">{t('tp.budgetUnknown')}</p>}
           </div>
           <div className="offer-grid">
             <div className="offer-wrap"><FlightCard flight={pkg.flight} adults={ideas.people}/></div>
-            <HotelCard hotel={pkg.hotel} stay={{ nights: nightsBetween(build.idea.date, build.idea.returnDate), adults: ideas.people }}/>
+            {pkg.hotel
+              ? <HotelCard hotel={pkg.hotel} stay={{ nights: nightsBetween(build.idea.date, build.idea.returnDate), adults: ideas.people }}/>
+              : <div className="offer-wrap hotel-fallback"><p>{t('tp.noHotel', { city: build.idea.city })}</p><BookingLink url={bookingHotelLink(hotelCityName(build.idea.city), { city: hotelCityName(build.idea.city), checkin: build.idea.date, checkout: build.idea.returnDate, adults: ideas.people })} label={t('tp.hotelSearch')}/></div>}
           </div>
           {pkg.tours.length > 0 && <div>
             <h4>{t('tp.activities')}</h4>

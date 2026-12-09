@@ -3,6 +3,8 @@
 import { useState, useRef, useEffect, useMemo } from 'react'
 import Link from 'next/link'
 import { airportCode, hotelCityName, resolveCity, type CityResolution } from '@/lib/city-lookup'
+import { bookingHotelLink, type HotelLinkContext } from '@/lib/booking-deeplinks'
+import BookingLink from '@/components/BookingLink'
 import { localizeError } from '@/lib/error-i18n'
 import type { MessageKey } from '@/lib/i18n'
 import FlightCard from '@/components/FlightCard'
@@ -110,6 +112,8 @@ export default function Home() {
   const [pendingSearch, setPendingSearch] = useState(false)
   const [flightError, setFlightError] = useState('')
   const [hotelError, setHotelError] = useState('')
+  // When the hotel search fails, a plain Booking.com search for the same stay is offered instead.
+  const [hotelFallback, setHotelFallback] = useState<HotelLinkContext | null>(null)
   const [flightDone, setFlightDone] = useState(false)
   const [hotelDone, setHotelDone] = useState(false)
   const [today, setToday] = useState('')
@@ -145,7 +149,7 @@ export default function Home() {
     setError('')
     setInvalidFields([])
     setFlightError('')
-    setHotelError('')
+    setHotelError(''); setHotelFallback(null)
     setFlightDone(false)
     setHotelDone(false)
     setLoading(true)
@@ -264,7 +268,7 @@ export default function Home() {
         tasks.push(settleSearch(
           () => loadHotels(hotelQuery(cityName, newDate, newReturnDate, newPeople), controller.signal),
           offers => { setHotelResults(offers); setHotelDone(true) },
-          message => { setHotelError(message); setHotelDone(true) }
+          message => { setHotelError(message); setHotelFallback({ city: cityName, checkin: newDate, checkout: newReturnDate, adults: newPeople }); setHotelDone(true) }
         ))
       }
       await Promise.all(tasks)
@@ -365,6 +369,7 @@ export default function Home() {
             <p role="status" aria-atomic="true" className="loading-state">{loading ? t(searchFlights && searchHotels ? 'search.searchingBoth' : searchFlights ? 'search.searchingFlights' : 'search.searchingHotels') : flightDone || hotelDone ? [t('search.done'), ...(flightDone ? [t('search.doneFlights', { n: flightResults.length })] : []), ...(hotelDone ? [t('search.doneHotels', { n: hotelResults.length })] : [])].join(' ') : ''}</p>
             {flightError && <p role="alert" className="notice">{t('search.flightsLabel')}: {localizeError(flightError, locale, t)}</p>}
             {hotelError && <p role="alert" className="notice">{t('search.hotelsLabel')}: {localizeError(hotelError, locale, t)}</p>}
+            {hotelError && hotelFallback && <div className="hotel-fallback"><p className="subtle-note">{t('tp.noHotel', { city: hotelFallback.city })}</p><BookingLink url={bookingHotelLink(hotelFallback.city, hotelFallback)} label={t('tp.hotelSearch')}/></div>}
             {flightDone && !flightError && flightResults.length === 0 && <p role="status" className="empty-results">{t('search.noFlights')}</p>}
             {hotelDone && !hotelError && hotelResults.length === 0 && <p role="status" className="empty-results">{t('search.noHotels')}</p>}
           </form>

@@ -17,7 +17,7 @@ async function watch(page, tag) {
   page.on('requestfailed', r => note(`[${tag}] REQFAILED ${r.url().slice(0, 150)} ${r.failure()?.errorText}`))
 }
 async function step(name, fn) { const t = Date.now(); try { await fn(); note(`STEP OK ${name} (${Date.now() - t} ms)`) } catch (e) { note(`STEP FAIL ${name}: ${String(e).slice(0, 400)}`) } }
-async function text(page, sel, name) { try { const t = await page.locator(sel).first().innerText({ timeout: 3000 }); fs.writeFileSync(`${OUT}/${name}.txt`, t) } catch (e) { note(`no text ${name}`) } }
+async function text(page, sel, name) { try { const t = await page.locator(sel).first().innerText({ timeout: 3000 }); fs.writeFileSync(`${OUT}/${name}.txt`, t) } catch { note(`no text ${name}`) } }
 async function skipIntro(page) { const d = page.getByRole('dialog', { name: 'Flugintro' }); if (await d.isVisible().catch(() => false)) await page.keyboard.press('Escape') }
 
 ;(async () => {

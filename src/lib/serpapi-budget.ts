@@ -11,7 +11,7 @@ export interface SerpApiAccount { searchesPerMonth: number; used: number; left: 
 
 // Head start above the even pace. Hotels (1 search) stop earlier than flights (1 search,
 // 3 for a round trip), so the allowance that is left goes to flights first.
-export const BURST: Record<SerpApiUse, number> = { flights: 30, hotels: 15 }
+export const BURST: Record<SerpApiUse, number> = { flights: 40, hotels: 30 }
 const CACHE_MS = 5 * 60 * 1000
 const MONTH_MS = 30.4 * 24 * 60 * 60 * 1000
 
