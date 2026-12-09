@@ -110,9 +110,9 @@ test('viator search uses the API key header, caches destinations and asks for th
  assert.deepEqual(await viator.searchTours('a1b2c3d4-e5f6-a7b8-c9d0-e1f2a3b4c5d6',{city:'Atlantis',locale:'de'},fake),[])
 })
 
-test('the Travelpayouts Drive script is only loaded when switched on and built from the marker',()=>{
- assert.equal(aff.travelpayoutsDriveScript({TRAVELPAYOUTS_MARKER:'613971'}),null)
- assert.equal(aff.travelpayoutsDriveScript({TRAVELPAYOUTS_DRIVE:'on'}),null)
- assert.equal(aff.travelpayoutsDriveScript({TRAVELPAYOUTS_DRIVE:'on',TRAVELPAYOUTS_MARKER:'61<script>'}),null)
- assert.equal(aff.travelpayoutsDriveScript({TRAVELPAYOUTS_DRIVE:' ON ',TRAVELPAYOUTS_MARKER:'613971'}),'https://tpembars.com/NjEzOTcx.js?t=613971')
+test('the Travelpayouts Drive script is only loaded when switched on and built from the project id',()=>{
+ assert.equal(aff.travelpayoutsDriveScript({TRAVELPAYOUTS_TRS:'613971'}),null)
+ assert.equal(aff.travelpayoutsDriveScript({TRAVELPAYOUTS_DRIVE:'on',TRAVELPAYOUTS_MARKER:'819144'}),null)
+ assert.equal(aff.travelpayoutsDriveScript({TRAVELPAYOUTS_DRIVE:'on',TRAVELPAYOUTS_TRS:'61<script>'}),null)
+ assert.equal(aff.travelpayoutsDriveScript({TRAVELPAYOUTS_DRIVE:' ON ',TRAVELPAYOUTS_MARKER:'819144',TRAVELPAYOUTS_TRS:'613971'}),'https://tpembars.com/NjEzOTcx.js?t=613971')
 })
