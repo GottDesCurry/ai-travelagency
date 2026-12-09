@@ -1,0 +1,35 @@
+const test=require('node:test'),assert=require('node:assert/strict'),ts=require('typescript'),fs=require('node:fs'),Module=require('node:module')
+function load(p,deps={}){const m=new Module(p);m.require=name=>deps[name]||require(name);m._compile(ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText,p);return m.exports}
+const b=load('src/lib/serpapi-budget.ts')
+const day=24*60*60*1000
+const account=(used,renewal='2027-01-09')=>({searches_per_month:250,this_month_usage:used,total_searches_left:250-used,plan_renewal_date:renewal,api_key:'secret'})
+test('the free allowance is spread over the billing month with a head start, hotels pause first',()=>{
+ const start=Date.parse('2026-12-09T12:00:00Z')
+ const read=b.readAccount(account(20))
+ assert.deepEqual(Object.keys(read).sort(),['left','renewal','searchesPerMonth','used'])
+ assert.equal(b.withinPace(read,'flights',start),true)
+ assert.equal(b.withinPace(read,'hotels',start),false)
+ assert.equal(b.withinPace(b.readAccount(account(30)),'flights',start),false)
+ assert.equal(b.withinPace(b.readAccount(account(130)),'flights',start+15*day),true)
+ assert.equal(b.withinPace(b.readAccount(account(250)),'flights',start+29*day),false)
+ assert.equal(b.readAccount({error:'Invalid API key'}),null)
+ assert.equal(b.readAccount({...account(10),searches_per_month:'250'}),null)
+ assert.equal(b.withinPace(b.readAccount(account(3,null)),'flights',start),true)
+})
+test('the account is read once per few minutes, unreadable accounts never block, own searches count at once',async()=>{
+ b.clearSerpApiBudget()
+ let calls=0,url=''
+ const ok=async u=>{calls++;url=u;return {ok:true,json:async()=>account(20)}}
+ const now=Date.parse('2026-12-09T12:00:00Z')
+ assert.equal(await b.serpApiAllowed('k'.repeat(40),'flights',ok,now),true)
+ assert.match(url,/^https:\/\/serpapi\.com\/account\.json\?api_key=k+$/)
+ for(let i=0;i<6;i++)b.noteSerpApiSearches(1)
+ assert.equal(await b.serpApiAllowed('k'.repeat(40),'flights',ok,now+1000),true)
+ b.noteSerpApiSearches(4)
+ assert.equal(await b.serpApiAllowed('k'.repeat(40),'flights',ok,now+2000),false)
+ assert.equal(calls,1)
+ b.clearSerpApiBudget()
+ assert.equal(await b.serpApiAllowed('k'.repeat(40),'flights',async()=>{throw new Error('down')},now),true)
+ b.clearSerpApiBudget()
+ assert.equal(await b.serpApiAllowed('k'.repeat(40),'hotels',async()=>({ok:false,status:401,json:async()=>({})}),now),true)
+})

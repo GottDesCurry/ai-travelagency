@@ -8,7 +8,8 @@ import { bookingFlightLink, placeId } from './booking-deeplinks'
 import { searchDuffel } from './duffel'
 import { travelpayoutsConfig, type TravelpayoutsConfig } from './affiliate'
 import { searchCachedOffers } from './travelpayouts'
-import { searchGoogleFlights, serpApiKey } from './serpapi'
+import { searchGoogleFlights, serpApiKey, ROUND_TRIP_OUTBOUNDS } from './serpapi'
+import { noteSerpApiSearches, serpApiAllowed } from './serpapi-budget'
 
 type Query = Record<string, unknown>
 type SearchResult = { status: number; body: FlightOffer[] | { error: string }; cached?: boolean }
@@ -56,6 +57,9 @@ async function searchGoogleSource(key: string, context: Context): Promise<Search
   const cacheId = cacheKey('google-flights', { ...context, adults: String(context.adults) })
   const cached = readCache(cacheId, isOfferList)
   if (cached) return { status: 200, body: cached, cached: true }
+  // Monthly allowance spread over the month: when ahead of pace, the other sources answer alone.
+  if (!await serpApiAllowed(key, 'flights')) return { status: 429, body: { error: 'Der Suchanbieter hat sein Anfragelimit erreicht. Bitte später erneut versuchen.' } }
+  noteSerpApiSearches(context.returnDate ? 1 + ROUND_TRIP_OUTBOUNDS : 1)
   try {
     const offers = await searchGoogleFlights(key, context)
     writeCache(cacheId, offers)
