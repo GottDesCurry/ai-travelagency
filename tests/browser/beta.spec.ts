@@ -36,7 +36,7 @@ test('a stalled search can be cancelled',async({page})=>{
  await expect(page.getByRole('button',{name:'Suche starten'})).toBeEnabled()
 })
 test('help and contact work and the contact page never pretends to send',async({page})=>{
- await page.goto('/hilfe');await expect(page.getByRole('heading',{name:'Hilfe zur Beta'})).toBeVisible()
+ await page.goto('/hilfe');await expect(page.getByRole('heading',{name:'Hilfe',exact:true})).toBeVisible()
  await page.getByRole('link',{name:'Kontakt und Fehler melden'}).click()
  await expect(page.getByRole('link',{name:'E-Mail-Programm öffnen'})).toHaveAttribute('href','mailto:info@book-repeat.ch')
  await expect(page.locator('form')).toHaveCount(0)
@@ -149,7 +149,7 @@ test('flight intro stays out of server HTML and content works without JavaScript
   await expect(page.getByRole('heading',{name:'Deine nächste Reise. Eine neue Perspektive.'})).toBeVisible()
   expect(await page.locator('.site-content').evaluate(element=>element.hasAttribute('inert'))).toBe(false)
   await page.getByRole('link',{name:'Hilfe & Support'}).click()
-  await expect(page.getByRole('heading',{name:'Hilfe zur Beta'})).toBeVisible()
+  await expect(page.getByRole('heading',{name:'Hilfe',exact:true})).toBeVisible()
  } finally {await context.close()}
 })
 test('flight intro is bypassed on a slow mobile connection',async({page})=>{
@@ -188,7 +188,7 @@ test('320px layout, feedback and touch targets remain usable',async({page},testI
  expect(await page.getByLabel('Flüge suchen').locator('..').evaluate(element=>element.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44)
  await page.screenshot({path:testInfo.outputPath('beta-small-mobile.png'),fullPage:true})
  await page.getByRole('link',{name:'Problem melden oder Feedback geben'}).click()
- await expect(page.getByRole('heading',{name:'Feedback zur Beta'})).toBeVisible()
+ await expect(page.getByRole('heading',{name:'Feedback',exact:true})).toBeVisible()
  await expect(page.locator('.feedback-template')).toContainText('Was habe ich erwartet?')
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy()
 })

@@ -7,6 +7,7 @@ import { I18nProvider, LanguageSwitcher } from '@/components/I18nProvider'
 import { LOCALE_COOKIE, pickLocale, translate, type MessageKey } from '@/lib/i18n'
 import ServiceWorker from '@/components/ServiceWorker'
 import { travelpayoutsDriveScript } from '@/lib/affiliate'
+import { BRAND, COMPANY } from '@/lib/brand'
 import { Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
 
@@ -44,7 +45,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <I18nProvider locale={locale}><FlightExperience>
         <a href="#main-content" className="skip-link">{t('nav.skip')}</a>
         <header className="site-header">
-          <Link href="/" className="wordmark" aria-label={t('nav.home')}><span className="brand-icon" aria-hidden="true">b.</span>book repeat<span className="brand-dot" aria-hidden="true">.</span></Link>
+          <Link href="/" className="wordmark" aria-label={t('nav.home')}><span className="brand-icon" aria-hidden="true">{BRAND.initial}</span>{BRAND.wordmark}<span className="brand-dot" aria-hidden="true">.</span></Link>
           <nav aria-label={t('nav.main')}>
             <Link href="/#reise-suche">{t('nav.plan')}</Link>
             <Link href="/#entdecken">{t('nav.discover')}</Link>
@@ -56,7 +57,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         </header>
         <main id="main-content" tabIndex={-1}>{children}</main>
         <footer className="site-footer">
-          <div><Link href="/" className="wordmark">book repeat.</Link><p>{t('footer.tagline')}</p><p>{t('footer.claim')}</p></div>
+          <div><Link href="/" className="wordmark">{BRAND.wordmark}.</Link><p>{t('footer.tagline')}</p><p>{t('footer.claim')}</p></div>
           <nav aria-label={t('footer.nav')}>
             <Link href="/hilfe">{t('footer.help')}</Link>
             <Link href="/impressum">{t('footer.imprint')}</Link>
@@ -66,7 +67,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             <Link href="/kontakt">{t('footer.contact')}</Link>
           </nav>
           <p className="footer-note footer-disclosure" id="werbehinweis">{t('partner.disclosure')}</p>
-          <p className="footer-note">© {new Date().getFullYear()} Book Repeat – Spechtenstrasse 28, 6036 Dierikon</p>
+          <p className="footer-note">© {new Date().getFullYear()} {BRAND.name} – {COMPANY.street}, {COMPANY.city}</p>
         </footer>
         </FlightExperience></I18nProvider>
       </body>

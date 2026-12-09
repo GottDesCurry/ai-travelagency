@@ -1,21 +1,13 @@
-// Beispiel: app/agb/page.tsx (mit react-markdown)
-import fs from 'fs'
-import path from 'path'
-import ReactMarkdown from 'react-markdown'
+import { BRAND } from '@/lib/brand'
+import { GermanOnlyNotice, LegalMarkdown } from '@/components/LegalText'
 
-export const metadata = {
-  title: 'AGB – Book Repeat',
-}
+export const metadata = { title: `AGB – ${BRAND.name}` }
 
-export default async function AGBPage() {
-  const filePath = path.join(process.cwd(), 'src', 'content', 'agb.md')
-  const fileContents = fs.readFileSync(filePath, 'utf8')
-
+export default function AGBPage() {
   return (
     <section id="terms" className="max-w-5xl mx-auto p-6">
-      <div className="prose prose-lg">
-        <ReactMarkdown>{fileContents}</ReactMarkdown>
-      </div>
+      <GermanOnlyNotice/>
+      <LegalMarkdown file="agb.md"/>
     </section>
   )
 }

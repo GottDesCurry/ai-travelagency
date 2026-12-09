@@ -1,54 +1,73 @@
-**Datenschutzerklärung**
+# Datenschutzerklärung
 
-**1. Einleitung**
-Der Schutz Ihrer Daten ist uns wichtig. In dieser Datenschutzerklärung erfahren Sie, welche personenbezogenen Daten wir über unsere Plattform "Book Repeat" verarbeiten, zu welchem Zweck, auf welcher Grundlage und wie wir Ihre Rechte wahren.
+Diese Datenschutzerklärung erklärt, welche Personendaten wir beim Besuch von {site} bearbeiten, wozu und mit wem. Sie richtet sich nach dem Schweizer Datenschutzgesetz (DSG) und, soweit anwendbar, nach der Datenschutz-Grundverordnung der EU (DSGVO).
 
-**2. Verantwortlicher**
-Verantwortlich für die Datenverarbeitung ist:
-Baskaran & Beck Partners KLG  
-Spechtenstrasse 28, 6036 Dierikon, Schweiz  
-E-Mail: info@book-repeat.ch
+## 1. Verantwortlich
 
-**3. Erhobene Daten und Zweck**
-Wir verarbeiten folgende personenbezogene Daten:
-- **Zugriffsdaten:** z. B. IP-Adresse, Zeitpunkt, aufgerufene Seite (zur technischen Bereitstellung und Sicherheit)
-- **Eingaben bei der Flugsuche / Hotelsuche:** z. B. Abflugort, Reisedaten, Personenanzahl (zur Verarbeitung durch Partner-APIs)
-- **Kontaktdaten:** Angaben, die Sie selbst per E-Mail senden (zur Beantwortung von Anfragen). Die Website stellt derzeit kein versendendes Kontaktformular bereit.
-- **Gespeicherte Suchen:** Nur nach Betätigung der Speicherfunktion werden Abflugort, Ziel, Daten, Erwachsene und Suchoptionen lokal im Browser gespeichert. Keine Freitexte oder Zahlungsdaten werden dafür gespeichert. Einzelne oder alle Einträge lassen sich auf der Startseite löschen.
+{company}  
+{address}  
+E-Mail: {email}
 
-**4. Weitergabe an Dritte**
-Wir geben Ihre Daten nur weiter, wenn:
-- Sie explizit eingewilligt haben,
-- dies für die Nutzung von Partnerdiensten erforderlich ist (Flug-/Hotelsuche über die konfigurierten RapidAPI-Anbieterprodukte), oder
-- wir gesetzlich dazu verpflichtet sind.
+## 2. Kurz gesagt
 
-Bei Nutzung der optionalen KI-Funktionen werden die dafür eingegebenen Reisebeschreibungen oder Ortsnamen an OpenAI übermittelt. Für den KI-Tagesplan sind das Reiseziel, Reisedaten, Personenanzahl und die gewählten Interessen. Die Auswahl von Flugangeboten nutzt Angebotsdaten aus der Suche. Bitte geben Sie keine Ausweis-, Karten- oder anderen vertraulichen Daten in Reisebeschreibungen ein. Die technische Bereitstellung erfolgt über Vercel.
+- {site} ist eine Such- und Vergleichsseite. Wir verkaufen keine Reisen, nehmen kein Geld entgegen und speichern keine Zahlungsdaten.
+- Sie brauchen kein Konto. Ihre Merkliste, «Meine Reise», gespeicherte Suchen und Preiswachen bleiben nur in Ihrem Browser.
+- Für Suchergebnisse geben wir Ihre Suchangaben (Orte, Daten, Anzahl Personen) an Reise-Datenanbieter weiter. Gebucht wird immer auf der Seite des jeweiligen Anbieters.
+- Wir setzen keine Analyse- oder Werbe-Cookies. Partnerlinks und das Partnerskript von Travelpayouts können Cookies des Partnernetzwerks setzen (Ziffer 6).
 
-**5. Cookies und Tracking**
-Unsere Website verwendet nur technisch notwendige Cookies. Eine weitergehende Analyse Ihres Nutzerverhaltens erfolgt nicht ohne ausdrückliche Zustimmung.
+## 3. Welche Daten wir bearbeiten
 
-Einige Links zu Anbietern sind Partnerlinks (z. B. Travelpayouts/Aviasales, Booking.com, Viator, Economybookings, Kiwitaxi, Airalo, Tiqets, Radical Storage, AirHelp). Wenn Sie einen solchen Link anklicken, öffnet sich die Seite des Anbieters; dieser oder das Partnernetzwerk kann dort Cookies setzen, um eine Buchung uns zuzuordnen. Auf unserer Website selbst setzen wir dafür keine Cookies. Es gelten die Datenschutzhinweise des jeweiligen Anbieters.
+**Zugriffsdaten.** Beim Aufruf der Seite verarbeitet unser Hosting-Anbieter technisch notwendige Daten wie IP-Adresse, Zeitpunkt, aufgerufene Adresse, Browser und Fehlermeldungen. Zweck: Betrieb, Sicherheit und Schutz vor Missbrauch (zum Beispiel Begrenzung zu vieler Anfragen). Diese Protokolle werden nur kurz aufbewahrt (in der Regel wenige Tage) und nicht für Profile genutzt.
 
-Zusätzlich kann unsere Website das Skript «Drive» des Partnernetzwerks Travelpayouts (Anbieter: Travelpayouts, Skript von tpembars.com) laden. Es wandelt Links zu Reiseanbietern in Partnerlinks um. Beim Laden wird Ihre IP-Adresse und technische Browserdaten an Travelpayouts übermittelt; Travelpayouts kann dabei Cookies oder lokalen Speicher nutzen, um Buchungen uns zuzuordnen. Ihr Preis ändert sich dadurch nicht. Es gelten die Datenschutzhinweise von Travelpayouts.
+**Suchangaben.** Abflugort, Reiseziel, Reisedaten und Anzahl Erwachsene. Zweck: Flüge, Hotels, Aktivitäten und Reise-Extras bei den Anbietern in Ziffer 5 abfragen. Wir speichern Suchanfragen nicht dauerhaft; Ergebnisse werden höchstens einige Stunden zwischengespeichert, damit gleiche Suchen nicht erneut abgefragt werden.
 
-**6. Speicherdauer**
-Personenbezogene Daten werden nur so lange gespeichert, wie es für die genannten Zwecke erforderlich ist oder eine gesetzliche Pflicht dazu besteht.
+**Eingaben für die KI-Funktionen.** Wenn Sie den Reisewunsch, den KI-Reiseberater oder den KI-Tagesplan nutzen, senden wir den eingegebenen Text beziehungsweise Reiseziel, Daten, Personenzahl und gewählte Interessen an OpenAI. Für die KI-Auswahl von Angeboten werden Angebotsdaten aus der Suche übermittelt. Bitte geben Sie in Freitexte keine Namen, Ausweis-, Gesundheits- oder Zahlungsdaten ein.
 
-**7. Ihre Rechte**
-Sie haben jederzeit das Recht auf:
-- Auskunft über Ihre gespeicherten Daten
-- Berichtigung unrichtiger Daten
-- Löschung (soweit keine Aufbewahrungspflicht besteht)
-- Einschränkung der Verarbeitung
-- Datenübertragbarkeit
-- Beschwerde bei der zuständigen Datenschutzbehörde
+**E-Mails an uns.** Wenn Sie uns schreiben, bearbeiten wir Ihre Adresse und Nachricht, um zu antworten. Die Website hat kein eigenes Kontaktformular.
 
-**8. Datensicherheit**
-Wir setzen aktuelle technische und organisatorische Sicherheitsmaßnahmen ein, um Ihre Daten zu schützen.
+**Daten in Ihrem Browser (lokaler Speicher).** Nur wenn Sie die Funktion nutzen, speichern wir im Speicher Ihres Browsers: Merkliste, «Meine Reise» mit Tagesplan und Häkchen «gebucht», gespeicherte Suchen und Preiswachen sowie Ihre Sprachwahl (Cookie «lang»). Diese Daten werden nicht an uns übertragen. Sie können sie auf der Seite oder über die Browser-Einstellungen löschen. Wenn Sie eine Reise über «Teilen» weitergeben, stehen deren Angaben im Link selbst; wer den Link erhält, sieht sie.
 
-**9. Änderungen der Datenschutzerklärung**
-Diese Erklärung kann angepasst werden. Die aktuelle Fassung ist jederzeit unter https://book-repeat.ch/datenschutz abrufbar.
+## 4. Rechtsgrundlagen (DSGVO)
 
----
-Letzte Aktualisierung: 07.10.2026
+Soweit die DSGVO gilt, stützen wir uns auf unser berechtigtes Interesse an einem sicheren, funktionierenden Vergleichsangebot (Art. 6 Abs. 1 lit. f), auf die Durchführung Ihrer Anfrage (Art. 6 Abs. 1 lit. b) und, wo nötig, auf Ihre Einwilligung (Art. 6 Abs. 1 lit. a).
 
+## 5. Empfänger und Auslandsbekanntgabe
+
+Wir arbeiten mit diesen Dienstleistern. Sie erhalten nur die Daten, die für ihre Aufgabe nötig sind:
+
+- **Vercel Inc.** (USA): Hosting der Website, Zugriffsprotokolle.
+- **RapidAPI** (USA) mit der Schnittstelle «Booking COM»: Flug- und Hotelsuche (Suchangaben).
+- **SerpApi, LLC** (USA): Abfrage von Google Flights und Google Hotels (Suchangaben).
+- **Travelpayouts** (Partnernetzwerk, unter anderem für Aviasales, Economybookings, Kiwitaxi, Airalo, Tiqets, Radical Storage und AirHelp): zwischengespeicherte Flugpreise, Partnerlinks und das Skript «Drive» (Suchangaben, beim Skript auch IP-Adresse und Browserdaten).
+- **Viator** (Tripadvisor, USA): Aktivitäten und Touren am Reiseziel (Reiseziel und Daten).
+- **OpenAI** (USA): KI-Funktionen (siehe Ziffer 3).
+
+Bilder von Hotels, Airlines und Touren werden direkt von den Servern der jeweiligen Anbieter geladen. Dabei erhält dieser Server Ihre IP-Adresse.
+
+Einige Empfänger sitzen in den USA oder anderen Ländern ohne gleichwertigen Datenschutz. Wir stützen uns dafür, soweit verfügbar, auf den Swiss-U.S. bzw. EU-U.S. Data Privacy Framework oder auf die Standardvertragsklauseln der Anbieter. Wenn Sie über einen Link zu einem Anbieter wechseln, gilt ab dort dessen Datenschutzerklärung.
+
+## 6. Cookies, Partnerlinks und Partnerskript
+
+{site} selbst setzt nur das Cookie «lang» für Ihre Sprachwahl. Wir nutzen keine Analyse-, Tracking- oder Werbe-Cookies.
+
+Einige Links sind Partnerlinks. Wenn Sie darüber bei einem Anbieter buchen, erhalten wir eventuell eine Provision. Ihr Preis ändert sich dadurch nicht. Beim Klick öffnet sich die Seite des Anbieters oder des Partnernetzwerks; dort können Cookies gesetzt werden, um die Buchung uns zuzuordnen.
+
+Zusätzlich kann unsere Website das Skript «Drive» von Travelpayouts (geladen von tpembars.com) einbinden. Es wandelt Links zu Reiseanbietern in Partnerlinks um. Beim Laden erhält Travelpayouts Ihre IP-Adresse und technische Browserdaten und kann Cookies oder lokalen Speicher nutzen. Sie können das mit einem Werbe- oder Skriptblocker verhindern; die Suche funktioniert trotzdem.
+
+## 7. Aufbewahrung
+
+Wir bewahren Personendaten nur so lange auf, wie es für den Zweck nötig ist oder das Gesetz es verlangt. E-Mails löschen wir, wenn die Anfrage erledigt ist und keine Aufbewahrungspflicht besteht.
+
+## 8. Ihre Rechte
+
+Sie können Auskunft über Ihre Daten verlangen, falsche Daten berichtigen und Daten löschen lassen, der Bearbeitung widersprechen, eine Einwilligung widerrufen und, soweit anwendbar, die Herausgabe Ihrer Daten verlangen. Schreiben Sie dazu an {email}. Sie können sich ausserdem bei einer Datenschutzbehörde beschweren, in der Schweiz beim Eidgenössischen Datenschutz- und Öffentlichkeitsbeauftragten (EDÖB).
+
+## 9. Sicherheit
+
+Die Seite ist nur verschlüsselt (HTTPS) erreichbar. Schlüssel zu Anbietern liegen nur auf dem Server. Wir begrenzen Anfragen, um Missbrauch zu verhindern.
+
+## 10. Änderungen
+
+Wir passen diese Erklärung an, wenn sich unser Angebot ändert. Es gilt die auf dieser Seite veröffentlichte Fassung.
+
+Stand: 9. Dezember 2026

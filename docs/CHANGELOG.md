@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-09 – Startklar: Name an einer Stelle, Rechtstexte, 404
+
+- Name und Firmendaten stehen nur noch in `src/lib/brand.ts` (`BRAND`, `COMPANY`). Texte in allen Sprachen nutzen `{site}`, die Rechtstexte `{site}`, `{company}`, `{address}`, `{email}`. Speicherschlüssel `book-repeat:*` bleiben absichtlich gleich (sonst gingen gespeicherte Daten der Besucher verloren).
+- Datenschutzerklärung neu nach DSG/DSGVO: alle Empfänger mit Land (Vercel, RapidAPI, SerpApi, Travelpayouts, Viator, OpenAI), Bilder von Anbieterservern, lokaler Speicher, Cookie «lang», Partnerskript, Rechte, EDÖB.
+- AGB neu: Vergleichsseite statt Vermittlung, Buchung beim Anbieter, KI-Hinweis, Partnerlinks beeinflussen die Reihenfolge nicht.
+- Impressum mit Rechtsform und Hinweis «kein Reiseveranstalter»; Kontakt und Hilfe aktualisiert (ohne «Beta-Test»-Sprache).
+- Rechtstexte zeigen in anderen Sprachen den Hinweis «nur auf Deutsch».
+- Eigene 404-Seite in allen sechs Sprachen.
+
 ## 2026-12-09 – Eine Flugsuche über alle Quellen
 
 - Aviasales-Preise (Travelpayouts-Zwischenspeicher) stehen jetzt direkt in der normalen Flugliste, zusammen mit Booking.com und Duffel, ohne Doppelte, nach Preis sortiert, mit Badge «Preis aus den letzten 48 Std.» und Partnerlink. Die separate Aviasales-Karte erscheint nur noch bei 2+ Personen (Preise pro Person).

@@ -1,4 +1,5 @@
 import type { Messages } from '../i18n'
+import { siteIt } from '../i18n-site'
 
 // Italiano. TypeScript checks that every key of the German source is translated.
 export const it: Messages = {
@@ -8,7 +9,7 @@ export const it: Messages = {
   'nav.help': 'Aiuto',
   'nav.main': 'Navigazione principale',
   'nav.skip': 'Vai al contenuto',
-  'nav.home': 'Pagina iniziale Book Repeat',
+  'nav.home': 'Pagina iniziale {site}',
   'nav.language': 'Lingua',
   'footer.tagline': 'Meno organizzazione. Più esperienze.',
   'footer.claim': 'Scopri voli e hotel. Prenota presso il fornitore.',
@@ -196,7 +197,7 @@ export const it: Messages = {
   'checkout.total': 'Totale secondo i fornitori',
   'checkout.open': 'Ancora da prenotare',
   'checkout.totalShort': 'Totale',
-  'checkout.payment': 'Paghi direttamente ogni fornitore. Book Repeat non riceve denaro né dati della carta. I prezzi sono quelli al momento del salvataggio, senza conversione; il fornitore mostra il prezzo valido e se è a persona o per tutti.',
+  'checkout.payment': 'Paghi direttamente ogni fornitore. {site} non riceve denaro né dati della carta. I prezzi sono quelli al momento del salvataggio, senza conversione; il fornitore mostra il prezzo valido e se è a persona o per tutti.',
   'fav.title': 'Preferiti · {n}',
   'fav.note': 'Salvato solo in questo browser. I prezzi risalgono al momento del salvataggio e possono essere cambiati.',
   'fav.savedAt': 'salvato il {date}',
@@ -347,7 +348,7 @@ export const it: Messages = {
   'adv.needOrigin': 'Per i prezzi dei voli inserisci sopra luogo e data di partenza.',
   'adv.note': 'L’IA propone solo mete e non indica prezzi. I prezzi arrivano direttamente dal fornitore (prezzo più basso intorno alla tua data).',
   'partner.badge': 'Link partner',
-  'partner.disclosure': 'Pubblicità: alcuni link sono link partner. Se prenoti tramite essi, Book Repeat può ricevere una commissione dal fornitore. Il tuo prezzo non cambia.',
+  'partner.disclosure': 'Pubblicità: alcuni link sono link partner. Se prenoti tramite essi, {site} può ricevere una commissione dal fornitore. Il tuo prezzo non cambia.',
   'deals.eyebrow': 'ANCHE SU AVIASALES',
   'deals.title': 'Confronta i prezzi dei voli su Aviasales',
   'deals.from': 'da {amount} a persona',
@@ -383,4 +384,5 @@ export const it: Messages = {
   'extras.luggage.text': 'Lascia le valigie in città quando la camera non è ancora pronta.',
   'extras.delay.title': 'Volo in ritardo o cancellato?',
   'extras.delay.text': 'Verifica se ti spetta un risarcimento secondo i diritti dei passeggeri UE.',
+  ...siteIt,
 }
