@@ -565,6 +565,9 @@ test('partner links: Aviasales prices and Viator activities are marked, booking 
  await expect(tours.getByRole('link',{name:'Bei Viator ansehen'})).toHaveAttribute('href','https://www.viator.com/tours/Berlin/x/d488-5010P1?pid=P0001')
  expect(toursQuery).toContain('iata=BER');expect(toursQuery).toContain('start=2099-01-01')
  await expect(page.getByRole('link',{name:'Zum Hotelangebot'})).toHaveAttribute('href','/api/go?u='+encodeURIComponent('https://www.booking.com/searchresults.html?ss=Hotel%20Spree'))
+ const extras=page.getByRole('region',{name:'Alles Weitere für deine Reise nach Berlin'})
+ for(const [name,link] of [['Zu Discover Cars','https://www.discovercars.com/'],['Zu Kiwitaxi','https://kiwitaxi.com/'],['Zu Airalo','https://www.airalo.com/'],['Zu EKTA','https://ekta.insure/']])await expect(extras.getByRole('link',{name})).toHaveAttribute('href','/api/go?u='+encodeURIComponent(link))
+ await expect(extras.getByText(/Keine Beratung durch uns/)).toBeVisible()
  await expect(page.locator('#werbehinweis')).toContainText('Partnerlinks')
 })
 test('partner redirect refuses unknown sites and falls back to the plain link without partner keys',async({request})=>{

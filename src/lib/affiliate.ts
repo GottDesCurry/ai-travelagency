@@ -49,9 +49,12 @@ export function isPartnerStatus(value: unknown): value is PartnerStatus {
 }
 
 // Sites our partner redirect (/api/go) may lead to. Anything else is refused (no open redirect).
-export const PARTNER_SITES: readonly string[] = ['booking.com', 'aviasales.com', 'viator.com']
-// Brands that Travelpayouts converts into partner links through its link API.
-export const TRAVELPAYOUTS_BRANDS: readonly string[] = ['booking.com']
+// Travel extras (operator approval 2026-12-09): car rental, airport transfer, eSIM, travel insurance.
+export const EXTRA_SITES: readonly string[] = ['discovercars.com', 'kiwitaxi.com', 'airalo.com', 'ekta.insure']
+export const PARTNER_SITES: readonly string[] = ['booking.com', 'aviasales.com', 'viator.com', ...EXTRA_SITES]
+// Brands that Travelpayouts converts into partner links through its link API. Each brand must be
+// joined in the Travelpayouts project; otherwise the API refuses it and the plain link is used.
+export const TRAVELPAYOUTS_BRANDS: readonly string[] = ['booking.com', ...EXTRA_SITES]
 
 function matchHost(host: string, bases: readonly string[]): string | null {
   return bases.find(base => host === base || host.endsWith(`.${base}`)) ?? null

@@ -389,3 +389,7 @@ main>section:not(.hero):not(.section-wrap),main>div.max-w-5xl { margin-top:30px;
 .text-link { text-decoration:underline; text-underline-offset:3px; }
 .tour-card h3 { margin-top:14px; }
 .footer-disclosure { font-size:11px; line-height:1.7; color:var(--muted); max-width:720px; }
+/* Travel extras (car rental, transfer, eSIM, insurance): simple partner cards without prices. */
+.extra-card { display:flex; flex-direction:column; gap:10px; }
+.extra-card .flight-actions { margin-top:auto; }
+.extra-icon { font-size:28px; line-height:1; margin:0; }

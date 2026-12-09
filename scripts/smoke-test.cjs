@@ -27,6 +27,7 @@ async function run() {
   const status=await (await fetch(base+'/api/status')).json();assert.deepEqual(status,{search:false,ai:false,testMode:false,partners:{flightPrices:false,links:false,activities:false},flightSources:{booking:false,googleFlights:false,aviasalesCached:false,duffelTest:false}})
   const go=await fetch(base+'/api/go?u='+encodeURIComponent('https://evil.example/'),{redirect:'manual'});assert.equal(go.status,400)
   const plainGo=await fetch(base+'/api/go?u='+encodeURIComponent('https://www.booking.com/searchresults.html?ss=Berlin'),{redirect:'manual'});assert.equal(plainGo.status,302);assert.equal(plainGo.headers.get('location'),'https://www.booking.com/searchresults.html?ss=Berlin')
+  const extraGo=await fetch(base+'/api/go?u='+encodeURIComponent('https://www.discovercars.com/'),{redirect:'manual'});assert.equal(extraGo.status,302);assert.equal(extraGo.headers.get('location'),'https://www.discovercars.com/')
   const plan=await fetch(base+'/api/itinerary',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({destination:'Berlin',date:'2099-01-01',returnDate:'2099-01-03',people:1,interests:[]})});assert.equal(plan.status,503)
   const badPlan=await fetch(base+'/api/itinerary',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});assert.equal(badPlan.status,400)
   const cases=[
