@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { safeReason } from '@/lib/provider-errors'
 import { partnerSite, travelpayoutsConfig, withMarker, TRAVELPAYOUTS_BRANDS } from '@/lib/affiliate'
 import { convertPartnerLink } from '@/lib/travelpayouts'
 import { allowRequest, routeClient } from '@/lib/rate-limit'
@@ -18,7 +19,7 @@ export async function GET(req: NextRequest) {
   if (config && site === 'aviasales.com') destination = withMarker(target, config.marker)
   else if (config && TRAVELPAYOUTS_BRANDS.includes(site) && allowRequest('provider', routeClient(req))) {
     try { destination = await convertPartnerLink(target, config) ?? target }
-    catch { console.warn('[partner-link] conversion failed') }
+    catch (error) { console.warn(`[partner-link] conversion failed: ${safeReason(error)}`) }
   }
   return NextResponse.redirect(destination, { status: 302, headers: HEADERS })
 }

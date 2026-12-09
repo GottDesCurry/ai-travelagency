@@ -21,16 +21,22 @@ export interface Tour {
   freeCancellation: boolean
 }
 
-export const VIATOR_LANGUAGE: Record<string, string> = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT', es: 'es-ES', nl: 'nl-NL' }
+export const VIATOR_LANGUAGE: Record<string, string> = { de: 'de', en: 'en', fr: 'fr', it: 'it', es: 'es', nl: 'nl' }
 export function viatorHeaders(key: string, locale: string) {
-  return { 'exp-api-key': key, Accept: 'application/json;version=2.0', 'Accept-Language': VIATOR_LANGUAGE[locale] ?? 'en-GB', 'Content-Type': 'application/json' }
+  return { 'exp-api-key': key, Accept: 'application/json;version=2.0', 'Accept-Language': VIATOR_LANGUAGE[locale] ?? 'en', 'Content-Type': 'application/json' }
 }
 
 const plain = (value: string) => value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
 
-/** Viator destination id for a city: first by airport code, then by exact city name. */
+/**
+ * Viator destination id for a city: first by airport code, then by exact city name.
+ * Reads the v2 list (/destinations: destinations[].destinationId, name, type, iataCodes) and the
+ * older taxonomy list (/v1/taxonomy/destinations: data[].destinationId, destinationName,
+ * destinationType, iataCode), which is the one named for affiliate «Basic access».
+ */
 export function findDestinationId(payload: unknown, city: string, iata?: string): number | null {
-  const list = record(payload).destinations
+  const body = record(payload)
+  const list = Array.isArray(body.destinations) ? body.destinations : body.data
   if (!Array.isArray(list)) throw new Error('Unexpected Viator destinations response')
   const wanted = plain(city)
   let byName: number | null = null
@@ -38,9 +44,11 @@ export function findDestinationId(payload: unknown, city: string, iata?: string)
     const item = record(raw)
     const id = item.destinationId
     if (typeof id !== 'number' || !Number.isInteger(id) || id <= 0) continue
-    const isCity = item.type === 'CITY'
-    if (iata && isCity && Array.isArray(item.iataCodes) && item.iataCodes.includes(iata)) return id
-    if (byName === null && wanted && isCity && typeof item.name === 'string' && plain(item.name) === wanted) byName = id
+    const isCity = (item.type ?? item.destinationType) === 'CITY'
+    const codes = Array.isArray(item.iataCodes) ? item.iataCodes : typeof item.iataCode === 'string' ? [item.iataCode] : []
+    if (iata && isCity && codes.includes(iata)) return id
+    const name = item.name ?? item.destinationName
+    if (byName === null && wanted && isCity && typeof name === 'string' && plain(name) === wanted) byName = id
   }
   return byName
 }
@@ -105,6 +113,16 @@ export function isTour(value: unknown): value is Tour {
   return typeof item.code === 'string' && typeof item.title === 'string' && typeof item.price === 'number' && typeof item.currency === 'string' && viatorLink(item.link) !== null && typeof item.freeCancellation === 'boolean'
 }
 
+/** Error with Viator's status and its own short error code/message (never our key). */
+async function viatorError(label: string, response: Response): Promise<Error> {
+  let detail = ''
+  try {
+    const body = record(await response.json())
+    detail = [body.code, body.message].filter(value => typeof value === 'string').join(' ').slice(0, 100)
+  } catch { /* body is not JSON */ }
+  return new Error(`Viator ${label} HTTP ${response.status}${detail ? ` ${detail}` : ''}`)
+}
+
 // The destination list is large and changes rarely: one copy per server instance for a day.
 const DESTINATIONS_TTL_MS = 24 * 60 * 60 * 1000
 let destinations: { expires: number; payload: unknown } | null = null
@@ -114,13 +132,15 @@ export async function searchTours(key: string, query: { city: string; iata?: str
   const headers = viatorHeaders(key, query.locale)
   if (!destinations || destinations.expires <= now) {
     // Names in English for every visitor; the cached list is shared across languages.
-    const response = await fetchImpl(`${API}/destinations`, { headers: viatorHeaders(key, 'en'), signal: AbortSignal.timeout(10000) })
-    if (!response.ok) throw new Error(`Viator destinations HTTP ${response.status}`)
+    let response = await fetchImpl(`${API}/destinations`, { headers: viatorHeaders(key, 'en'), signal: AbortSignal.timeout(10000) })
+    // Basic-access keys may only reach the taxonomy list.
+    if (response.status === 401 || response.status === 403 || response.status === 404) response = await fetchImpl(`${API}/v1/taxonomy/destinations`, { headers: viatorHeaders(key, 'en'), signal: AbortSignal.timeout(10000) })
+    if (!response.ok) throw await viatorError('destinations', response)
     destinations = { expires: now + DESTINATIONS_TTL_MS, payload: await response.json() }
   }
   const id = findDestinationId(destinations.payload, query.city, query.iata)
   if (id === null) return []
   const response = await fetchImpl(`${API}/products/search`, { method: 'POST', headers, body: JSON.stringify(productSearchBody(id, query.startDate, query.endDate)), signal: AbortSignal.timeout(10000) })
-  if (!response.ok) throw new Error(`Viator products HTTP ${response.status}`)
+  if (!response.ok) throw await viatorError('products', response)
   return normalizeTours(await response.json())
 }

@@ -103,7 +103,7 @@ test('viator search uses the API key header, caches destinations and asks for th
  const tours=await viator.searchTours('a1b2c3d4-e5f6-a7b8-c9d0-e1f2a3b4c5d6',{city:'Berlin',iata:'BER',startDate:'2099-03-10',endDate:'2099-03-14',locale:'de'},fake)
  assert.equal(tours.length,1)
  assert.equal(calls[0].init.headers['exp-api-key'],'a1b2c3d4-e5f6-a7b8-c9d0-e1f2a3b4c5d6')
- assert.equal(calls[1].u,'https://api.viator.com/partner/products/search');assert.equal(calls[1].init.headers['Accept-Language'],'de-DE')
+ assert.equal(calls[1].u,'https://api.viator.com/partner/products/search');assert.equal(calls[1].init.headers['Accept-Language'],'de')
  assert.deepEqual(JSON.parse(calls[1].init.body).filtering,{destination:'488',startDate:'2099-03-10',endDate:'2099-03-14'})
  await viator.searchTours('a1b2c3d4-e5f6-a7b8-c9d0-e1f2a3b4c5d6',{city:'Berlin',locale:'en'},fake)
  assert.equal(calls.filter(c=>c.u.endsWith('/destinations')).length,1)
@@ -115,4 +115,30 @@ test('the Travelpayouts Drive script is only loaded when switched on and built f
  assert.equal(aff.travelpayoutsDriveScript({TRAVELPAYOUTS_DRIVE:'on',TRAVELPAYOUTS_MARKER:'819144'}),null)
  assert.equal(aff.travelpayoutsDriveScript({TRAVELPAYOUTS_DRIVE:'on',TRAVELPAYOUTS_TRS:'61<script>'}),null)
  assert.equal(aff.travelpayoutsDriveScript({TRAVELPAYOUTS_DRIVE:' ON ',TRAVELPAYOUTS_MARKER:'819144',TRAVELPAYOUTS_TRS:'613971'}),'https://tpembars.com/NjEzOTcx.js?t=613971')
+})
+
+test('partner failure reasons in logs are short and never carry query strings',()=>{
+ const errors=load('src/lib/provider-errors.ts')
+ assert.equal(errors.safeReason(new Error('Viator products HTTP 400')),'Viator products HTTP 400')
+ assert.equal(errors.safeReason(new Error('bad https://api.example/x?token=secret')),'bad https://api.example/x?…')
+ assert.equal(errors.safeReason('x'),'unknown')
+ const timeout=new Error('timed out');timeout.name='TimeoutError'
+ assert.equal(errors.safeReason(timeout),'TimeoutError: timed out')
+})
+
+test('viator errors carry the status and Viator\'s own error code for the logs',async()=>{
+ viator.clearViatorCache()
+ await assert.rejects(viator.searchTours('a1b2c3d4-e5f6-a7b8-c9d0-e1f2a3b4c5d6',{city:'Berlin',locale:'de'},async()=>json({code:'UNAUTHORIZED',message:'Invalid API key'},401)),/Viator destinations HTTP 401 UNAUTHORIZED Invalid API key/)
+})
+
+test('viator falls back to the taxonomy destination list for basic-access keys',async()=>{
+ viator.clearViatorCache()
+ const v1={data:[{destinationId:488,destinationName:'Berlin',destinationType:'CITY',iataCode:'BER'},{destinationId:5,destinationName:'Germany',destinationType:'COUNTRY'}]}
+ assert.equal(viator.findDestinationId(v1,'Berlin','BER'),488)
+ assert.equal(viator.findDestinationId(v1,'Berlin'),488)
+ const seen=[]
+ const fake=async u=>{seen.push(u);if(u.endsWith('/partner/destinations'))return json({code:'FORBIDDEN'},403);if(u.endsWith('/v1/taxonomy/destinations'))return json(v1);return json({products:[product()]})}
+ const tours=await viator.searchTours('a1b2c3d4-e5f6-a7b8-c9d0-e1f2a3b4c5d6',{city:'Berlin',iata:'BER',locale:'de'},fake)
+ assert.equal(tours.length,1)
+ assert.deepEqual(seen,['https://api.viator.com/partner/destinations','https://api.viator.com/partner/v1/taxonomy/destinations','https://api.viator.com/partner/products/search'])
 })
