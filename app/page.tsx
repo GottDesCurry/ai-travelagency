@@ -8,7 +8,7 @@ import { useI18n } from '@/components/I18nProvider'
 import FlightResultsControls from '@/components/FlightResultsControls'
 import PriceCheck, { type AlternativeSearch, type SearchedTrip } from '@/components/PriceCheck'
 import PriceWatchList from '@/components/PriceWatchList'
-import TravelAdvisor from '@/components/TravelAdvisor'
+import TripPlanner from '@/components/TripPlanner'
 import FlightDeals from '@/components/FlightDeals'
 import Tours, { type ToursQuery } from '@/components/Tours'
 import TripExtras from '@/components/TripExtras'
@@ -365,6 +365,7 @@ export default function Home() {
       <p className="subtle-note" style={{ marginTop: 16 }}>{t('beta.note')}</p>
       <Link href="/kontakt#beta-feedback" className="feedback-link">{t('beta.feedback')}</Link>
     </section>
+    <TripPlanner origin={advisorOrigin} people={people} disabled={loading} onSave={myTrip.replace} onOpenSearch={search => { setSearchFlights(true); setSearchHotels(true); searchAlternative(search) }}/>
     {combination && <section className="section-wrap" aria-labelledby="combination-title">
       <div className="combination-card">
         <p className="eyebrow">GÜNSTIGSTE KOMBINATION</p>
@@ -395,7 +396,6 @@ export default function Home() {
     {toursQuery && <Tours query={toursQuery}/>}
     {toursQuery && <TripExtras city={toursQuery.city} iata={toursQuery.iata}/>}
     <PriceWatchList items={priceWatch.items} message={priceWatch.message} today={today} disabled={loading} onRecord={priceWatch.record} onRemove={priceWatch.remove} onOpen={watch => { setSearchFlights(true); searchAlternative({ origin: watch.origin, destination: watch.destination, date: watch.date, returnDate: watch.returnDate, people: watch.people }) }}/>
-    <TravelAdvisor origin={advisorOrigin} date={date} returnDate={returnDate} people={people} disabled={loading} onChoose={chooseDestination}/>
     <FavoritesPanel items={favorites.items} message={favorites.message} onRemove={favorites.remove} onClear={favorites.clear}/>
     <DayPlan destination={planDestination} date={date} returnDate={returnDate} people={people} saved={false} onSave={plan => myTrip.add(tripContext, { plan }, 'plan')}/>
     <TripBar trip={myTrip.trip} message={myTrip.message}/>

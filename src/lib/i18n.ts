@@ -2,6 +2,7 @@
 // (TypeScript enforces this). Provider texts (hotel names, airline names) stay as delivered.
 import { tripDe, tripEn, tripNl } from './i18n-trip'
 import { toolsDe, toolsEn, toolsNl } from './i18n-tools'
+import { plannerDe, plannerEn, plannerNl } from './i18n-planner'
 import { fr } from './locales/fr'
 import { it } from './locales/it'
 import { es } from './locales/es'
@@ -151,6 +152,7 @@ const de = {
   'card.noDate': 'Datum nicht verfügbar',
   ...tripDe,
   ...toolsDe,
+  ...plannerDe,
 } as const
 
 export type MessageKey = keyof typeof de
@@ -292,6 +294,7 @@ const en: Messages = {
   'card.noDate': 'Date not available',
   ...tripEn,
   ...toolsEn,
+  ...plannerEn,
 }
 
 const nl: Messages = {
@@ -430,6 +433,7 @@ const nl: Messages = {
   'card.noDate': 'Datum niet beschikbaar',
   ...tripNl,
   ...toolsNl,
+  ...plannerNl,
 }
 
 const MESSAGES: Record<Locale, Messages> = { de, en, fr, it, es, nl }

@@ -412,3 +412,13 @@ main>section:not(.hero):not(.section-wrap),main>div.max-w-5xl { margin-top:30px;
 .extra-card { display:flex; flex-direction:column; gap:10px; }
 .extra-card .flight-actions { margin-top:auto; }
 .extra-icon { font-size:28px; line-height:1; margin:0; }
+/* KI-Reiseplaner */
+.trip-planner { display:grid; gap:16px; }
+.trip-package { display:grid; gap:16px; border-top:1px solid #67adfc33; padding-top:18px; }
+.trip-package h3 { margin:0; font-size:22px; }
+.trip-package h4 { margin:0 0 8px; }
+.planner-steps { list-style:none; padding:0; margin:0; display:flex; flex-wrap:wrap; gap:8px 18px; font-size:13px; color:var(--muted); }
+.planner-steps li[data-state="done"] { color:#9fe3b8; }
+.trip-plan summary { cursor:pointer; }
+.trip-plan ol { display:grid; gap:10px; padding-left:20px; }
+.recommend-badge { display:inline-block; margin-left:8px; padding:2px 9px; border-radius:99px; background:#1f7a4d55; border:1px solid #6be3a266; color:#a8f0c8; font-size:11px; font-weight:600; vertical-align:middle; }
