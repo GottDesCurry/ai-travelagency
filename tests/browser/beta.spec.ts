@@ -414,13 +414,14 @@ test('my trip books everything from one checklist with a running total and no pa
  await expect(page.locator('input[type=password], input[autocomplete^=cc-]')).toHaveCount(0)
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy()
 })
-test('price check explains the cheapest offer, loads nearby days on request and searches another day or airport',async({page},testInfo)=>{
+test('price check explains the cheapest offer and searches another airport; without Aviasales the Booking calendar loads on request',async({page},testInfo)=>{
  const leg=(from:string,to:string,at:string,stops:number)=>({duration:stops?'PT5H':'PT2H',stops,departure:{iataCode:from,at},arrival:{iataCode:to,at},airline:'LX',airlineCode:'LX',segments:[{departure:{iataCode:from,at},arrival:{iataCode:to,at},airlineCode:'LX'}]})
  const offer=(id:string,price:number,stops:number)=>({id,price,currency:'CHF',duration:stops?'PT5H':'PT2H',stops,departure:{iataCode:'ZRH',at:'2099-01-01T10:00:00'},arrival:{iataCode:'BER',at:'2099-01-01T12:00:00'},airline:'LX',airlineCode:'LX',provider:'booking',outboundLeg:leg('ZRH','BER','2099-01-01T10:00:00',stops),returnLeg:leg('BER','ZRH','2099-01-05T10:00:00',0),bookingLink:`https://example.com/${id}`})
  const offers=[offer('cheap',100,1),offer('direct',140,0),offer('pricey',260,0)]
  const flightQueries:string[]=[];let calendarCalls=0
  await page.route('**/api/flights-aggregated?*',route=>{flightQueries.push(new URL(route.request().url()).search);return route.fulfill({json:offers})})
  await page.route('**/api/ai',route=>route.fulfill({json:offers.slice(0,3)}))
+ await page.route('**/api/flex-dates?*',route=>route.fulfill({json:{configured:false,days:[],months:[],roundTripMonths:false}}))
  await page.route('**/api/flight-prices?*',route=>{calendarCalls++;return route.fulfill({json:[{date:'2098-12-31',price:120,currency:'CHF'},{date:'2099-01-01',price:100,currency:'CHF'},{date:'2099-01-02',price:80,currency:'CHF'}]})})
  await page.goto('/')
  await fillTrip(page);await page.getByLabel('Hotels suchen').uncheck()
@@ -429,17 +430,41 @@ test('price check explains the cheapest offer, loads nearby days on request and 
  await expect(check).toBeVisible()
  await expect(check).toContainText('Direktflug mit LX: CHF 40 mehr')
  await expect(check).toContainText('Quelle: Booking.com')
+ const flexible=page.getByRole('region',{name:'Günstiger an einem anderen Tag?'})
  expect(calendarCalls).toBe(0)
- await check.getByRole('button',{name:'Preise rund um dein Datum zeigen'}).click()
- await expect(check.getByText('günstigster Tag')).toBeVisible()
+ await flexible.getByRole('button',{name:'Preise rund um dein Datum zeigen'}).click()
+ await expect(flexible.getByText('günstigster Tag')).toBeVisible()
  await page.screenshot({path:testInfo.outputPath('price-check.png'),fullPage:false})
- await check.getByRole('button',{name:/CHF 80/}).click()
+ await flexible.getByRole('button',{name:/CHF 80/}).click()
  await expect.poll(()=>flightQueries.length).toBe(2)
  expect(flightQueries[1]).toContain('date=2099-01-02');expect(flightQueries[1]).toContain('returnDate=2099-01-06')
  await expect(page.getByLabel('Hinreise / Check-in')).toHaveValue('2099-01-02')
  await page.getByRole('button',{name:'Ab Basel (BSL)'}).click()
  await expect.poll(()=>flightQueries.length).toBe(3)
  expect(flightQueries[2]).toContain('origin=BSL')
+})
+test('flexible dates show cached prices for ±3 days and the cheapest months, also without flights on the searched day',async({page},testInfo)=>{
+ const flightQueries:string[]=[];const flexQueries:string[]=[]
+ await page.route('**/api/flights-aggregated?*',route=>{flightQueries.push(new URL(route.request().url()).search);return route.fulfill({json:[]})})
+ const link='https://www.aviasales.com/search/x?marker=1'
+ const price=(date:string,returnDate:string,value:number)=>({date,returnDate,price:value,currency:'CHF',transfers:0,airline:'VY',link})
+ await page.route('**/api/flex-dates?*',route=>{flexQueries.push(new URL(route.request().url()).search);return route.fulfill({json:{configured:true,roundTripMonths:true,
+  days:[price('2099-01-01','2099-01-05',95),price('2099-01-02','2099-01-06',61)],
+  months:[{...price('2099-01-02','2099-01-06',61),month:'2099-01'},{...price('2099-02-10','2099-02-14',44),month:'2099-02'}]}})})
+ await page.goto('/')
+ await fillTrip(page);await page.getByLabel('Hotels suchen').uncheck()
+ await page.getByRole('button',{name:/Suche starten/}).click()
+ const flexible=page.getByRole('region',{name:'Günstiger an einem anderen Tag?'})
+ await expect(flexible.getByRole('group',{name:'Tiefstpreise pro Abflugtag'})).toContainText('CHF 61')
+ await expect(flexible.getByRole('group',{name:'Tiefstpreise pro Monat'})).toContainText('günstigster Monat')
+ await expect(flexible).toContainText('Hin und zurück, 4 Nächte')
+ await expect(flexible).toContainText('pro Person')
+ expect(flexQueries.length).toBe(1);expect(flexQueries[0]).toContain('date=2099-01-01')
+ await flexible.screenshot({path:testInfo.outputPath('flexible-dates.png')})
+ await flexible.getByRole('button',{name:/CHF 44/}).click()
+ await expect.poll(()=>flightQueries.length).toBe(2)
+ expect(flightQueries[1]).toContain('date=2099-02-10');expect(flightQueries[1]).toContain('returnDate=2099-02-14')
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy()
 })
 test('prices say how many people and nights they cover',async({page})=>{
  const at='2099-01-01T10:00:00'
