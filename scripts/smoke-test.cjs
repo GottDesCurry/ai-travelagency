@@ -22,6 +22,11 @@ async function run() {
   assert.ok(ready,'Server did not become ready')
   const html=await (await fetch(base)).text();assert.ok(html.includes('Erwachsene (1'));assert.ok(html.includes('Buchung und Zahlung erfolgen beim Anbieter.'));assert.ok(!html.includes('tpembars.com'),'Drive script must stay off without TRAVELPAYOUTS_DRIVE')
   for(const path of ['/meine-reise','/hilfe','/kontakt','/impressum','/datenschutz','/agb']) {const response=await fetch(base+path);assert.equal(response.status,200,path)}
+  const route=await fetch(base+'/fluege/zuerich-berlin');assert.equal(route.status,200);const routeHtml=await route.text();assert.ok(routeHtml.includes('Günstige Flüge Zürich–Berlin'));assert.ok(routeHtml.includes('keine zwischengespeicherten Preise'),'no invented prices without Travelpayouts');assert.ok(routeHtml.includes('rel="canonical"'))
+  assert.equal((await fetch(base+'/fluege/zuerich-atlantis')).status,404)
+  assert.equal((await fetch(base+'/fluege')).status,200)
+  const sitemap=await (await fetch(base+'/sitemap.xml')).text();assert.ok(sitemap.includes('/fluege/zuerich-berlin'))
+  const robots=await (await fetch(base+'/robots.txt')).text();assert.ok(robots.includes('Disallow: /api/'));assert.ok(robots.includes('Sitemap:'))
   const contact=await (await fetch(base+'/kontakt')).text();assert.ok(!contact.includes('<form'));assert.ok(contact.includes('mailto:info@book-repeat.ch'))
   const home=await (await fetch(base)).text();for(const path of ['/partner','/firmeninfo'])assert.ok(!home.includes('href="'+path+'"'))
   const status=await (await fetch(base+'/api/status')).json();assert.deepEqual(status,{search:false,ai:false,testMode:false,partners:{flightPrices:false,links:false,activities:false},flightSources:{booking:false,googleFlights:false,aviasalesCached:false,duffelTest:false}})

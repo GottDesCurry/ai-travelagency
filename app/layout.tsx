@@ -7,6 +7,7 @@ import { I18nProvider, LanguageSwitcher } from '@/components/I18nProvider'
 import { LOCALE_COOKIE, pickLocale, translate, type MessageKey } from '@/lib/i18n'
 import ServiceWorker from '@/components/ServiceWorker'
 import { travelpayoutsDriveScript } from '@/lib/affiliate'
+import { siteUrl } from '@/lib/site'
 import { Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
 
@@ -14,14 +15,14 @@ const geistSans = Geist({ variable: '--font-geist-sans', subsets: ['latin'] })
 const geistMono = Geist_Mono({ variable: '--font-geist-mono', subsets: ['latin'] })
 
 export const metadata = {
-  metadataBase: new URL('https://book-repeat.ch'),
+  metadataBase: new URL(siteUrl()),
   title: 'Book Repeat – AI Reiseplaner',
   description: 'Book Repeat – Dein smarter KI-gestützter Reiseplaner für Flüge & Hotels',
   keywords: ['Reise', 'Flugsuche', 'Hotelsuche', 'KI', 'AI', 'Travelplanner'],
   openGraph: {
     title: 'Book Repeat – AI Reiseplaner',
     description: 'Nutze künstliche Intelligenz für optimale Flug- und Hotelangebote.',
-    url: 'https://book-repeat.ch',
+    url: siteUrl(),
     siteName: 'Book Repeat',
     locale: 'de_CH'
   } satisfies Partial<Metadata['openGraph']>,
@@ -58,6 +59,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <footer className="site-footer">
           <div><Link href="/" className="wordmark">book repeat.</Link><p>{t('footer.tagline')}</p><p>{t('footer.claim')}</p></div>
           <nav aria-label={t('footer.nav')}>
+            <Link href="/fluege">{t('footer.routes')}</Link>
             <Link href="/hilfe">{t('footer.help')}</Link>
             <Link href="/impressum">{t('footer.imprint')}</Link>
             <Link href="/datenschutz">{t('footer.privacy')}</Link>

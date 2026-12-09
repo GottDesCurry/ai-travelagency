@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-09 – Zielseiten für Google
+
+- 32 Routenseiten `/fluege/<von>-<nach>` (Zürich, Genf, Basel → beliebte Ziele) mit zwischengespeicherten Aviasales-Preisen nach Monat/Abflugtag und Viator-Aktivitäten; ohne Daten kein Preis. Übersicht `/fluege`, Footer-Link.
+- `sitemap.xml`, `robots.txt`, Canonical-Links, Open Graph und Brotkrumen-Daten. Die Seitenadresse kommt von Vercel (vorher fest `book-repeat.ch`, die nicht verbunden ist).
+- Die Suche übernimmt `?von=ZRH&nach=BER` aus dem Link. Details: `docs/SEO.md`.
+
 ## 2026-12-09 – Eine Flugsuche über alle Quellen
 
 - Aviasales-Preise (Travelpayouts-Zwischenspeicher) stehen jetzt direkt in der normalen Flugliste, zusammen mit Booking.com und Duffel, ohne Doppelte, nach Preis sortiert, mit Badge «Preis aus den letzten 48 Std.» und Partnerlink. Die separate Aviasales-Karte erscheint nur noch bei 2+ Personen (Preise pro Person).
