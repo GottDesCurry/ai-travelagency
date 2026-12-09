@@ -8,9 +8,9 @@ Ziel: Mit jeder Buchung über unsere Links verdient Book Repeat eine Provision. 
 2. Ein Projekt anlegen: Website `book-repeat.ch` bzw. die Vercel-Adresse, Kategorie Reise, kurze Beschreibung («KI-Reisesuche für Flüge, Hotels und Aktivitäten»).
 3. Unter «Programs» beitreten: **Aviasales** (sofort) und **Booking.com** (wird geprüft; Booking nimmt laut Programmseite vor allem Inhalts-Websites an, eine Absage ist möglich). Weitere Programme (Mietwagen, Transfers) später.
 4. Werte abschreiben:
-   - **Partner-ID / Marker** (Zahl, im Profil oben bzw. in jedem erzeugten Link als `marker=`): → `TRAVELPAYOUTS_MARKER`
+   - **Partner-ID / Marker** (Zahl unten links unter der E-Mail «ID …», in erzeugten Links als `marker=`): → `TRAVELPAYOUTS_MARKER`
    - **API-Token** (Profil → «API token»): → `TRAVELPAYOUTS_TOKEN`
-   - **Projekt-ID** (Zahl des Projekts, in den Projekteinstellungen oder im Link-Generator als `trs=`): → `TRAVELPAYOUTS_TRS`
+   - **Projekt-ID** (Zahl im Drive-Skript hinter `?t=`, z. B. `tpembars.com/…js?t=123456`): → `TRAVELPAYOUTS_TRS`
 
 ## 2. Viator (Aktivitäten, bis 8 % Provision)
 
