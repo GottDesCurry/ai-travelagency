@@ -94,7 +94,7 @@ test('price calendar endpoint validates input, asks getMinPrice once and hides u
 test('flight search compares all configured sources and survives one failing source',async()=>{
  const bookingPayload={data:{flightOffers:[{token:'tok_1',priceBreakdown:{total:{units:150,nanos:0,currencyCode:'CHF'}},segments:[{departureAirport:{code:'ZRH'},arrivalAirport:{code:'BER'},departureTime:'2099-01-01T10:00:00',arrivalTime:'2099-01-01T11:30:00',totalTime:5400,legs:[{departureAirport:{code:'ZRH'},arrivalAirport:{code:'BER'},departureTime:'2099-01-01T10:00:00',arrivalTime:'2099-01-01T11:30:00',carriersData:[{name:'Swiss',code:'LX'}]}]}]}]}}
  const duffelOffer=flight('off_1',120,direct,{testData:true})
- const make=(duffel,get)=>load('src/lib/flight-search.ts',{'./booking-deeplinks':deeplinks,'./trip-search':trip,'./flight-offers':offers,'./provider-errors':failures,'./provider-cache':load('src/lib/provider-cache.ts'),'./sandbox-providers':{duffelTestToken:()=>'duffel_test_x'},'./duffel':duffel,axios:{get}}).searchFlights
+ const make=(duffel,get)=>load('src/lib/flight-search.ts',{'./booking-deeplinks':deeplinks,'./trip-search':trip,'./flight-offers':offers,'./provider-errors':failures,'./provider-cache':load('src/lib/provider-cache.ts'),'./affiliate':{travelpayoutsConfig:()=>null},'./travelpayouts':{},'./serpapi':{serpApiKey:()=>null},'./sandbox-providers':{duffelTestToken:()=>'duffel_test_x'},'./duffel':duffel,axios:{get}}).searchFlights
  await withKey('k',async()=>{
   const both=await make({searchDuffel:async()=>[duffelOffer]},async()=>({data:bookingPayload}))({origin:'ZRH',destination:'BER',date:'2099-01-01',adults:'1'})
   assert.equal(both.status,200);assert.equal(both.body.length,1)

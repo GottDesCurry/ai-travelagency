@@ -32,16 +32,18 @@ export interface FlightOffer {
   provider?: FlightProvider
   /** The same itinerary at other sources (only real provider prices, never estimates). */
   alsoAt?: PriceElsewhere[]
+  /** Price from a cache (seen by other travellers in the last 48 h), not a live quote. */
+  cached?: boolean
 }
-export type FlightProvider = 'booking' | 'duffel'
-export interface PriceElsewhere { provider: FlightProvider; price: number; currency: string; testData?: boolean }
-export const PROVIDER_LABELS: Record<FlightProvider, string> = { booking: 'Booking.com', duffel: 'Duffel (Test)' }
+export type FlightProvider = 'booking' | 'duffel' | 'aviasales' | 'google'
+export interface PriceElsewhere { provider: FlightProvider; price: number; currency: string; testData?: boolean; cached?: boolean; link?: string }
+export const PROVIDER_LABELS: Record<FlightProvider, string> = { booking: 'Booking.com', duffel: 'Duffel (Test)', aviasales: 'Aviasales', google: 'Google Flights' }
 function isProvider(value: unknown): value is FlightProvider {
-  return value === 'booking' || value === 'duffel'
+  return value === 'booking' || value === 'duffel' || value === 'aviasales' || value === 'google'
 }
 function isPriceElsewhere(value: unknown): value is PriceElsewhere {
   const p = record(value)
-  return isProvider(p.provider) && typeof p.price === 'number' && Number.isFinite(p.price) && p.price >= 0 && typeof p.currency === 'string' && /^[A-Z]{3}$/.test(p.currency) && (p.testData === undefined || typeof p.testData === 'boolean')
+  return isProvider(p.provider) && typeof p.price === 'number' && Number.isFinite(p.price) && p.price >= 0 && typeof p.currency === 'string' && /^[A-Z]{3}$/.test(p.currency) && (p.testData === undefined || typeof p.testData === 'boolean') && (p.cached === undefined || typeof p.cached === 'boolean') && (p.link === undefined || trustedProviderLink(p.link) !== undefined)
 }
 
 export type UnknownRecord = Record<string, unknown>
@@ -62,11 +64,13 @@ export function httpsBookingLink(value: unknown): string | undefined {
 }
 // Providers whose pages we link to. A shared trip arrives from someone else's URL, so its
 // links are only kept when they point to one of these sites (no phishing via share links).
-export const TRUSTED_PROVIDER_HOSTS: readonly string[] = ['booking.com']
+export const TRUSTED_PROVIDER_HOSTS: readonly string[] = ['booking.com', 'aviasales.com']
 export function trustedProviderLink(value: unknown): string | undefined {
   const link = httpsBookingLink(value)
   if (!link) return undefined
-  const host = new URL(link).hostname
+  const url = new URL(link), host = url.hostname
+  // Google only for its flight search pages, never for redirect pages such as google.com/url.
+  if (host === 'www.google.com') return url.pathname.startsWith('/travel/flights') ? link : undefined
   return TRUSTED_PROVIDER_HOSTS.some(base => host === base || host.endsWith(`.${base}`)) ? link : undefined
 }
 /** Host name shown next to a booking button, e.g. "booking.com". */
@@ -124,7 +128,7 @@ function money(value: unknown): { amount: number; currency: unknown } | null {
 }
 export function isFlightOffer(value: unknown): value is FlightOffer {
   const f = record(value)
-  return typeof f.id === 'string' && f.id.length > 0 && typeof f.price === 'number' && Number.isFinite(f.price) && f.price >= 0 && typeof f.currency === 'string' && /^[A-Z]{3}$/.test(f.currency) && typeof f.duration === 'string' && isNonNegativeInteger(f.stops) && !!airport(f.departure) && !!airport(f.arrival) && typeof f.airline === 'string' && typeof f.airlineCode === 'string' && (f.bookingLink === undefined || httpsBookingLink(f.bookingLink) !== undefined) && (f.outboundLeg === undefined || isFlightLeg(f.outboundLeg)) && (f.returnLeg === undefined || isFlightLeg(f.returnLeg)) && (f.testData === undefined || typeof f.testData === 'boolean') && (f.provider === undefined || isProvider(f.provider)) && (f.alsoAt === undefined || (Array.isArray(f.alsoAt) && f.alsoAt.every(isPriceElsewhere)))
+  return typeof f.id === 'string' && f.id.length > 0 && typeof f.price === 'number' && Number.isFinite(f.price) && f.price >= 0 && typeof f.currency === 'string' && /^[A-Z]{3}$/.test(f.currency) && typeof f.duration === 'string' && isNonNegativeInteger(f.stops) && !!airport(f.departure) && !!airport(f.arrival) && typeof f.airline === 'string' && typeof f.airlineCode === 'string' && (f.bookingLink === undefined || httpsBookingLink(f.bookingLink) !== undefined) && (f.outboundLeg === undefined || isFlightLeg(f.outboundLeg)) && (f.returnLeg === undefined || isFlightLeg(f.returnLeg)) && (f.testData === undefined || typeof f.testData === 'boolean') && (f.provider === undefined || isProvider(f.provider)) && (f.alsoAt === undefined || (Array.isArray(f.alsoAt) && f.alsoAt.every(isPriceElsewhere))) && (f.cached === undefined || typeof f.cached === 'boolean')
 }
 // Adapter for Booking COM (booking-com15) /api/v1/flights/searchFlights: { data: { flightOffers: [] } }.
 // Unknown upstream envelopes are errors, rather than successful empty searches.
@@ -168,26 +172,45 @@ export function itineraryKey(offer: FlightOffer): string {
   return legs.map(leg => leg.segments.map(s => `${s.airlineCode}|${s.departure.iataCode}@${s.departure.at.slice(0, 16)}|${s.arrival.iataCode}@${s.arrival.at.slice(0, 16)}`).join('>')).join('<>')
 }
 /**
+ * Looser key for cached prices, which know airline, airports, departure time and stops of each
+ * direction but not the individual connecting flights.
+ */
+export function departureKey(offer: FlightOffer): string {
+  const legs = [offer.outboundLeg, offer.returnLeg].filter((leg): leg is FlightLeg => !!leg)
+  const parts = legs.length ? legs : [{ airlineCode: offer.airlineCode, departure: offer.departure, arrival: offer.arrival, stops: offer.stops }]
+  return parts.map(leg => `${leg.airlineCode}|${leg.departure.iataCode}@${leg.departure.at.slice(0, 16)}|${leg.arrival.iataCode}|${leg.stops}`).join('<>')
+}
+function elsewhere(offer: FlightOffer): PriceElsewhere {
+  const link = offer.cached ? trustedProviderLink(offer.bookingLink) : undefined
+  return { provider: offer.provider!, price: offer.price, currency: offer.currency, ...(offer.testData ? { testData: true } : {}), ...(offer.cached ? { cached: true } : {}), ...(link ? { link } : {}) }
+}
+/**
  * Merges the offers of several sources. When two sources sell the same itinerary in the same
- * currency, the cheaper offer stays and the other price is kept in `alsoAt`, so the traveller
- * sees where it costs what. Different currencies are never compared (no conversion).
+ * currency, one offer stays and the other price is kept in `alsoAt`, so the traveller sees where
+ * it costs what. A live price always stays in front of a cached one (cached prices may be out of
+ * date); otherwise the cheaper one does. Different currencies are never compared (no conversion).
  */
 export function mergeFlightOffers(lists: FlightOffer[][]): FlightOffer[] {
   const byKey = new Map<string, FlightOffer>()
+  const byDeparture = new Map<string, FlightOffer>()
   const ids = new Set<string>()
   const result: FlightOffer[] = []
   for (const list of lists) for (const offer of list) {
     if (ids.has(offer.id)) continue
     const key = `${itineraryKey(offer)}#${offer.currency}`
-    const existing = byKey.get(key)
+    const looseKey = `${departureKey(offer)}#${offer.currency}`
+    const loose = byDeparture.get(looseKey)
+    const existing = byKey.get(key) ?? (loose && (loose.cached || offer.cached) ? loose : undefined)
     if (existing && existing.provider !== offer.provider && offer.provider && existing.provider) {
-      const [winner, loser] = offer.price < existing.price ? [offer, existing] : [existing, offer]
-      const merged: FlightOffer = { ...winner, alsoAt: [...(winner.alsoAt ?? []), { provider: loser.provider!, price: loser.price, currency: loser.currency, ...(loser.testData ? { testData: true } : {}) }] }
+      const offerFirst = existing.cached && !offer.cached ? true : offer.cached && !existing.cached ? false : offer.price < existing.price
+      const [winner, loser] = offerFirst ? [offer, existing] : [existing, offer]
+      const merged: FlightOffer = { ...winner, alsoAt: [...(winner.alsoAt ?? []), elsewhere(loser), ...(loser.alsoAt ?? [])] }
       result[result.indexOf(existing)] = merged
-      byKey.set(key, merged); ids.add(offer.id)
+      for (const map of [byKey, byDeparture]) for (const [k, v] of map) if (v === existing) map.set(k, merged)
+      byKey.set(key, merged); byDeparture.set(looseKey, merged); ids.add(offer.id)
       continue
     }
-    if (!existing) byKey.set(key, offer)
+    if (!existing) { byKey.set(key, offer); if (!byDeparture.has(looseKey)) byDeparture.set(looseKey, offer) }
     ids.add(offer.id); result.push(offer)
   }
   return result
