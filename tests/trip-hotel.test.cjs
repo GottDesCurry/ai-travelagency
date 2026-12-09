@@ -72,6 +72,7 @@ test('hotel search: Google Hotels fills the list when Booking.com is out of quot
   const quota=async()=>{throw Object.assign(Error('q'),{response:{status:429}})}
   const filled=await run(make(quota,async()=>[google]),'2099-02-01')
   assert.equal(filled.status,200);assert.deepEqual(filled.payload.results.map(h=>h.id),['google:p1'])
+  assert.match(filled.payload.results[0].bookingLink,/^https:\/\/www\.booking\.com\//,'hotels without a website get the Booking.com search')
   const none=await run(make(quota,async()=>[]),'2099-02-02')
   assert.equal(none.status,429)
   const booking={hotel_id:7,property:{name:'Spree Hotel',priceBreakdown:{grossPrice:{value:300,currency:'CHF'}}}}
