@@ -91,7 +91,7 @@ test('shared search: cached prices fill the list when live sources fail, but nev
  const previous={...process.env};process.env.RAPIDAPI_KEY='k'
  const cachedOffer=flight('aviasales:1',99,leg([seg('ZRH','BER','2099-01-01T10:00:00','2099-01-01T11:30:00')],'PT1H30M'),{provider:'aviasales',cached:true,bookingLink:'https://www.aviasales.com/search/x'})
  let cachedCalls=0
- const make=(cached,get,adultsSeen=[])=>load('src/lib/flight-search.ts',{'./booking-deeplinks':deeplinks,'./trip-search':trip,'./flight-offers':offers,'./provider-errors':failures,'./provider-cache':load('src/lib/provider-cache.ts'),'./affiliate':{travelpayoutsConfig:()=>({marker:'1',token:'t'.repeat(32),trs:null})},'./travelpayouts':{searchCachedOffers:async q=>{cachedCalls++;adultsSeen.push(q.adults);return cached()}},'./serpapi':{serpApiKey:()=>null},'./sandbox-providers':{duffelTestToken:()=>null},'./duffel':{},axios:{get}}).searchFlights
+ const make=(cached,get,adultsSeen=[])=>load('src/lib/flight-search.ts',{'./serpapi-budget':{serpApiAllowed:async()=>true,noteSerpApiSearches:()=>{}},'./booking-deeplinks':deeplinks,'./trip-search':trip,'./flight-offers':offers,'./provider-errors':failures,'./provider-cache':load('src/lib/provider-cache.ts'),'./affiliate':{travelpayoutsConfig:()=>({marker:'1',token:'t'.repeat(32),trs:null})},'./travelpayouts':{searchCachedOffers:async q=>{cachedCalls++;adultsSeen.push(q.adults);return cached()}},'./serpapi':{serpApiKey:()=>null},'./sandbox-providers':{duffelTestToken:()=>null},'./duffel':{},axios:{get}}).searchFlights
  const quota=async()=>{throw Object.assign(Error('y'),{response:{status:429}})}
  try{
   const filled=await make(async()=>[cachedOffer],quota)({origin:'ZRH',destination:'BER',date:'2099-01-01',adults:'1'})
@@ -140,6 +140,6 @@ test('the same hotel from Booking.com and Google appears once with the lower pri
 test('Google Flights is asked with the number of travellers',async()=>{
  const previous={...process.env};delete process.env.RAPIDAPI_KEY
  const seen=[]
- const search=load('src/lib/flight-search.ts',{'./booking-deeplinks':deeplinks,'./trip-search':trip,'./flight-offers':offers,'./provider-errors':failures,'./provider-cache':load('src/lib/provider-cache.ts'),'./affiliate':{travelpayoutsConfig:()=>null},'./travelpayouts':{},'./serpapi':{serpApiKey:()=>KEY,searchGoogleFlights:async(key,q)=>{seen.push(q.adults);return []}},'./sandbox-providers':{duffelTestToken:()=>null},'./duffel':{},axios:{}}).searchFlights
+ const search=load('src/lib/flight-search.ts',{'./serpapi-budget':{serpApiAllowed:async()=>true,noteSerpApiSearches:()=>{}},'./booking-deeplinks':deeplinks,'./trip-search':trip,'./flight-offers':offers,'./provider-errors':failures,'./provider-cache':load('src/lib/provider-cache.ts'),'./affiliate':{travelpayoutsConfig:()=>null},'./travelpayouts':{},'./serpapi':{serpApiKey:()=>KEY,searchGoogleFlights:async(key,q)=>{seen.push(q.adults);return []}},'./sandbox-providers':{duffelTestToken:()=>null},'./duffel':{},axios:{}}).searchFlights
  try{const r=await search({origin:'ZRH',destination:'BER',date:'2099-03-01',adults:'3'});assert.equal(r.status,200);assert.deepEqual(seen,[3])}finally{process.env=previous}
 })
