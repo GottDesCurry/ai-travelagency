@@ -5,6 +5,7 @@ import { isCalendarDay, type CalendarDay } from '@/lib/flight-calendar'
 import { requestJson } from '@/lib/search-client'
 import { flightQuery } from '@/lib/trip-search'
 import { useI18n } from './I18nProvider'
+import { localizeError } from '@/lib/error-i18n'
 
 type PriceState = { state: 'loading' } | { state: 'done'; day: CalendarDay | null } | { state: 'error'; message: string }
 
@@ -47,7 +48,7 @@ export default function TravelAdvisor({ origin, date, returnDate, people, disabl
         <textarea id="advisor-wish" className="travel-input" rows={2} maxLength={500} value={wish} onChange={event => setWish(event.target.value)} placeholder={t('adv.placeholder')} />
         <button type="submit" className="primary-button" disabled={disabled || loading || wish.trim().length < 3}>{loading ? t('adv.searching') : t('adv.suggest')}</button>
       </form>
-      {error && <p role="alert" className="notice">{error}</p>}
+      {error && <p role="alert" className="notice">{localizeError(error, locale, t)}</p>}
       {advice && <div role="status">
         <p>{advice.intro}{advice.month ? ` ${t('adv.month', { month: monthName(advice.month) })}` : ''}{advice.budget ? ` ${t('adv.budget', { amount: advice.budget.toLocaleString(format) })}` : ''}</p>
         <ul className="advisor-list">
@@ -58,7 +59,7 @@ export default function TravelAdvisor({ origin, date, returnDate, people, disabl
                 {price?.state === 'done' && (price.day
                   ? <p className="advisor-price">{t('adv.flightFrom', { amount: `${price.day.currency} ${Math.round(price.day.price).toLocaleString(format)}`, date: price.day.date })}{advice.budget ? ` · ${price.day.price <= advice.budget ? t('adv.inBudget') : t('adv.overBudget')}` : ''}</p>
                   : <p className="subtle-note">{t('adv.noPrice')}</p>)}
-                {price?.state === 'error' && <p className="subtle-note">{price.message}</p>}
+                {price?.state === 'error' && <p className="subtle-note">{localizeError(price.message, locale, t)}</p>}
               </div>
               <div className="watch-actions">
                 <button type="button" className="secondary-button" disabled={disabled || !origin || !date || price?.state === 'loading'} onClick={() => void checkPrice(item.code)}>{price?.state === 'loading' ? t('adv.loadingPrice') : t('adv.checkPrice')}</button>

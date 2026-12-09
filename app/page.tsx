@@ -2,7 +2,9 @@
 
 import { useState, useRef, useEffect, useMemo } from 'react'
 import Link from 'next/link'
-import { airportCode, hotelCityName, resolveCity, unresolvedCityMessage } from '@/lib/city-lookup'
+import { airportCode, hotelCityName, resolveCity, type CityResolution } from '@/lib/city-lookup'
+import { localizeError } from '@/lib/error-i18n'
+import type { MessageKey } from '@/lib/i18n'
 import FlightCard from '@/components/FlightCard'
 import { useI18n } from '@/components/I18nProvider'
 import FlightResultsControls from '@/components/FlightResultsControls'
@@ -54,18 +56,22 @@ const correctCitySpellingWithGPT = async (input: string, signal?: AbortSignal): 
 type ResolvedCity = { ok: true; code: string | null; name: string; corrected?: string } | { ok: false; message: string }
 
 // Known cities and IATA codes are resolved locally; only unknown input goes to the OpenAI city correction.
-const resolveCityInput = async (label: string, input: string, needsAirport: boolean, signal?: AbortSignal): Promise<ResolvedCity> => {
+type Translate = (key: MessageKey, vars?: Record<string, string | number>) => string
+const unresolvedCity = (t: Translate, label: string, input: string, resolution: CityResolution) => resolution.kind === 'ambiguous'
+  ? t('city.ambiguous', { label, input, options: resolution.options.map(option => `${option.city} ${option.code}`).join(', ') })
+  : t('city.unknown', { label, input })
+const resolveCityInput = async (t: Translate, label: string, input: string, needsAirport: boolean, signal?: AbortSignal): Promise<ResolvedCity> => {
   const local = resolveCity(input)
   const code = airportCode(local)
   if (code) return { ok: true, code, name: local.kind === 'found' ? local.city : input.trim() }
-  if (local.kind === 'ambiguous') return { ok: false, message: unresolvedCityMessage(label, input.trim(), local) }
+  if (local.kind === 'ambiguous') return { ok: false, message: unresolvedCity(t, label, input.trim(), local) }
   const corrected = await correctCitySpellingWithGPT(input.trim(), signal)
   const retry = resolveCity(corrected)
   const correctedCode = airportCode(retry)
   if (correctedCode) return { ok: true, code: correctedCode, name: retry.kind === 'found' ? retry.city : corrected, corrected: retry.kind === 'found' ? retry.city : corrected }
   // Hotels do not need an airport: the provider location search gets the (corrected) name.
   if (!needsAirport) return { ok: true, code: null, name: corrected, ...(cityKeyChanged(input, corrected) ? { corrected } : {}) }
-  return { ok: false, message: unresolvedCityMessage(label, input.trim(), local) }
+  return { ok: false, message: unresolvedCity(t, label, input.trim(), local) }
 }
 const cityKeyChanged = (a: string, b: string) => a.trim().toLowerCase() !== b.trim().toLowerCase()
 const HOTEL_PAGE = 6
@@ -109,7 +115,7 @@ export default function Home() {
   const [today, setToday] = useState('')
   const favorites = useFavorites()
   const priceWatch = usePriceWatch()
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const myTrip = useMyTrip()
   // Set after mount so server and client render the same markup.
   useEffect(() => { setToday(new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Zurich' })) }, [])
@@ -163,11 +169,11 @@ export default function Home() {
         }))
 
         if (parsed.origin) { newOrigin = parsed.origin; setOrigin(parsed.origin) }
-        else if (searchFlights) notes.push(`Kein Abflugort im Reisewunsch erkannt, verwendet wird «${newOrigin}» aus dem Formular.`)
+        else if (searchFlights) notes.push(t('prompt.noOrigin', { value: newOrigin }))
         if (parsed.destination) { newDestination = parsed.destination; setDestination(parsed.destination) }
-        else notes.push(`Kein Reiseziel im Reisewunsch erkannt, verwendet wird «${newDestination}» aus dem Formular.`)
-        if (!parsed.date) notes.push(newDate ? `Kein Reisedatum im Reisewunsch erkannt, verwendet wird ${newDate} aus dem Formular.` : 'Kein Reisedatum im Reisewunsch erkannt. Bitte das Datum im Formular wählen.')
-        if (!parsed.people) notes.push(`Keine Personenzahl im Reisewunsch erkannt, verwendet wird die Angabe aus dem Formular (Erwachsene: ${newPeople}).`)
+        else notes.push(t('prompt.noDestination', { value: newDestination }))
+        if (!parsed.date) notes.push(newDate ? t('prompt.noDateUsed', { value: newDate }) : t('prompt.noDate'))
+        if (!parsed.people) notes.push(t('prompt.noPeople', { n: newPeople }))
 
         if (typeof parsed?.date === 'string' && parsed.date) {
           newDate = parsed.date
@@ -184,8 +190,8 @@ export default function Home() {
         }
         } catch (err) {
           if (controller.signal.aborted) throw err
-          const reason = err instanceof Error && /KI|Reise|Zeichen/.test(err.message) ? ` (${err.message})` : ''
-          notes.push(`Der Reisewunsch konnte nicht ausgewertet werden${reason}. Wir verwenden die Angaben in den Formularfeldern. Bitte prüfe sie vor der Buchung.`)
+          const reason = err instanceof Error && /KI|Reise|Zeichen/.test(err.message) ? ` (${localizeError(err.message, locale, t)})` : ''
+          notes.push(t('prompt.failed') + reason)
         }
       }
 
@@ -193,23 +199,23 @@ export default function Home() {
       const dateError = validateTravelDates(newDate, newReturnDate, searchHotels)
       if (dateError || !Number.isInteger(newPeople) || newPeople < 1 || newPeople > 9 || (!searchFlights && !searchHotels)) {
         setInvalidFields(dateError ? ['departure-date', 'return-date'] : !Number.isInteger(newPeople) || newPeople < 1 || newPeople > 9 ? ['adults'] : ['search-flights', 'search-hotels'])
-        setError(dateError || 'Bitte 1–9 Erwachsene und mindestens eine Suchoption wählen.')
+        setError(dateError || t('error.people'))
         return
       }
 
       if (!newDestination) {
         setInvalidFields(['destination'])
-        setError('Bitte ein Reiseziel eingeben.')
+        setError(t('error.destination'))
         return
       }
       if (searchFlights && !newOrigin) {
         setInvalidFields(['origin'])
-        setError('Bitte einen Abflugort eingeben.')
+        setError(t('error.origin'))
         return
       }
-      const originResult = searchFlights ? await resolveCityInput('Abflugort', newOrigin, true, controller.signal) : null
-      const destinationResult = await resolveCityInput('Reiseziel', newDestination, searchFlights, controller.signal)
-      for (const [result, field, setField, label] of [[originResult, 'origin', setOrigin, 'Abflugort'], [destinationResult, 'destination', setDestination, 'Reiseziel']] as const) {
+      const originResult = searchFlights ? await resolveCityInput(t, t('search.origin'), newOrigin, true, controller.signal) : null
+      const destinationResult = await resolveCityInput(t, t('search.destination'), newDestination, searchFlights, controller.signal)
+      for (const [result, field, setField, label] of [[originResult, 'origin', setOrigin, t('search.origin')], [destinationResult, 'destination', setDestination, t('search.destination')]] as const) {
         if (!result) continue
         if (!result.ok) {
           setPromptWarning(notes.join(' '))
@@ -217,7 +223,7 @@ export default function Home() {
           setError(result.message)
           return
         }
-        if (result.corrected) { setField(result.corrected); notes.push(`${label} erkannt als «${result.corrected}»${result.code ? ` (${result.code})` : ''}.`) }
+        if (result.corrected) { setField(result.corrected); notes.push(t('prompt.recognized', { label, value: result.corrected, code: result.code ? ` (${result.code})` : '' })) }
       }
       const originCode = originResult?.ok ? originResult.code : null
       const destinationCode = destinationResult.ok ? destinationResult.code : null
@@ -225,7 +231,7 @@ export default function Home() {
 
       if (searchFlights && (!originCode || !destinationCode || originCode === destinationCode)) {
         setInvalidFields(['origin', 'destination'])
-        setError('Bitte zwei unterschiedliche Städte oder gültige Flughafencodes eingeben.')
+        setError(t('error.sameCity'))
         return
       }
 
@@ -251,7 +257,7 @@ export default function Home() {
       await Promise.all(tasks)
     } catch (err) {
       console.error('Fehler bei der Suche:', err)
-      setError(err instanceof Error ? err.message : 'Es ist ein Fehler aufgetreten. Bitte versuche es später erneut.')
+      setError(err instanceof Error ? err.message : t('error.generic'))
     } finally {
       activeSearch.current = null
       searchInProgress.current = false
@@ -342,10 +348,10 @@ export default function Home() {
             </fieldset>
             {loading && <button type="button" onClick={() => activeSearch.current?.abort()} className="secondary-button">{t('search.cancel')}</button>}
             {promptWarning && <p role="status" className="notice notice-warning">{promptWarning}</p>}
-            {error && <p id="search-error" ref={errorSummary} tabIndex={-1} role="alert" className="notice">{error}</p>}
-            <p role="status" aria-atomic="true" className="loading-state">{loading ? `Wir suchen deine ${searchFlights && searchHotels ? 'Flug- und Hotelangebote' : searchFlights ? 'Flugangebote' : 'Hotelangebote'} …` : flightDone || hotelDone ? `Suche beendet. ${flightDone ? `${flightResults.length} Flugangebote. ` : ''}${hotelDone ? `${hotelResults.length} Hotelangebote.` : ''}` : ''}</p>
-            {flightError && <p role="alert" className="notice">{t('search.flightsLabel')}: {flightError}</p>}
-            {hotelError && <p role="alert" className="notice">{t('search.hotelsLabel')}: {hotelError}</p>}
+            {error && <p id="search-error" ref={errorSummary} tabIndex={-1} role="alert" className="notice">{localizeError(error, locale, t)}</p>}
+            <p role="status" aria-atomic="true" className="loading-state">{loading ? t(searchFlights && searchHotels ? 'search.searchingBoth' : searchFlights ? 'search.searchingFlights' : 'search.searchingHotels') : flightDone || hotelDone ? [t('search.done'), ...(flightDone ? [t('search.doneFlights', { n: flightResults.length })] : []), ...(hotelDone ? [t('search.doneHotels', { n: hotelResults.length })] : [])].join(' ') : ''}</p>
+            {flightError && <p role="alert" className="notice">{t('search.flightsLabel')}: {localizeError(flightError, locale, t)}</p>}
+            {hotelError && <p role="alert" className="notice">{t('search.hotelsLabel')}: {localizeError(hotelError, locale, t)}</p>}
             {flightDone && !flightError && flightResults.length === 0 && <p role="status" className="empty-results">{t('search.noFlights')}</p>}
             {hotelDone && !hotelError && hotelResults.length === 0 && <p role="status" className="empty-results">{t('search.noHotels')}</p>}
           </form>

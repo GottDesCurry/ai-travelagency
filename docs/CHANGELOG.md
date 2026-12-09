@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-09 – Übersetzungslücken geschlossen
+
+- Startseite unten («Deine nächste Reise», «Worauf hast du Lust?» mit Lissabon/Barcelona/Island), Hinweise zur Verfügbarkeit, Suchstatus («Suche beendet …»), Hinweise zum Reisewunsch und Meldungen zur Stadterkennung in allen sechs Sprachen.
+- Fehlermeldungen der Server (deutsch) werden in `src/lib/error-i18n.ts` in die Oberflächensprache übersetzt; unbekannte deutsche Meldungen werden zu «Etwas hat nicht geklappt …», damit nie ein halb deutscher Bildschirm entsteht.
+
 ## 2026-12-09 – Startklar: Name an einer Stelle, Rechtstexte, 404
 
 - Name und Firmendaten stehen nur noch in `src/lib/brand.ts` (`BRAND`, `COMPANY`). Texte in allen Sprachen nutzen `{site}`, die Rechtstexte `{site}`, `{company}`, `{address}`, `{email}`. Speicherschlüssel `book-repeat:*` bleiben absichtlich gleich (sonst gingen gespeicherte Daten der Besucher verloren).
