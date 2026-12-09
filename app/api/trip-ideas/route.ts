@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import OpenAI from 'openai'
 import { readAdvice } from '@/lib/advisor'
-import { addDays, cheapestStay, DEFAULT_NIGHTS, MAX_NIGHTS, monthPricesUrl, proposedDate, readWishFacts, targetMonth, validatePlannerRequest, type Assumed, type TripIdea } from '@/lib/trip-planner'
+import { addDays, cheapestStay, DEFAULT_NIGHTS, MAX_NIGHTS, monthPricesUrl, proposedDate, readWishFacts, targetMonth, validatePlannerRequest, type Assumed, type PlannerRequest, type TripIdea } from '@/lib/trip-planner'
 import { INTERESTS } from '@/lib/itinerary'
-import { airports } from '@/lib/city-lookup'
+import { airportCode, airports, resolveCity } from '@/lib/city-lookup'
+import { cheapestDestinations, originPricesUrl, readWishLocally } from '@/lib/trip-fallback'
 import { travelpayoutsConfig } from '@/lib/affiliate'
 import { aiInputFailure, safeReason } from '@/lib/provider-errors'
 import { aiLanguage, requestLocale } from '@/lib/ai-language'
@@ -43,17 +44,53 @@ async function stayFor(origin: string, code: string, month: string, nights: numb
   } catch (error) { console.warn(`[trip-ideas] prices failed: ${safeReason(error)}`); return null }
 }
 
+const UNAVAILABLE = 'Der KI-Reiseplaner ist gerade nicht verfügbar. Bitte nutze die Suche oben.'
+
+/** Fallback without AI: wish read by rules, destinations = cheapest cached round trips from the origin. */
+async function withoutAi(request: PlannerRequest, today: string, client: string): Promise<NextResponse> {
+  const config = travelpayoutsConfig()
+  const wish = readWishLocally(request.wish)
+  const named = wish.originText ? airportCode(resolveCity(wish.originText)) : null
+  const origin = named ?? request.origin
+  if (!config?.token || !origin) return NextResponse.json({ error: UNAVAILABLE }, { status: 503 })
+  const nights = wish.nights ?? DEFAULT_NIGHTS
+  const month = targetMonth(wish.month, today)
+  const key = cacheKey('planner-origin', { origin, month })
+  let payload = readCache(key, (value): value is object => !!value && typeof value === 'object')
+  if (!payload) {
+    if (!allowRequest('provider', client)) return NextResponse.json({ error: RATE_LIMIT_MESSAGE }, { status: 429 })
+    try {
+      const response = await fetch(originPricesUrl(origin, month), { headers: { 'X-Access-Token': config.token, Accept: 'application/json' }, signal: AbortSignal.timeout(8000) })
+      if (!response.ok) throw new Error(`Travelpayouts HTTP ${response.status}`)
+      payload = await response.json() as object
+      writeCache(key, payload)
+    } catch (error) { console.warn(`[trip-ideas] fallback prices failed: ${safeReason(error)}`); return NextResponse.json({ error: UNAVAILABLE }, { status: 503 }) }
+  }
+  let found
+  try { found = cheapestDestinations(payload, origin, nights, today, config.marker, DESTINATIONS, wish.budget) }
+  catch (error) { console.warn(`[trip-ideas] fallback prices unreadable: ${safeReason(error)}`); return NextResponse.json({ error: UNAVAILABLE }, { status: 503 }) }
+  console.info(`[trip-ideas] without AI: ${found.length} cheapest destinations from ${origin} in ${month}`)
+  if (!found.length) return NextResponse.json({ error: UNAVAILABLE }, { status: 503 })
+  const assumed: Assumed[] = []
+  if (!named && !request.origin) assumed.push('origin')
+  if (!wish.nights) assumed.push('nights')
+  if (!wish.month) assumed.push('month')
+  if (!wish.people && !request.people) assumed.push('people')
+  const ideas: TripIdea[] = found.map(item => ({ ...item, reason: '', datesFrom: 'prices' }))
+  return NextResponse.json({ intro: '', budget: wish.budget, month: Number(month.slice(5, 7)), nights, people: wish.people ?? request.people ?? 1, origin, interests: [], assumed, ideas, aiDown: true }, { headers: { 'Cache-Control': 'no-store' } })
+}
+
 export async function POST(req: NextRequest) {
   let body: unknown
   try { body = await req.json() } catch { return NextResponse.json({ error: 'Ungültige Anfrage.' }, { status: 400 }) }
   const input = validatePlannerRequest(body)
   if (!input.ok) return NextResponse.json({ error: input.error }, { status: 400 })
-  if (!process.env.OPENAI_API_KEY) return NextResponse.json({ error: 'Der KI-Reiseplaner ist derzeit nicht verfügbar. Bitte nutze die Suche oben.' }, { status: 503 })
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Zurich' })
   const language = requestLocale(body)
   // The same wish gets the same AI answer for a few hours; prices below are always looked up fresh.
   const aiKey = cacheKey('ai-trip-ideas', { wish: input.request.wish.toLowerCase(), origin: input.request.origin ?? '', language, today })
   let parsed: unknown = readCache(aiKey, (value): value is object => !!value && typeof value === 'object') ?? null
+  if (!process.env.OPENAI_API_KEY) return withoutAi(input.request, today, routeClient(req))
   if (!parsed) try {
     if (!allowRequest('ai', routeClient(req))) return NextResponse.json({ error: RATE_LIMIT_MESSAGE }, { status: 429 })
     const response = await new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 30000, maxRetries: 0 }).chat.completions.create({
@@ -64,7 +101,8 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     const failure = aiInputFailure(error)
     console.warn(`[trip-ideas-ai] ${failure.code}`)
-    return NextResponse.json({ error: failure.code === 'AI_INVALID_RESPONSE' ? 'Der Reiseplaner konnte gerade nicht antworten. Bitte erneut versuchen.' : failure.message.replace('Bitte die Felder direkt ausfüllen.', 'Bitte später erneut versuchen oder die Suche oben nutzen.') }, { status: failure.status })
+    // Without the AI the visitor still gets the cheapest real trips (fixed rules, free prices).
+    return withoutAi(input.request, today, routeClient(req))
   }
   const facts = readWishFacts(parsed, DESTINATIONS, today)
   const origin = facts.origin ?? input.request.origin

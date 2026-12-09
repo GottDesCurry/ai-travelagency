@@ -55,6 +55,8 @@ export const plannerDe = {
   'tp.note': "Die KI wählt nur aus echten Angeboten der Anbieter und nennt selbst keine Preise. Gebucht wird beim jeweiligen Anbieter.",
   'tp.back': "Andere Ziele",
   'tp.tourFrom': "ab {amount}",
+  'tp.noAi': "Die KI ist gerade nicht erreichbar. Hier sind die günstigsten echten Hin- und Rückflüge ab {origin} im Reisemonat. Wünsche wie Wetter oder Stimmung kann ich ohne KI nicht berücksichtigen.",
+  'tp.cheapIdea': "Einer der günstigsten Hin- und Rückflüge in diesem Monat.",
 } as const
 
 export type PlannerMessages = Record<keyof typeof plannerDe, string>
@@ -113,6 +115,8 @@ export const plannerEn: PlannerMessages = {
   'tp.note': "The AI only chooses from real provider offers and never states prices itself. You book with each provider.",
   'tp.back': "Other destinations",
   'tp.tourFrom': "from {amount}",
+  'tp.noAi': "The AI can't be reached right now. Here are the cheapest real return flights from {origin} in your travel month. Without the AI, wishes like weather or mood can't be taken into account.",
+  'tp.cheapIdea': "One of the cheapest return flights this month.",
 }
 
 export const plannerNl: PlannerMessages = {
@@ -169,6 +173,8 @@ export const plannerNl: PlannerMessages = {
   'tp.note': "De AI kiest alleen uit echte aanbiedingen en noemt zelf geen prijzen. Je boekt bij de aanbieder.",
   'tp.back': "Andere bestemmingen",
   'tp.tourFrom': "vanaf {amount}",
+  'tp.noAi': "De AI is nu niet bereikbaar. Hier zijn de goedkoopste echte retourvluchten vanaf {origin} in je reismaand. Zonder AI kunnen wensen zoals weer of sfeer niet worden meegenomen.",
+  'tp.cheapIdea': "Een van de goedkoopste retourvluchten deze maand.",
 }
 
 export const plannerFr: PlannerMessages = {
@@ -225,6 +231,8 @@ export const plannerFr: PlannerMessages = {
   'tp.note': "L’IA choisit uniquement parmi de vraies offres et n’indique jamais de prix elle-même. La réservation se fait chez chaque prestataire.",
   'tp.back': "Autres destinations",
   'tp.tourFrom': "dès {amount}",
+  'tp.noAi': "L’IA n’est pas joignable pour le moment. Voici les vols aller-retour réels les moins chers depuis {origin} pour ton mois de voyage. Sans l’IA, les envies comme la météo ou l’ambiance ne peuvent pas être prises en compte.",
+  'tp.cheapIdea': "L’un des vols aller-retour les moins chers ce mois-ci.",
 }
 
 export const plannerIt: PlannerMessages = {
@@ -281,6 +289,8 @@ export const plannerIt: PlannerMessages = {
   'tp.note': "L’IA sceglie solo tra offerte reali e non indica mai prezzi da sé. Si prenota presso ogni fornitore.",
   'tp.back': "Altre mete",
   'tp.tourFrom': "da {amount}",
+  'tp.noAi': "L’IA non è raggiungibile al momento. Ecco i voli andata e ritorno reali più economici da {origin} nel tuo mese di viaggio. Senza l’IA non si possono considerare desideri come meteo o atmosfera.",
+  'tp.cheapIdea': "Uno dei voli andata e ritorno più economici del mese.",
 }
 
 export const plannerEs: PlannerMessages = {
@@ -337,4 +347,6 @@ export const plannerEs: PlannerMessages = {
   'tp.note': "La IA solo elige entre ofertas reales y nunca da precios por sí misma. Se reserva con cada proveedor.",
   'tp.back': "Otros destinos",
   'tp.tourFrom': "desde {amount}",
+  'tp.noAi': "La IA no está disponible ahora. Aquí tienes los vuelos de ida y vuelta reales más baratos desde {origin} en tu mes de viaje. Sin la IA no se pueden tener en cuenta deseos como el tiempo o el ambiente.",
+  'tp.cheapIdea': "Uno de los vuelos de ida y vuelta más baratos del mes.",
 }

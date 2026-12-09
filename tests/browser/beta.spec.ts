@@ -511,6 +511,17 @@ test('one sentence becomes a whole trip from real offers and goes into «Meine R
  await expect(page.locator('.trip-bar')).toContainText('Flug · Hotel · Tagesplan')
  await expect(page.locator('.trip-bar')).toContainText(/510[.,]00 CHF/)
 })
+test('when the AI is down the planner shows the cheapest real trips and says so',async({page})=>{
+ await page.route('**/api/trip-ideas',route=>route.fulfill({json:{intro:'',budget:600,month:3,nights:3,people:1,origin:'ZRH',interests:[],assumed:['people'],aiDown:true,ideas:[{code:'LIS',city:'Lissabon',country:'Portugal',reason:'',date:'2099-03-10',returnDate:'2099-03-13',datesFrom:'prices',flight:{price:150,currency:'CHF',link:'https://www.aviasales.com/search/y?marker=1'}}]}}))
+ await page.goto('/')
+ const planner=page.getByRole('region',{name:/Ein Satz genügt/})
+ await planner.getByLabel('Dein Reisewunsch').fill('4 Tage Sonne im März, unter 600 CHF ab Zürich')
+ await planner.getByRole('button',{name:'Reise planen'}).click()
+ await expect(planner).toContainText('Die KI ist gerade nicht erreichbar. Hier sind die günstigsten echten Hin- und Rückflüge ab ZRH im Reisemonat.')
+ await expect(planner).toContainText('Einer der günstigsten Hin- und Rückflüge in diesem Monat.')
+ await expect(planner).toContainText('Hin- und Rückflug ab CHF 150 pro Person · Flug passt ins Budget')
+ await expect(planner.getByRole('button',{name:'Reise zusammenstellen'})).toBeEnabled()
+})
 test('without the AI choice the planner still builds a package by fixed rules',async({page})=>{
  await page.route('**/api/trip-ideas',route=>route.fulfill({json:{intro:'Ein Ziel.',budget:400,month:3,nights:3,people:2,origin:'ZRH',interests:[],assumed:[],ideas:[{code:'LIS',city:'Lissabon',country:'Portugal',reason:'Mild.',date:'2099-03-12',returnDate:'2099-03-15',datesFrom:'proposal',flight:null}]}}))
  const base={currency:'CHF',duration:'PT3H',stops:0,departure:{iataCode:'ZRH',at:'2099-03-12T10:00:00'},arrival:{iataCode:'LIS',at:'2099-03-12T12:00:00'},airline:'TAP',airlineCode:'TP'}

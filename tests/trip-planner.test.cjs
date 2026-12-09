@@ -5,6 +5,7 @@ const itinerary=load('src/lib/itinerary.ts',{'./flight-offers':offers,'./trip-se
 const advisor=load('src/lib/advisor.ts',{'./flight-offers':offers})
 const planner=load('src/lib/trip-planner.ts',{'./flight-offers':offers,'./advisor':advisor,'./itinerary':itinerary,'./trip-search':trip,'./affiliate':affiliate})
 const compose=load('src/lib/trip-compose.ts',{'./flight-offers':offers})
+const fallback=load('src/lib/trip-fallback.ts',{'./flight-offers':offers,'./affiliate':affiliate,'./trip-planner':planner})
 const failures=load('src/lib/provider-errors.ts'),cache=load('src/lib/provider-cache.ts'),models=load('src/lib/ai-models.ts')
 const i18n=load('src/lib/i18n.ts',{'./brand':load('src/lib/brand.ts'),'./i18n-site':load('src/lib/i18n-site.ts'),'./i18n-trip':load('src/lib/i18n-trip.ts'),'./i18n-tools':load('src/lib/i18n-tools.ts'),'./i18n-planner':load('src/lib/i18n-planner.ts'),'./locales/fr':load('src/lib/locales/fr.ts',{'../i18n-site':load('src/lib/i18n-site.ts'),'../i18n-planner':load('src/lib/i18n-planner.ts')}),'./locales/it':load('src/lib/locales/it.ts',{'../i18n-site':load('src/lib/i18n-site.ts'),'../i18n-planner':load('src/lib/i18n-planner.ts')}),'./locales/es':load('src/lib/locales/es.ts',{'../i18n-site':load('src/lib/i18n-site.ts'),'../i18n-planner':load('src/lib/i18n-planner.ts')})})
 const aiLanguage=load('src/lib/ai-language.ts',{'./i18n':i18n})
@@ -85,8 +86,8 @@ test('trip-ideas route: AI picks destinations, free cached prices give dates, mi
  const env={...process.env},realFetch=global.fetch
  try{
   delete process.env.OPENAI_API_KEY
-  const deps=openai=>({...server,openai,'@/lib/advisor':advisor,'@/lib/trip-planner':planner,'@/lib/itinerary':itinerary,'@/lib/city-lookup':city,'@/lib/affiliate':affiliate,'@/lib/provider-errors':failures,'@/lib/ai-language':aiLanguage,'@/lib/provider-cache':cache,'@/lib/rate-limit':rate,'@/lib/ai-models':models})
-  assert.equal((await load('app/api/trip-ideas/route.ts',deps(class{})).POST({json:async()=>({wish:'Sonne'})})).status,503)
+  const deps=openai=>({...server,openai,'@/lib/advisor':advisor,'@/lib/trip-planner':planner,'@/lib/itinerary':itinerary,'@/lib/city-lookup':city,'@/lib/affiliate':affiliate,'@/lib/provider-errors':failures,'@/lib/ai-language':aiLanguage,'@/lib/provider-cache':cache,'@/lib/rate-limit':rate,'@/lib/ai-models':models,'@/lib/trip-fallback':fallback})
+  assert.equal((await load('app/api/trip-ideas/route.ts',deps(class{})).POST({json:async()=>({wish:'Sonne'})})).status,503,'no AI and no price source: clear 503')
   process.env.OPENAI_API_KEY='test';process.env.TRAVELPAYOUTS_MARKER='819144';process.env.TRAVELPAYOUTS_TOKEN='a'.repeat(32)
   const box={},urls=[]
   global.fetch=async url=>{urls.push(String(url));return Response.json({success:true,currency:'chf',data:String(url).includes('destination=LIS')?[{origin:'ZRH',destination:'LIS',price:180,departure_at:'2099-03-10T10:00:00+01:00',return_at:'2099-03-13T10:00:00+00:00',link:'/search/x'}]:[]})}
@@ -122,4 +123,41 @@ test('trip-compose route returns only offered IDs and hides AI errors',async()=>
   assert.equal(bad.status,502)
   assert.equal((await load('app/api/trip-compose/route.ts',deps(class{})).POST({json:async()=>({...request,flights:[]})})).status,400)
  } finally { if(previous===undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY=previous }
+})
+
+test('without AI the wish is read by rules in several languages',()=>{
+ assert.deepEqual(fallback.readWishLocally('4 Tage Sonne im März, unter 600 CHF ab Zürich'),{budget:600,month:3,nights:3,people:null,originText:'Zürich'})
+ assert.deepEqual(fallback.readWishLocally('Zu zweit eine Woche im Juli von Basel, max. 1’200 Franken'),{budget:1200,month:7,nights:7,people:2,originText:'Basel'})
+ assert.deepEqual(fallback.readWishLocally('5 nights in May from Geneva for 3 people, EUR 800'),{budget:800,month:5,nights:5,people:3,originText:'Geneva'})
+ assert.deepEqual(fallback.readWishLocally('Irgendwo warm'),{budget:null,month:null,nights:null,people:null,originText:null})
+ assert.ok(fallback.originPricesUrl('ZRH','2027-03').includes('origin=ZRH&departure_at=2027-03&return_at=2027-03&one_way=false'))
+ assert.ok(!fallback.originPricesUrl('ZRH','2027-03').includes('destination='))
+})
+
+test('without AI the cheapest real round trips per known destination are proposed, budget first',()=>{
+ const row=(destination,price,dep,ret,extra={})=>({origin:'ZRH',destination,price,departure_at:`${dep}T10:00:00+01:00`,return_at:`${ret}T18:00:00+00:00`,link:'/search/x',...extra})
+ const payload={success:true,currency:'chf',data:[row('LIS',180,'2027-03-10','2027-03-13'),row('LIS',120,'2027-03-11','2027-03-15'),row('MLA',90,'2027-03-12','2027-03-15'),row('MLA',40,'2027-03-01','2027-03-20'),row('XXX',10,'2027-03-02','2027-03-05'),row('ZRH',10,'2027-03-02','2027-03-05')]}
+ const list=fallback.cheapestDestinations(payload,'ZRH',3,'2026-12-09','819144',destinations,100)
+ assert.deepEqual(list.map(d=>d.code),['MLA','LIS'],'within budget first, unknown codes and the origin dropped')
+ assert.equal(list[1].flight.price,180,'an exact stay wins over a cheaper one night longer');assert.match(list[0].flight.link,/marker=819144/)
+ assert.throws(()=>fallback.cheapestDestinations({success:false},'ZRH',3,'2026-12-09','1',destinations,null))
+})
+
+test('trip-ideas falls back to the cheapest real trips when the AI has no credit',async()=>{
+ const env={...process.env},realFetch=global.fetch
+ try{
+  process.env.OPENAI_API_KEY='test';process.env.TRAVELPAYOUTS_MARKER='819144';process.env.TRAVELPAYOUTS_TOKEN='b'.repeat(32)
+  const urls=[]
+  global.fetch=async url=>{urls.push(String(url));return Response.json({success:true,currency:'chf',data:[{origin:'ZRH',destination:'LIS',price:150,departure_at:'2099-03-10T10:00:00+01:00',return_at:'2099-03-13T10:00:00+00:00',link:'/search/y'}]})}
+  class Failing{constructor(){this.chat={completions:{create:async()=>{throw {status:429,code:'insufficient_quota',message:'private billing detail'}}}}}}
+  cache.clearProviderCache()
+  const route=load('app/api/trip-ideas/route.ts',{...server,openai:Failing,'@/lib/advisor':advisor,'@/lib/trip-planner':planner,'@/lib/itinerary':itinerary,'@/lib/city-lookup':{...city,resolveCity:()=>({kind:'found',code:'ZRH',city:'Zürich'}),airportCode:r=>r.code??null},'@/lib/affiliate':affiliate,'@/lib/provider-errors':failures,'@/lib/ai-language':aiLanguage,'@/lib/provider-cache':cache,'@/lib/rate-limit':rate,'@/lib/ai-models':models,'@/lib/trip-fallback':fallback})
+  const res=await route.POST({json:async()=>({wish:'4 Tage Sonne im März, unter 600 CHF ab Zürich',origin:null})})
+  assert.equal(res.status,200)
+  const body=await res.json()
+  assert.equal(body.aiDown,true);assert.equal(body.origin,'ZRH');assert.equal(body.budget,600);assert.equal(body.nights,3)
+  assert.deepEqual(body.ideas.map(i=>i.code),['LIS']);assert.equal(body.ideas[0].flight.price,150);assert.equal(body.ideas[0].reason,'')
+  assert.ok(planner.isTripIdeas(body));assert.ok(!JSON.stringify(body).includes('private'))
+  assert.ok(urls[0].includes('origin=ZRH')&&!urls[0].includes('destination='))
+ } finally { global.fetch=realFetch; for(const k of ['OPENAI_API_KEY','TRAVELPAYOUTS_MARKER','TRAVELPAYOUTS_TOKEN']){ if(env[k]===undefined) delete process.env[k]; else process.env[k]=env[k] } }
 })
