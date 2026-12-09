@@ -32,7 +32,7 @@ test('hotel adapter emits the format used by HotelCard with actual currency and 
 test('hotel handler forwards dates and adults to the provider', async () => {
  const previous = process.env.RAPIDAPI_KEY; process.env.RAPIDAPI_KEY = 'test'
  const calls=[]
- const handler=load('pages/api/hotels.ts',{'../../src/lib/booking-deeplinks':deeplinks,'../../src/lib/hotel-offers':hotels,'../../src/lib/flight-offers':flights,'../../src/lib/trip-search':trip,'../../src/lib/provider-cache':load('src/lib/provider-cache.ts'),'../../src/lib/provider-errors':failures,...noSandbox,axios:{get:async(url,options)=>{calls.push({url,options});return {data:calls.length===1?{status:true,data:[{dest_id:'-1',search_type:'district'},{dest_id:-1746443,search_type:'city'}]}:{status:true,data:{hotels:[]}}}}}}).default
+ const handler=load('pages/api/hotels.ts',{'../../src/lib/booking-deeplinks':deeplinks,'../../src/lib/hotel-offers':hotels,'../../src/lib/flight-offers':flights,'../../src/lib/trip-search':trip,'../../src/lib/serpapi':{serpApiKey:()=>null,searchGoogleHotels:async()=>[]},'../../src/lib/provider-cache':load('src/lib/provider-cache.ts'),'../../src/lib/provider-errors':failures,...noSandbox,axios:{get:async(url,options)=>{calls.push({url,options});return {data:calls.length===1?{status:true,data:[{dest_id:'-1',search_type:'district'},{dest_id:-1746443,search_type:'city'}]}:{status:true,data:{hotels:[]}}}}}}).default
  let status,payload; const res={setHeader(){},status(s){status=s;return this},json(p){payload=p;return this}}
  try { await handler({method:'GET',query:{city:'Berlin',checkin:'2099-01-01',checkout:'2099-01-05',adults:'4'}},res)
  assert.equal(status,200);assert.deepEqual(payload.results,[]);const p=calls[1].options.params;assert.equal(p.adults,'4');assert.equal(p.arrival_date,'2099-01-01');assert.equal(p.departure_date,'2099-01-05');assert.equal(p.dest_id,'-1746443');assert.equal(p.search_type,'city');assert.equal(p.currency_code,'CHF')
@@ -44,7 +44,7 @@ test('hotel access, quota and timeout failures retain distinct HTTP statuses',as
  const previous=process.env.RAPIDAPI_KEY;process.env.RAPIDAPI_KEY='test'
  try {
   for(const [error,expected] of [[{response:{status:403,data:{secret:'private'}}},503],[{response:{status:429}},429],[{code:'ETIMEDOUT'},504]]) {
-   const handler=load('pages/api/hotels.ts',{'../../src/lib/booking-deeplinks':deeplinks,'../../src/lib/hotel-offers':hotels,'../../src/lib/flight-offers':flights,'../../src/lib/trip-search':trip,'../../src/lib/provider-cache':load('src/lib/provider-cache.ts'),'../../src/lib/provider-errors':failures,...noSandbox,axios:{get:async()=>{throw error}}}).default
+   const handler=load('pages/api/hotels.ts',{'../../src/lib/booking-deeplinks':deeplinks,'../../src/lib/hotel-offers':hotels,'../../src/lib/flight-offers':flights,'../../src/lib/trip-search':trip,'../../src/lib/serpapi':{serpApiKey:()=>null,searchGoogleHotels:async()=>[]},'../../src/lib/provider-cache':load('src/lib/provider-cache.ts'),'../../src/lib/provider-errors':failures,...noSandbox,axios:{get:async()=>{throw error}}}).default
    let status,payload;const res={setHeader(){},status(s){status=s;return this},json(p){payload=p;return this}}
    await handler({method:'GET',query:{city:'Berlin',checkin:'2099-01-01',checkout:'2099-01-05',adults:'1'}},res)
    assert.equal(status,expected);assert.ok(!JSON.stringify(payload).includes('private'))
@@ -61,4 +61,22 @@ test('hotel adapter keeps up to 20 hotels with provider stars, review score, cou
  assert.equal(bare.stars,undefined); assert.equal(bare.reviewScore,undefined); assert.equal(bare.reviewCount,undefined); assert.ok(hotels.isHotelOffer(bare))
  assert.equal(hotels.largerPhoto('https://example.com/square60/a.jpg'),'https://example.com/square60/a.jpg')
  assert.equal(hotels.isHotelOffer({...bare,stars:2.5}),false)
+})
+
+test('hotel search: Google Hotels fills the list when Booking.com is out of quota, and both are merged',async()=>{
+ const previous=process.env.RAPIDAPI_KEY;process.env.RAPIDAPI_KEY='test'
+ const google={id:'google:p1',name:'Hotel Spree',address:'',rating:'Google 4.4/5',price:280,currency:'CHF',provider:'google'}
+ const make=(get,hotelsFn)=>load('pages/api/hotels.ts',{'../../src/lib/booking-deeplinks':deeplinks,'../../src/lib/hotel-offers':hotels,'../../src/lib/flight-offers':flights,'../../src/lib/trip-search':trip,'../../src/lib/serpapi':{serpApiKey:()=>'k'.repeat(64),searchGoogleHotels:hotelsFn},'../../src/lib/provider-cache':load('src/lib/provider-cache.ts'),'../../src/lib/provider-errors':failures,...noSandbox,'../../src/lib/city-lookup':{hotelCityName:c=>c},axios:{get}}).default
+ const run=async(handler,checkin)=>{let status,payload;const res={setHeader(){},status(s){status=s;return this},json(p){payload=p;return this}};await handler({method:'GET',query:{city:'Berlin',checkin,checkout:'2099-02-05',adults:'1'}},res);return {status,payload}}
+ try{
+  const quota=async()=>{throw Object.assign(Error('q'),{response:{status:429}})}
+  const filled=await run(make(quota,async()=>[google]),'2099-02-01')
+  assert.equal(filled.status,200);assert.deepEqual(filled.payload.results.map(h=>h.id),['google:p1'])
+  const none=await run(make(quota,async()=>[]),'2099-02-02')
+  assert.equal(none.status,429)
+  const booking={hotel_id:7,property:{name:'Spree Hotel',priceBreakdown:{grossPrice:{value:300,currency:'CHF'}}}}
+  let n=0
+  const both=await run(make(async()=>({data:++n===1?{data:[{dest_id:'1',search_type:'city'}]}:{data:{hotels:[booking]}}}),async()=>[google]),'2099-02-03')
+  assert.equal(both.status,200);assert.equal(both.payload.results.length,1);assert.equal(both.payload.results[0].provider,'google');assert.deepEqual(both.payload.results[0].alsoAt,[{provider:'booking',price:300,currency:'CHF'}])
+ }finally{if(previous===undefined)delete process.env.RAPIDAPI_KEY;else process.env.RAPIDAPI_KEY=previous}
 })

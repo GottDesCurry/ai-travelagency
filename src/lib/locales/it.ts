@@ -118,6 +118,7 @@ export const it: Messages = {
   'price.provider': 'il fornitore',
   'price.perPerson': '≈ {amount} a persona',
   'price.sameFlight': 'Stesso volo presso {provider}: {amount}',
+  'price.sameHotel': 'Stesso hotel presso {provider}: {amount}',
   'price.sameFlightCached': 'Stesso volo presso {provider}: {amount} (visto nelle ultime 48 h)',
   'card.cached': 'Prezzo delle ultime 48 h',
   'card.cachedNote': 'Alcuni viaggiatori hanno trovato questo prezzo nelle ultime 48 ore. Potrebbe essere cambiato; il prezzo attuale è indicato dal fornitore.',

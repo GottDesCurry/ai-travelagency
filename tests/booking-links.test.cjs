@@ -14,7 +14,7 @@ const partnerLinks = load('src/components/usePartnerLinks.ts', {'@/lib/affiliate
 const BookingLink = load('src/components/BookingLink.tsx', {'@/lib/flight-offers':offers,'./I18nProvider':I18n,'./usePartnerLinks':partnerLinks}).default
 const FavoriteButton = load('src/components/FavoriteButton.tsx', {'./I18nProvider':I18n}).default
 const FlightCard = load('src/components/FlightCard.tsx', {'./BookingLink':BookingLink,'./FavoriteButton':FavoriteButton,'next/image':()=>null,'@/lib/flight-offers':offers,'./I18nProvider':I18n}).default
-const HotelCard = load('src/components/HotelCard.tsx', {'./BookingLink':BookingLink,'./FavoriteButton':FavoriteButton,'./FlightCard':{},'next/image':()=>null,'./I18nProvider':I18n,'@/lib/i18n':i18n}).default
+const HotelCard = load('src/components/HotelCard.tsx', {'./BookingLink':BookingLink,'./FavoriteButton':FavoriteButton,'./FlightCard':{},'next/image':()=>null,'./I18nProvider':I18n,'@/lib/i18n':i18n,'@/lib/hotel-offers':load('src/lib/hotel-offers.ts',{'./flight-offers':offers})}).default
 const flight={id:'1',price:120,currency:'CHF',duration:'PT2H',stops:0,departure:{iataCode:'ZRH',at:'2026-12-01T10:00:00'},arrival:{iataCode:'BER',at:'2026-12-01T12:00:00'},airline:'LX',airlineCode:'LX'}
 test('both result cards preserve the provider target and secure new-tab attributes',()=>{
  const target='https://example.com/offer?id=123&adults=4'

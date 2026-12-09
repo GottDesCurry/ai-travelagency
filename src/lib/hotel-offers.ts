@@ -15,11 +15,23 @@ export interface HotelOffer {
   reviewCount?: number
   /** Offer from a provider sandbox: shown, but marked and not bookable. */
   testData?: boolean
+  /** Source that delivered this offer. */
+  provider?: HotelProvider
+  /** The same hotel at other sources (only real provider prices). */
+  alsoAt?: HotelPriceElsewhere[]
+}
+export type HotelProvider = 'booking' | 'google'
+export interface HotelPriceElsewhere { provider: HotelProvider; price: number; currency: string }
+export const HOTEL_PROVIDER_LABELS: Record<HotelProvider, string> = { booking: 'Booking.com', google: 'Google Hotels' }
+const isHotelProvider = (value: unknown): value is HotelProvider => value === 'booking' || value === 'google'
+function isHotelPriceElsewhere(value: unknown): value is HotelPriceElsewhere {
+  const p = record(value)
+  return isHotelProvider(p.provider) && typeof p.price === 'number' && Number.isFinite(p.price) && p.price >= 0 && typeof p.currency === 'string' && /^[A-Z]{3}$/.test(p.currency)
 }
 export function isHotelOffer(value: unknown): value is HotelOffer {
   if (!value || typeof value !== 'object') return false
   const h = value as HotelOffer
-  return typeof h.id === 'string' && typeof h.name === 'string' && !!h.name && typeof h.address === 'string' && typeof h.rating === 'string' && (h.price === null || (typeof h.price === 'number' && Number.isFinite(h.price) && h.price >= 0)) && typeof h.currency === 'string' && /^[A-Z]{3}$/.test(h.currency) && (h.photo === undefined || !!httpsBookingLink(h.photo)) && (h.bookingLink === undefined || !!httpsBookingLink(h.bookingLink)) && (h.testData === undefined || typeof h.testData === 'boolean') && (h.stars === undefined || (Number.isInteger(h.stars) && h.stars >= 1 && h.stars <= 5)) && (h.reviewScore === undefined || (typeof h.reviewScore === 'number' && h.reviewScore > 0 && h.reviewScore <= 10)) && (h.reviewCount === undefined || (Number.isInteger(h.reviewCount) && h.reviewCount >= 0))
+  return typeof h.id === 'string' && typeof h.name === 'string' && !!h.name && typeof h.address === 'string' && typeof h.rating === 'string' && (h.price === null || (typeof h.price === 'number' && Number.isFinite(h.price) && h.price >= 0)) && typeof h.currency === 'string' && /^[A-Z]{3}$/.test(h.currency) && (h.photo === undefined || !!httpsBookingLink(h.photo)) && (h.bookingLink === undefined || !!httpsBookingLink(h.bookingLink)) && (h.testData === undefined || typeof h.testData === 'boolean') && (h.stars === undefined || (Number.isInteger(h.stars) && h.stars >= 1 && h.stars <= 5)) && (h.reviewScore === undefined || (typeof h.reviewScore === 'number' && h.reviewScore > 0 && h.reviewScore <= 10)) && (h.reviewCount === undefined || (Number.isInteger(h.reviewCount) && h.reviewCount >= 0)) && (h.provider === undefined || isHotelProvider(h.provider)) && (h.alsoAt === undefined || (Array.isArray(h.alsoAt) && h.alsoAt.every(isHotelPriceElsewhere)))
 }
 function optionalString(value: unknown): string {
   return typeof value === 'string' ? value : ''
@@ -71,4 +83,31 @@ export function normalizeHotelOffers(payload: unknown): HotelOffer[] {
   }).filter(isHotelOffer)
   if (result.length && !offers.length) throw new Error('No valid hotel offers')
   return offers
+}
+
+/** «Hotel Adlon Kempinski Berlin» and «Adlon Kempinski» → same key (accents, case, «hotel» ignored). */
+export function hotelNameKey(name: string): string {
+  return name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').split(' ').filter(word => word && word !== 'hotel' && word !== 'the').join(' ')
+}
+/**
+ * Merges hotel lists of several sources. The same hotel (same name key, same currency) appears
+ * once with the lower total price; the other source's price is kept in `alsoAt`.
+ */
+export function mergeHotelOffers(lists: HotelOffer[][]): HotelOffer[] {
+  const byKey = new Map<string, HotelOffer>()
+  const result: HotelOffer[] = []
+  for (const list of lists) for (const hotel of list) {
+    const key = `${hotelNameKey(hotel.name)}#${hotel.currency}`
+    const existing = byKey.get(key)
+    if (existing && existing.provider && hotel.provider && existing.provider !== hotel.provider && existing.price !== null && hotel.price !== null) {
+      const [winner, loser] = hotel.price < existing.price ? [hotel, existing] : [existing, hotel]
+      const merged: HotelOffer = { ...winner, alsoAt: [...(winner.alsoAt ?? []), { provider: loser.provider!, price: loser.price!, currency: loser.currency }, ...(loser.alsoAt ?? [])] }
+      result[result.indexOf(existing)] = merged
+      byKey.set(key, merged)
+      continue
+    }
+    if (!existing && hotelNameKey(hotel.name)) byKey.set(key, hotel)
+    result.push(hotel)
+  }
+  return result
 }

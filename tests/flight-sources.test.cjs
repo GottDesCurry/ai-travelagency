@@ -3,7 +3,8 @@ function load(p,deps={}){const m=new Module(p);m.require=name=>deps[name]||requi
 const offers=load('src/lib/flight-offers.ts'),aff=load('src/lib/affiliate.ts'),trip=load('src/lib/trip-search.ts')
 const airportTime=load('src/lib/airport-time.ts',{'../data/airport-timezones.json':require('../src/data/airport-timezones.json')})
 const tp=load('src/lib/travelpayouts.ts',{'./flight-offers':offers,'./affiliate':aff,'./airport-time':airportTime})
-const serp=load('src/lib/serpapi.ts',{'./flight-offers':offers})
+const hotelOffers=load('src/lib/hotel-offers.ts',{'./flight-offers':offers})
+const serp=load('src/lib/serpapi.ts',{'./flight-offers':offers,'./hotel-offers':hotelOffers})
 const deeplinks=load('src/lib/booking-deeplinks.ts'),failures=load('src/lib/provider-errors.ts')
 const json=(body,status=200)=>({ok:status>=200&&status<300,status,json:async()=>body})
 const KEY='a'.repeat(64)
@@ -109,4 +110,29 @@ test('the Google Flights log summary shows the answer shape but no values or key
  const text=serp.describeGoogleFlights({search_metadata:{status:'Success',id:'x'},best_flights:[{flights:[{departure_airport:{id:'ZRH',time:'2027-01-15 10:25'},flight_number:'LX 1234'}],price:180,total_duration:90}],other_flights:[]})
  assert.match(text,/status=Success/);assert.match(text,/best_flights=array\(1\)/);assert.match(text,/price:number/);assert.match(text,/time:"9999-99-99 99:99"/)
  assert.ok(!text.includes('180')&&!text.includes('ZRH')&&!text.includes('1234'))
+})
+
+test('Google Hotels answers become hotel offers with total price, Google score and the hotel website',()=>{
+ const payload={search_metadata:{status:'Success'},properties:[
+  {type:'hotel',name:'Hotel Adlon Kempinski Berlin',property_token:'p1',link:'https://www.kempinski.com/adlon',total_rate:{extracted_lowest:812.4},overall_rating:4.6,reviews:9123,extracted_hotel_class:5,images:[{thumbnail:'https://lh3.googleusercontent.com/a',original_image:'http://insecure.example/a.jpg'}]},
+  {type:'vacation rental',name:'Flat',total_rate:{extracted_lowest:100}},
+  {type:'hotel',name:'Motel One',link:'http://motel-one.example',overall_rating:9}]}
+ const list=serp.readGoogleHotels(payload)
+ assert.equal(list.length,2);assert.ok(list.every(hotelOffers.isHotelOffer))
+ assert.deepEqual(list[0],{id:'google:p1',name:'Hotel Adlon Kempinski Berlin',address:'',rating:'Google 4.6/5',price:812.4,currency:'CHF',photo:'https://lh3.googleusercontent.com/a',bookingLink:'https://www.kempinski.com/adlon',stars:5,reviewCount:9123,provider:'google'})
+ assert.equal(list[1].price,null);assert.equal(list[1].bookingLink,undefined);assert.equal(list[1].rating,'')
+ assert.deepEqual(serp.readGoogleHotels({error:"Google hasn't returned any results for this query."}),[])
+ assert.throws(()=>serp.readGoogleHotels({error:'Invalid API key.'}))
+ const url=new URL(serp.googleHotelsUrl({city:'Berlin',checkin:'2027-01-15',checkout:'2027-01-17',adults:2},KEY))
+ assert.equal(url.searchParams.get('engine'),'google_hotels');assert.equal(url.searchParams.get('q'),'Hotels Berlin');assert.equal(url.searchParams.get('adults'),'2');assert.equal(url.searchParams.get('currency'),'CHF')
+})
+test('the same hotel from Booking.com and Google appears once with the lower price',()=>{
+ const booking={id:'1',name:'Adlon Kempinski',address:'Mitte',rating:'Hervorragend (9.2/10)',price:850,currency:'CHF',provider:'booking',bookingLink:'https://www.booking.com/x'}
+ const google={id:'google:p1',name:'Hotel Adlon Kempinski',address:'',rating:'Google 4.6/5',price:812.4,currency:'CHF',provider:'google'}
+ const other={id:'2',name:'Motel One',address:'',rating:'',price:120,currency:'CHF',provider:'booking'}
+ const merged=hotelOffers.mergeHotelOffers([[booking,other],[google]])
+ assert.deepEqual(merged.map(h=>h.id),['google:p1','2']);assert.deepEqual(merged[0].alsoAt,[{provider:'booking',price:850,currency:'CHF'}])
+ assert.ok(merged.every(hotelOffers.isHotelOffer))
+ assert.equal(hotelOffers.isHotelOffer({...other,alsoAt:[{provider:'kiwi',price:1,currency:'CHF'}]}),false)
+ assert.equal(hotelOffers.hotelNameKey('Hôtel  The Ritz & Co.'),'ritz and co')
 })
