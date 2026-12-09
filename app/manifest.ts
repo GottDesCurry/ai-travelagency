@@ -1,9 +1,10 @@
+import { BRAND } from '@/lib/brand'
 import type { MetadataRoute } from 'next'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Book Repeat – AI Reiseplaner',
-    short_name: 'Book Repeat',
+    name: `${BRAND.name} – AI Reiseplaner`,
+    short_name: BRAND.name,
     description: 'Flüge, Hotels und deine Reise an einem Ort. Gebucht wird beim Anbieter.',
     id: '/',
     start_url: '/',

@@ -9,6 +9,20 @@
 - Der bisherige Bereich «Noch kein Ziel?» ist darin aufgegangen; `/api/advisor` bleibt bestehen. Texte in allen 6 Sprachen (`src/lib/i18n-planner.ts`).
 - Nicht live geprüft: Aviasales `prices_for_dates` mit Monat (`departure_at=YYYY-MM`, `return_at=YYYY-MM`, `one_way=false`).
 
+## 2026-12-09 – Übersetzungslücken geschlossen
+
+- Startseite unten («Deine nächste Reise», «Worauf hast du Lust?» mit Lissabon/Barcelona/Island), Hinweise zur Verfügbarkeit, Suchstatus («Suche beendet …»), Hinweise zum Reisewunsch und Meldungen zur Stadterkennung in allen sechs Sprachen.
+- Fehlermeldungen der Server (deutsch) werden in `src/lib/error-i18n.ts` in die Oberflächensprache übersetzt; unbekannte deutsche Meldungen werden zu «Etwas hat nicht geklappt …», damit nie ein halb deutscher Bildschirm entsteht.
+
+## 2026-12-09 – Startklar: Name an einer Stelle, Rechtstexte, 404
+
+- Name und Firmendaten stehen nur noch in `src/lib/brand.ts` (`BRAND`, `COMPANY`). Texte in allen Sprachen nutzen `{site}`, die Rechtstexte `{site}`, `{company}`, `{address}`, `{email}`. Speicherschlüssel `book-repeat:*` bleiben absichtlich gleich (sonst gingen gespeicherte Daten der Besucher verloren).
+- Datenschutzerklärung neu nach DSG/DSGVO: alle Empfänger mit Land (Vercel, RapidAPI, SerpApi, Travelpayouts, Viator, OpenAI), Bilder von Anbieterservern, lokaler Speicher, Cookie «lang», Partnerskript, Rechte, EDÖB.
+- AGB neu: Vergleichsseite statt Vermittlung, Buchung beim Anbieter, KI-Hinweis, Partnerlinks beeinflussen die Reihenfolge nicht.
+- Impressum mit Rechtsform und Hinweis «kein Reiseveranstalter»; Kontakt und Hilfe aktualisiert (ohne «Beta-Test»-Sprache).
+- Rechtstexte zeigen in anderen Sprachen den Hinweis «nur auf Deutsch».
+- Eigene 404-Seite in allen sechs Sprachen.
+
 ## 2026-12-09 – Zielseiten für Google
 
 - 32 Routenseiten `/fluege/<von>-<nach>` (Zürich, Genf, Basel → beliebte Ziele) mit zwischengespeicherten Aviasales-Preisen nach Monat/Abflugtag und Viator-Aktivitäten; ohne Daten kein Preis. Übersicht `/fluege`, Footer-Link.

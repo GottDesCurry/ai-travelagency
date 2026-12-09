@@ -1,4 +1,5 @@
 import type { Messages } from '../i18n'
+import { siteFr } from '../i18n-site'
 import { plannerFr } from '../i18n-planner'
 
 // Français. TypeScript checks that every key of the German source is translated.
@@ -9,7 +10,7 @@ export const fr: Messages = {
   'nav.help': 'Aide',
   'nav.main': 'Navigation principale',
   'nav.skip': 'Aller au contenu',
-  'nav.home': 'Accueil Book Repeat',
+  'nav.home': 'Accueil {site}',
   'nav.language': 'Langue',
   'footer.tagline': 'Moins d’organisation. Plus d’expériences.',
   'footer.claim': 'Découvrir vols et hôtels. Réserver chez le prestataire.',
@@ -198,7 +199,7 @@ export const fr: Messages = {
   'checkout.total': 'Total selon les prestataires',
   'checkout.open': 'Reste à réserver',
   'checkout.totalShort': 'Total',
-  'checkout.payment': 'Tu paies directement chaque prestataire. Book Repeat ne reçoit ni argent ni données de carte. Les prix sont ceux de l’enregistrement, sans conversion ; le prestataire affiche le prix valable et s’il s’entend par personne ou pour tous.',
+  'checkout.payment': 'Tu paies directement chaque prestataire. {site} ne reçoit ni argent ni données de carte. Les prix sont ceux de l’enregistrement, sans conversion ; le prestataire affiche le prix valable et s’il s’entend par personne ou pour tous.',
   'fav.title': 'Favoris · {n}',
   'fav.note': 'Enregistré uniquement dans ce navigateur. Les prix datent du moment de l’enregistrement et peuvent avoir changé.',
   'fav.savedAt': 'enregistré le {date}',
@@ -349,7 +350,7 @@ export const fr: Messages = {
   'adv.needOrigin': 'Pour les prix des vols, saisis plus haut le lieu et la date de départ.',
   'adv.note': 'L’IA propose seulement des destinations et ne cite aucun prix. Les prix viennent directement du prestataire (prix le plus bas autour de ta date).',
   'partner.badge': 'Lien partenaire',
-  'partner.disclosure': 'Publicité : certains liens sont des liens partenaires. Si tu réserves par leur biais, Book Repeat peut recevoir une commission du prestataire. Ton prix reste le même.',
+  'partner.disclosure': 'Publicité : certains liens sont des liens partenaires. Si tu réserves par leur biais, {site} peut recevoir une commission du prestataire. Ton prix reste le même.',
   'deals.eyebrow': 'AUSSI SUR AVIASALES',
   'deals.title': 'Comparer les prix des vols sur Aviasales',
   'deals.from': 'dès {amount} par personne',
@@ -385,5 +386,6 @@ export const fr: Messages = {
   'extras.luggage.text': 'Dépose tes valises en ville quand ta chambre n’est pas encore prête.',
   'extras.delay.title': 'Vol retardé ou annulé ?',
   'extras.delay.text': 'Vérifie si tu as droit à une indemnisation selon les droits des passagers de l’UE.',
+  ...siteFr,
   ...plannerFr,
 }

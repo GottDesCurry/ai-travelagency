@@ -9,6 +9,7 @@ import { isCalendarDay, moveTrip, type CalendarDay } from '@/lib/flight-calendar
 import { requestJson } from '@/lib/search-client'
 import { flightQuery } from '@/lib/trip-search'
 import { useI18n } from './I18nProvider'
+import { localizeError } from '@/lib/error-i18n'
 
 export interface SearchedTrip { origin: string; destination: string; date: string; returnDate: string; people: number }
 export interface AlternativeSearch { origin?: string; destination?: string; date?: string; returnDate?: string; people?: number }
@@ -25,7 +26,7 @@ async function oneWay(origin: string, destination: string, date: string, people:
 }
 
 export default function PriceCheck({ flights, trip, disabled, onSearch, watch }: { flights: FlightOffer[]; trip: SearchedTrip; disabled?: boolean; onSearch: (change: AlternativeSearch) => void; watch?: WatchControl }) {
-  const { t, format } = useI18n()
+  const { t, format, locale } = useI18n()
   const chf = (value: number, currency: string) => amount(value, currency, format)
   const minutesText = (total: number) => { const h = Math.floor(total / 60), m = total % 60; return h ? `${h} ${t('unit.hours')}${m ? ` ${m} ${t('unit.minutes')}` : ''}` : `${m} ${t('unit.minutes')}` }
   const insights = priceInsights(flights)
@@ -81,7 +82,7 @@ export default function PriceCheck({ flights, trip, disabled, onSearch, watch }:
       <div>
         <p className="lever-title">{t('pc.otherDays')}</p>
         {!calendar && <button type="button" className="secondary-button" disabled={disabled || calendarState === 'loading'} onClick={() => void loadCalendar()}>{calendarState === 'loading' ? t('pc.loadingPrices') : t('pc.showDays')}</button>}
-        {calendarState === 'error' && <p role="status" className="subtle-note">{calendarError}</p>}
+        {calendarState === 'error' && <p role="status" className="subtle-note">{localizeError(calendarError, locale, t)}</p>}
         {calendar && calendar.length === 0 && <p role="status" className="subtle-note">{t('pc.noDays')}</p>}
         {calendar && calendar.length > 0 && <div className="calendar-row" role="group" aria-label={t('pc.dayGroup')}>
           {calendar.map(day => {
@@ -97,7 +98,7 @@ export default function PriceCheck({ flights, trip, disabled, onSearch, watch }:
         <p className="lever-title">{t('pc.splitTitle')}</p>
         {!split && <button type="button" className="secondary-button" disabled={disabled || splitState === 'loading'} onClick={() => void loadSplit()}>{splitState === 'loading' ? t('pc.splitLoading') : t('pc.splitCompare')}</button>}
         {splitState === 'none' && <p role="status" className="subtle-note">{t('pc.splitNone')}</p>}
-        {splitState === 'error' && <p role="status" className="subtle-note">{splitError}</p>}
+        {splitState === 'error' && <p role="status" className="subtle-note">{localizeError(splitError, locale, t)}</p>}
         {split && <div role="status" className="split-result">
           <p><strong>{split.saving !== null && split.saving > 0 ? t('pc.splitCheaper', { amount: chf(split.saving, split.split.currency) }) : split.saving !== null ? t('pc.splitDearer', { amount: chf(-split.saving, split.split.currency) }) : t('pc.splitFound')}</strong></p>
           <p>{t('pc.splitDetail', { outAirline: split.split.outbound.airline, outPrice: chf(split.split.outbound.price, split.split.currency), inAirline: split.split.inbound.airline, inPrice: chf(split.split.inbound.price, split.split.currency), total: chf(split.split.total, split.split.currency) })}</p>

@@ -6,7 +6,7 @@ const advisor=load('src/lib/advisor.ts',{'./flight-offers':offers})
 const planner=load('src/lib/trip-planner.ts',{'./flight-offers':offers,'./advisor':advisor,'./itinerary':itinerary,'./trip-search':trip,'./affiliate':affiliate})
 const compose=load('src/lib/trip-compose.ts',{'./flight-offers':offers})
 const failures=load('src/lib/provider-errors.ts'),cache=load('src/lib/provider-cache.ts')
-const i18n=load('src/lib/i18n.ts',{'./i18n-trip':load('src/lib/i18n-trip.ts'),'./i18n-tools':load('src/lib/i18n-tools.ts'),'./i18n-planner':load('src/lib/i18n-planner.ts'),'./locales/fr':load('src/lib/locales/fr.ts',{'../i18n-planner':load('src/lib/i18n-planner.ts')}),'./locales/it':load('src/lib/locales/it.ts',{'../i18n-planner':load('src/lib/i18n-planner.ts')}),'./locales/es':load('src/lib/locales/es.ts',{'../i18n-planner':load('src/lib/i18n-planner.ts')})})
+const i18n=load('src/lib/i18n.ts',{'./brand':load('src/lib/brand.ts'),'./i18n-site':load('src/lib/i18n-site.ts'),'./i18n-trip':load('src/lib/i18n-trip.ts'),'./i18n-tools':load('src/lib/i18n-tools.ts'),'./i18n-planner':load('src/lib/i18n-planner.ts'),'./locales/fr':load('src/lib/locales/fr.ts',{'../i18n-site':load('src/lib/i18n-site.ts'),'../i18n-planner':load('src/lib/i18n-planner.ts')}),'./locales/it':load('src/lib/locales/it.ts',{'../i18n-site':load('src/lib/i18n-site.ts'),'../i18n-planner':load('src/lib/i18n-planner.ts')}),'./locales/es':load('src/lib/locales/es.ts',{'../i18n-site':load('src/lib/i18n-site.ts'),'../i18n-planner':load('src/lib/i18n-planner.ts')})})
 const aiLanguage=load('src/lib/ai-language.ts',{'./i18n':i18n})
 const destinations=[{code:'ZRH',city:'Zürich',country:'Schweiz'},{code:'LIS',city:'Lissabon',country:'Portugal'},{code:'MLA',city:'Malta',country:'Malta'}]
 

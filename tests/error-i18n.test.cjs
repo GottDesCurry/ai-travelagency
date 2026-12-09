@@ -1,0 +1,20 @@
+const test=require('node:test'),assert=require('node:assert/strict'),ts=require('typescript'),fs=require('node:fs'),Module=require('node:module')
+function load(p,deps={}){const m=new Module(p);m.require=name=>deps[name]||require(name);m._compile(ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText,p);return m.exports}
+const site=load('src/lib/i18n-site.ts')
+const i=load('src/lib/i18n.ts',{'./brand':load('src/lib/brand.ts'),'./i18n-site':site,'./i18n-trip':load('src/lib/i18n-trip.ts'),'./i18n-tools':load('src/lib/i18n-tools.ts'),'./i18n-planner':load('src/lib/i18n-planner.ts'),'./locales/fr':load('src/lib/locales/fr.ts',{'../i18n-site':site,'../i18n-planner':load('src/lib/i18n-planner.ts')}),'./locales/it':load('src/lib/locales/it.ts',{'../i18n-site':site,'../i18n-planner':load('src/lib/i18n-planner.ts')}),'./locales/es':load('src/lib/locales/es.ts',{'../i18n-site':site,'../i18n-planner':load('src/lib/i18n-planner.ts')})})
+const e=load('src/lib/error-i18n.ts')
+test('German server messages are shown in the visitor language, German stays German',()=>{
+ const en=key=>i.translate('en',key)
+ assert.equal(e.localizeError('Die Flugsuche ist noch nicht konfiguriert.','en',en),en('error.unavailable'))
+ assert.equal(e.localizeError('Der Suchanbieter hat sein Anfragelimit erreicht. Bitte später erneut versuchen.','en',en),en('error.busy'))
+ assert.equal(e.localizeError('Der KI-Reiseberater ist derzeit nicht verfügbar.','en',en),en('error.ai'))
+ assert.equal(e.localizeError('Zu viele Anfragen in kurzer Zeit. Bitte in einigen Minuten erneut versuchen.','en',en),en('error.busy'))
+ assert.equal(e.localizeError('Irgendwas Neues ist schiefgelaufen, bitte warten.','en',en),en('error.generic'))
+ assert.equal(e.localizeError('Die Flugsuche ist noch nicht konfiguriert.','de',en),'Die Flugsuche ist noch nicht konfiguriert.')
+ assert.equal(e.localizeError('The day plan was incomplete.','en',en),'The day plan was incomplete.')
+ assert.equal(e.localizeError('Het dagplan was onvolledig, probeer die opnieuw.','nl',key=>i.translate('nl',key)),'Het dagplan was onvolledig, probeer die opnieuw.')
+})
+test('every validation message of the search form has a translation',()=>{
+ for(const message of ['Bitte ein gültiges Reisedatum ab heute wählen.','Für Hotels bitte ein Abreisedatum wählen.','Das Enddatum muss nach dem Startdatum liegen (Hotels: mindestens eine Nacht).','Bitte ein Reiseziel eingeben.','Bitte einen Abflugort eingeben.','Bitte zwei unterschiedliche Städte oder gültige Flughafencodes eingeben.','Bitte 1–9 Erwachsene und mindestens eine Suchoption wählen.'])
+  assert.notEqual(e.errorKey(message),'error.generic',message)
+})

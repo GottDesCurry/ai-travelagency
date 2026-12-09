@@ -7,6 +7,7 @@ import { I18nProvider, LanguageSwitcher } from '@/components/I18nProvider'
 import { LOCALE_COOKIE, pickLocale, translate, type MessageKey } from '@/lib/i18n'
 import ServiceWorker from '@/components/ServiceWorker'
 import { travelpayoutsDriveScript } from '@/lib/affiliate'
+import { BRAND, COMPANY } from '@/lib/brand'
 import { siteUrl } from '@/lib/site'
 import { Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
@@ -16,17 +17,17 @@ const geistMono = Geist_Mono({ variable: '--font-geist-mono', subsets: ['latin']
 
 export const metadata = {
   metadataBase: new URL(siteUrl()),
-  title: 'Book Repeat – AI Reiseplaner',
-  description: 'Book Repeat – Dein smarter KI-gestützter Reiseplaner für Flüge & Hotels',
+  title: `${BRAND.name} – AI Reiseplaner`,
+  description: `${BRAND.name} – Dein smarter KI-gestützter Reiseplaner für Flüge & Hotels`,
   keywords: ['Reise', 'Flugsuche', 'Hotelsuche', 'KI', 'AI', 'Travelplanner'],
   openGraph: {
-    title: 'Book Repeat – AI Reiseplaner',
+    title: `${BRAND.name} – AI Reiseplaner`,
     description: 'Nutze künstliche Intelligenz für optimale Flug- und Hotelangebote.',
     url: siteUrl(),
-    siteName: 'Book Repeat',
+    siteName: BRAND.name,
     locale: 'de_CH'
   } satisfies Partial<Metadata['openGraph']>,
-  appleWebApp: { capable: true, title: 'Book Repeat', statusBarStyle: 'black-translucent' },
+  appleWebApp: { capable: true, title: BRAND.name, statusBarStyle: 'black-translucent' },
   icons: { apple: '/icons/apple-touch-icon.png' }
 } satisfies Metadata
 
@@ -45,7 +46,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <I18nProvider locale={locale}><FlightExperience>
         <a href="#main-content" className="skip-link">{t('nav.skip')}</a>
         <header className="site-header">
-          <Link href="/" className="wordmark" aria-label={t('nav.home')}><span className="brand-icon" aria-hidden="true">b.</span>book repeat<span className="brand-dot" aria-hidden="true">.</span></Link>
+          <Link href="/" className="wordmark" aria-label={t('nav.home')}><span className="brand-icon" aria-hidden="true">{BRAND.initial}</span>{BRAND.wordmark}<span className="brand-dot" aria-hidden="true">.</span></Link>
           <nav aria-label={t('nav.main')}>
             <Link href="/#reise-suche">{t('nav.plan')}</Link>
             <Link href="/#entdecken">{t('nav.discover')}</Link>
@@ -57,7 +58,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         </header>
         <main id="main-content" tabIndex={-1}>{children}</main>
         <footer className="site-footer">
-          <div><Link href="/" className="wordmark">book repeat.</Link><p>{t('footer.tagline')}</p><p>{t('footer.claim')}</p></div>
+          <div><Link href="/" className="wordmark">{BRAND.wordmark}.</Link><p>{t('footer.tagline')}</p><p>{t('footer.claim')}</p></div>
           <nav aria-label={t('footer.nav')}>
             <Link href="/fluege">{t('footer.routes')}</Link>
             <Link href="/hilfe">{t('footer.help')}</Link>
@@ -68,7 +69,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             <Link href="/kontakt">{t('footer.contact')}</Link>
           </nav>
           <p className="footer-note footer-disclosure" id="werbehinweis">{t('partner.disclosure')}</p>
-          <p className="footer-note">© {new Date().getFullYear()} Book Repeat – Spechtenstrasse 28, 6036 Dierikon</p>
+          <p className="footer-note">© {new Date().getFullYear()} {BRAND.name} – {COMPANY.street}, {COMPANY.city}</p>
         </footer>
         </FlightExperience></I18nProvider>
       </body>

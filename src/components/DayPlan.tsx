@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react'
 import { requestJson } from '@/lib/search-client'
 import { useI18n } from './I18nProvider'
+import { localizeError } from '@/lib/error-i18n'
 import { INTERESTS, MAX_PLAN_DAYS, isItinerary, planDays, type Interest, type Itinerary } from '@/lib/itinerary'
 
 export default function DayPlan({ destination, date, returnDate, people, onSave, saved = false }: { destination: string; date: string; returnDate: string; people: number; onSave?: (plan: Itinerary) => void; saved?: boolean }) {
@@ -41,7 +42,7 @@ export default function DayPlan({ destination, date, returnDate, people, onSave,
         <button type="button" className="primary-button" disabled={!ready || loading} aria-busy={loading} onClick={() => void create()}>{loading ? t('plan.creating') : plan ? t('plan.recreate') : t('plan.create')}</button>
         {loading && <button type="button" className="secondary-button" onClick={() => { active.current?.abort(); active.current = null; setLoading(false) }}>{t('plan.cancel')}</button>}
       </div>
-      {error && <p role="alert" className="notice">{error}</p>}
+      {error && <p role="alert" className="notice">{localizeError(error, locale, t)}</p>}
       {plan && <div className="itinerary" aria-live="polite">
         <p>{plan.summary}</p>
         <p className="subtle-note">{t('plan.aiNote')}</p>

@@ -1,9 +1,11 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { isServiceStatus, type ServiceStatus } from '@/lib/service-status'
+import { useI18n } from '@/components/I18nProvider'
 
 /** Tells visitors before they search whether flight/hotel search and the AI are switched on. */
 export default function ServiceNotice() {
+  const { t } = useI18n()
   const [status, setStatus] = useState<ServiceStatus | null>(null)
   useEffect(() => {
     const controller = new AbortController()
@@ -15,8 +17,8 @@ export default function ServiceNotice() {
   }, [])
   if (!status || (status.search && status.ai && !status.testMode)) return null
   return <div className="service-notice" role="status">
-    {!status.search && <p><strong>Beta-Hinweis:</strong> Die Flug- und Hotelsuche ist in dieser Version noch nicht freigeschaltet. Du kannst die Seite ansehen und Suchen vorbereiten; Angebote erscheinen, sobald der Anbieterzugang aktiv ist.</p>}
-    {status.testMode && <p><strong>Testumgebung:</strong> Angebote stammen aus den Sandboxes von Duffel bzw. Nuitée. Es sind Testdaten, sie sind nicht buchbar.</p>}
-    {status.search && !status.ai && <p>Die KI-Erkennung des Reisewunschs ist gerade nicht verfügbar. Bitte fülle die Felder direkt aus – die Suche funktioniert trotzdem.</p>}
+    {!status.search && <p><strong>{t('service.notice')}:</strong> {t('service.searchOff')}</p>}
+    {status.testMode && <p><strong>{t('service.testLabel')}:</strong> {t('service.testText')}</p>}
+    {status.search && !status.ai && <p>{t('service.aiOff')}</p>}
   </div>
 }

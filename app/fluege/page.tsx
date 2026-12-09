@@ -1,3 +1,4 @@
+import { BRAND } from '@/lib/brand'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { SEO_ORIGINS, SEO_ROUTES } from '@/lib/seo-routes'
@@ -6,7 +7,7 @@ import { siteUrl } from '@/lib/site'
 export function generateMetadata(): Metadata {
   const url = `${siteUrl()}/fluege`
   const description = 'Beliebte Flugrouten ab Zürich, Genf und Basel: zuletzt gefundene Preise nach Monat und Abflugtag, dazu Hotels und Aktivitäten am Ziel.'
-  return { title: 'Günstige Flüge ab der Schweiz | book repeat', description, alternates: { canonical: url }, openGraph: { title: 'Günstige Flüge ab der Schweiz', description, url, siteName: 'book repeat', locale: 'de_CH', type: 'website' } }
+  return { title: `Günstige Flüge ab der Schweiz | ${BRAND.wordmark}`, description, alternates: { canonical: url }, openGraph: { title: 'Günstige Flüge ab der Schweiz', description, url, siteName: BRAND.wordmark, locale: 'de_CH', type: 'website' } }
 }
 
 export default function RoutesPage() {
