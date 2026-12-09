@@ -4,6 +4,7 @@ import { readComposition, validateComposeRequest, MAX_PICKED_TOURS } from '@/lib
 import { aiInputFailure } from '@/lib/provider-errors'
 import { aiLanguage, requestLocale } from '@/lib/ai-language'
 import type { Locale } from '@/lib/i18n'
+import { AI_MODELS } from '@/lib/ai-models'
 import { allowRequest, routeClient, RATE_LIMIT_MESSAGE } from '@/lib/rate-limit'
 
 const system = (language: Locale) => `Du bist ein Reiseberater und stellst aus echten Angeboten eine Reise zusammen. Antworte ${aiLanguage(language)}. ` +
@@ -23,7 +24,7 @@ export async function POST(req: NextRequest) {
   const { request } = input
   try {
     const response = await new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 25000, maxRetries: 0 }).chat.completions.create({
-      model: 'gpt-4o', response_format: { type: 'json_object' }, temperature: 0.2, max_tokens: 500,
+      model: AI_MODELS.rank, response_format: { type: 'json_object' }, temperature: 0.2, max_tokens: 500,
       messages: [{ role: 'system', content: system(requestLocale(body)) }, { role: 'user', content: JSON.stringify({ wunsch: request.wish, budget_chf_pro_person: request.budget, personen: request.people, naechte: request.nights, fluege: request.flights, hotels: request.hotels, aktivitaeten: request.tours }) }],
     })
     let parsed: unknown = null

@@ -7,7 +7,8 @@ import { airports } from '@/lib/city-lookup'
 import { travelpayoutsConfig } from '@/lib/affiliate'
 import { aiInputFailure, safeReason } from '@/lib/provider-errors'
 import { aiLanguage, requestLocale } from '@/lib/ai-language'
-import { cacheKey, readCache, writeCache } from '@/lib/provider-cache'
+import { AI_CACHE_MS, cacheKey, readCache, writeCache } from '@/lib/provider-cache'
+import { AI_MODELS } from '@/lib/ai-models'
 import type { Locale } from '@/lib/i18n'
 import { allowRequest, routeClient, RATE_LIMIT_MESSAGE } from '@/lib/rate-limit'
 
@@ -48,13 +49,16 @@ export async function POST(req: NextRequest) {
   const input = validatePlannerRequest(body)
   if (!input.ok) return NextResponse.json({ error: input.error }, { status: 400 })
   if (!process.env.OPENAI_API_KEY) return NextResponse.json({ error: 'Der KI-Reiseplaner ist derzeit nicht verfügbar. Bitte nutze die Suche oben.' }, { status: 503 })
-  if (!allowRequest('ai', routeClient(req))) return NextResponse.json({ error: RATE_LIMIT_MESSAGE }, { status: 429 })
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Zurich' })
-  let parsed: unknown = null
-  try {
+  const language = requestLocale(body)
+  // The same wish gets the same AI answer for a few hours; prices below are always looked up fresh.
+  const aiKey = cacheKey('ai-trip-ideas', { wish: input.request.wish.toLowerCase(), origin: input.request.origin ?? '', language, today })
+  let parsed: unknown = readCache(aiKey, (value): value is object => !!value && typeof value === 'object') ?? null
+  if (!parsed) try {
+    if (!allowRequest('ai', routeClient(req))) return NextResponse.json({ error: RATE_LIMIT_MESSAGE }, { status: 429 })
     const response = await new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 30000, maxRetries: 0 }).chat.completions.create({
-      model: 'gpt-4o', response_format: { type: 'json_object' }, temperature: 0.4, max_tokens: 1200,
-      messages: [{ role: 'system', content: system(requestLocale(body), today) }, { role: 'user', content: JSON.stringify({ wunsch: input.request.wish, abflug_formular: input.request.origin, ziele: DESTINATIONS }) }],
+      model: AI_MODELS.write, response_format: { type: 'json_object' }, temperature: 0.4, max_tokens: 1200,
+      messages: [{ role: 'system', content: system(language, today) }, { role: 'user', content: JSON.stringify({ wunsch: input.request.wish, abflug_formular: input.request.origin, ziele: DESTINATIONS }) }],
     })
     try { parsed = JSON.parse(response.choices[0]?.message.content || '') } catch { parsed = null }
   } catch (error) {
@@ -65,6 +69,7 @@ export async function POST(req: NextRequest) {
   const facts = readWishFacts(parsed, DESTINATIONS, today)
   const origin = facts.origin ?? input.request.origin
   const advice = readAdvice(parsed, DESTINATIONS.filter(item => item.code !== origin), origin)
+  if (advice) writeCache(aiKey, parsed, Date.now(), AI_CACHE_MS)
   if (!advice) return NextResponse.json({ error: 'Die KI hat keine passenden Ziele geliefert. Bitte den Wunsch anders formulieren.' }, { status: 502 })
   const assumed: Assumed[] = []
   if (!facts.origin && !input.request.origin) assumed.push('origin')

@@ -5,7 +5,7 @@ const itinerary=load('src/lib/itinerary.ts',{'./flight-offers':offers,'./trip-se
 const advisor=load('src/lib/advisor.ts',{'./flight-offers':offers})
 const planner=load('src/lib/trip-planner.ts',{'./flight-offers':offers,'./advisor':advisor,'./itinerary':itinerary,'./trip-search':trip,'./affiliate':affiliate})
 const compose=load('src/lib/trip-compose.ts',{'./flight-offers':offers})
-const failures=load('src/lib/provider-errors.ts'),cache=load('src/lib/provider-cache.ts')
+const failures=load('src/lib/provider-errors.ts'),cache=load('src/lib/provider-cache.ts'),models=load('src/lib/ai-models.ts')
 const i18n=load('src/lib/i18n.ts',{'./brand':load('src/lib/brand.ts'),'./i18n-site':load('src/lib/i18n-site.ts'),'./i18n-trip':load('src/lib/i18n-trip.ts'),'./i18n-tools':load('src/lib/i18n-tools.ts'),'./i18n-planner':load('src/lib/i18n-planner.ts'),'./locales/fr':load('src/lib/locales/fr.ts',{'../i18n-site':load('src/lib/i18n-site.ts'),'../i18n-planner':load('src/lib/i18n-planner.ts')}),'./locales/it':load('src/lib/locales/it.ts',{'../i18n-site':load('src/lib/i18n-site.ts'),'../i18n-planner':load('src/lib/i18n-planner.ts')}),'./locales/es':load('src/lib/locales/es.ts',{'../i18n-site':load('src/lib/i18n-site.ts'),'../i18n-planner':load('src/lib/i18n-planner.ts')})})
 const aiLanguage=load('src/lib/ai-language.ts',{'./i18n':i18n})
 const destinations=[{code:'ZRH',city:'Zürich',country:'Schweiz'},{code:'LIS',city:'Lissabon',country:'Portugal'},{code:'MLA',city:'Malta',country:'Malta'}]
@@ -85,7 +85,7 @@ test('trip-ideas route: AI picks destinations, free cached prices give dates, mi
  const env={...process.env},realFetch=global.fetch
  try{
   delete process.env.OPENAI_API_KEY
-  const deps=openai=>({...server,openai,'@/lib/advisor':advisor,'@/lib/trip-planner':planner,'@/lib/itinerary':itinerary,'@/lib/city-lookup':city,'@/lib/affiliate':affiliate,'@/lib/provider-errors':failures,'@/lib/ai-language':aiLanguage,'@/lib/provider-cache':cache,'@/lib/rate-limit':rate})
+  const deps=openai=>({...server,openai,'@/lib/advisor':advisor,'@/lib/trip-planner':planner,'@/lib/itinerary':itinerary,'@/lib/city-lookup':city,'@/lib/affiliate':affiliate,'@/lib/provider-errors':failures,'@/lib/ai-language':aiLanguage,'@/lib/provider-cache':cache,'@/lib/rate-limit':rate,'@/lib/ai-models':models})
   assert.equal((await load('app/api/trip-ideas/route.ts',deps(class{})).POST({json:async()=>({wish:'Sonne'})})).status,503)
   process.env.OPENAI_API_KEY='test';process.env.TRAVELPAYOUTS_MARKER='819144';process.env.TRAVELPAYOUTS_TOKEN='a'.repeat(32)
   const box={},urls=[]
@@ -112,7 +112,7 @@ test('trip-compose route returns only offered IDs and hides AI errors',async()=>
  const previous=process.env.OPENAI_API_KEY
  try{
   process.env.OPENAI_API_KEY='test'
-  const deps=openai=>({...server,openai,'@/lib/trip-compose':compose,'@/lib/provider-errors':failures,'@/lib/ai-language':aiLanguage,'@/lib/rate-limit':rate})
+  const deps=openai=>({...server,openai,'@/lib/trip-compose':compose,'@/lib/provider-errors':failures,'@/lib/ai-language':aiLanguage,'@/lib/rate-limit':rate,'@/lib/ai-models':models})
   const request={wish:'Sonne',budget:null,people:2,nights:3,flights:compose.flightChoices([flight('f1',100)]),hotels:compose.hotelChoices([hotel('h1',200,8)]),tours:[]}
   const box={}
   const ok=await load('app/api/trip-compose/route.ts',deps(client({flightId:'f1',hotelId:'h1',tourCodes:[],why:'Passt.'},box))).POST({json:async()=>request})
