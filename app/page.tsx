@@ -124,8 +124,12 @@ export default function Home() {
     const params = new URLSearchParams(window.location.search)
     const from = params.get('von') ?? '', to = params.get('nach') ?? ''
     if (/^[A-Z]{3}$/.test(from)) setOrigin(from)
-    if (/^[A-Z]{3}$/.test(to)) setDestination(to)
+    if (/^[A-Z]{3}$/.test(to)) { setDestination(to); destinationChosen.current = true }
   }, [])
+  // A wish without a destination goes to the AI trip planner, unless the visitor chose the
+  // destination in the form (typed, from a link, an idea or a saved search): the form default is no choice.
+  const destinationChosen = useRef(false)
+  const [plannerRequest, setPlannerRequest] = useState<{ wish: string; id: number } | null>(null)
   const searchInProgress = useRef(false)
   const activeSearch = useRef<AbortController | null>(null)
   useEffect(() => () => activeSearch.current?.abort(), [])
@@ -157,6 +161,7 @@ export default function Home() {
     let newReturnDate = returnDate
     let newPeople = people
     const notes: string[] = []
+    let toPlanner = false
 
     try {
       if (prompt.trim() !== '') {
@@ -170,7 +175,8 @@ export default function Home() {
 
         if (parsed.origin) { newOrigin = parsed.origin; setOrigin(parsed.origin) }
         else if (searchFlights) notes.push(t('prompt.noOrigin', { value: newOrigin }))
-        if (parsed.destination) { newDestination = parsed.destination; setDestination(parsed.destination) }
+        if (parsed.destination) { newDestination = parsed.destination; setDestination(parsed.destination); destinationChosen.current = true }
+        else if (!destinationChosen.current) toPlanner = true
         else notes.push(t('prompt.noDestination', { value: newDestination }))
         if (!parsed.date) notes.push(newDate ? t('prompt.noDateUsed', { value: newDate }) : t('prompt.noDate'))
         if (!parsed.people) notes.push(t('prompt.noPeople', { n: newPeople }))
@@ -193,6 +199,13 @@ export default function Home() {
           const reason = err instanceof Error && /KI|Reise|Zeichen/.test(err.message) ? ` (${localizeError(err.message, locale, t)})` : ''
           notes.push(t('prompt.failed') + reason)
         }
+      }
+      if (toPlanner) {
+        // «4 Tage Sonne im März» names no destination: the planner suggests some with real prices.
+        setPromptWarning(t('tp.fromSearch'))
+        setPlannerRequest({ wish: prompt.trim().slice(0, 500), id: Date.now() })
+        document.getElementById('trip-planner-title')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' })
+        return
       }
 
       setPromptWarning(notes.join(' '))
@@ -277,7 +290,7 @@ export default function Home() {
   const searchAlternative = (change: AlternativeSearch) => {
     if (loading) return
     if (change.origin) setOrigin(change.origin)
-    if (change.destination) setDestination(change.destination)
+    if (change.destination) { setDestination(change.destination); destinationChosen.current = true }
     if (change.date) setDate(change.date)
     if (change.returnDate !== undefined) setReturnDate(change.returnDate)
     if (change.people) setPeople(change.people)
@@ -312,7 +325,7 @@ export default function Home() {
   const advisorOrigin = useMemo(() => airportCode(resolveCity(origin)), [origin])
 
   const chooseDestination = (code: string) => {
-    setDestination(code)
+    setDestination(code); destinationChosen.current = true
     setPrompt('')
     const field = document.getElementById('destination')
     field?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'center' })
@@ -334,7 +347,7 @@ export default function Home() {
               <p className="form-note">{t('search.promptNote')}</p>
               <div className="field-grid">
                 <label htmlFor="origin"><span className="field-label">{t('search.origin')}</span><input id="origin" {...fieldAccessibility('origin')} value={origin} maxLength={120} onChange={event => setOrigin(event.target.value)} placeholder="ZRH / Zürich" className="travel-input"/></label>
-                <label htmlFor="destination"><span className="field-label">{t('search.destination')}</span><input id="destination" {...fieldAccessibility('destination')} value={destination} maxLength={120} onChange={event => setDestination(event.target.value)} placeholder="BER / Berlin" className="travel-input"/></label>
+                <label htmlFor="destination"><span className="field-label">{t('search.destination')}</span><input id="destination" {...fieldAccessibility('destination')} value={destination} maxLength={120} onChange={event => { setDestination(event.target.value); destinationChosen.current = true }} placeholder="BER / Berlin" className="travel-input"/></label>
                 <label htmlFor="departure-date"><span className="field-label">{t('search.departure')}</span><input id="departure-date" {...fieldAccessibility('departure-date')} type="date" min={today || undefined} value={date} onChange={event => setDate(event.target.value)} className="travel-input"/></label>
                 <label htmlFor="return-date"><span className="field-label">{t('search.return')}</span><input id="return-date" {...fieldAccessibility('return-date')} type="date" min={date || today || undefined} value={returnDate} onChange={event => setReturnDate(event.target.value)} className="travel-input"/></label>
                 <label htmlFor="adults"><span className="field-label">{t('search.adults')}</span><input id="adults" {...fieldAccessibility('adults')} type="number" min={1} max={9} step={1} value={people || ''} onChange={event => setPeople(Number(event.target.value))} className="travel-input"/></label>
@@ -356,7 +369,7 @@ export default function Home() {
             {hotelDone && !hotelError && hotelResults.length === 0 && <p role="status" className="empty-results">{t('search.noHotels')}</p>}
           </form>
           <SavedSearches current={{ origin, destination, date, returnDate, people, searchFlights, searchHotels }} disabled={loading} onRestore={value => {
-            setOrigin(value.origin); setDestination(value.destination); setDate(value.date); setReturnDate(value.returnDate)
+            setOrigin(value.origin); setDestination(value.destination); destinationChosen.current = true; setDate(value.date); setReturnDate(value.returnDate)
             setPeople(value.people); setSearchFlights(value.searchFlights); setSearchHotels(value.searchHotels); setPrompt('')
             setFlightResults([]); setRecommendedFlightIds([]); setPromptWarning(''); setHotelResults([]); setHotelFilters(NO_HOTEL_FILTERS); setError(''); setInvalidFields([]); setFlightError(''); setHotelError(''); setFlightDone(false); setHotelDone(false)
             setFlightFilters(NO_FLIGHT_FILTERS); setFlightSort('best')
@@ -371,7 +384,7 @@ export default function Home() {
       <p className="subtle-note" style={{ marginTop: 16 }}>{t('beta.note')}</p>
       <Link href="/kontakt#beta-feedback" className="feedback-link">{t('beta.feedback')}</Link>
     </section>
-    <TripPlanner origin={advisorOrigin} people={people} disabled={loading} onSave={myTrip.replace} onOpenSearch={search => { setSearchFlights(true); setSearchHotels(true); searchAlternative(search) }}/>
+    <TripPlanner origin={advisorOrigin} people={people} disabled={loading} request={plannerRequest} onSave={myTrip.replace} onOpenSearch={search => { setSearchFlights(true); setSearchHotels(true); searchAlternative(search) }}/>
     {combination && <section className="section-wrap" aria-labelledby="combination-title">
       <div className="combination-card">
         <p className="eyebrow">GÜNSTIGSTE KOMBINATION</p>

@@ -39,7 +39,7 @@ async function fetchTours(params: URLSearchParams, signal: AbortSignal): Promise
 const settled = <T,>(promise: Promise<T>, fallback: T, signal: AbortSignal) => promise.catch(error => { if (signal.aborted) throw error; return fallback })
 
 /** «Ganze Reise aus einem Satz»: AI ideas with cached prices, then a package from real offers. */
-export default function TripPlanner({ origin, people, disabled, onSave, onOpenSearch }: { origin: string | null; people: number; disabled?: boolean; onSave: (trip: MyTrip) => void; onOpenSearch: (search: PlannerSearch) => void }) {
+export default function TripPlanner({ origin, people, disabled, request, onSave, onOpenSearch }: { origin: string | null; people: number; disabled?: boolean; request?: { wish: string; id: number } | null; onSave: (trip: MyTrip) => void; onOpenSearch: (search: PlannerSearch) => void }) {
   const { t, format, locale } = useI18n()
   const [wish, setWish] = useState('')
   const [ideas, setIdeas] = useState<TripIdeas | null>(null)
@@ -56,17 +56,26 @@ export default function TripPlanner({ origin, people, disabled, onSave, onOpenSe
   const nightsText = (n: number) => n === 1 ? t('tp.night') : t('tp.nights', { n })
   const peopleText = (n: number) => n === 1 ? t('price.person') : t('price.people', { n })
 
-  const ask = async () => {
+  const ask = async (text = wish) => {
     active.current?.abort()
     const controller = new AbortController(); active.current = controller
     setLoading(true); setError(''); setIdeas(null); setBuild(null); setSaved(false)
     try {
-      const data = await requestJson('/api/trip-ideas', { method: 'POST', signal: controller.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ wish, origin, people, language: locale }) }, 45000)
+      const data = await requestJson('/api/trip-ideas', { method: 'POST', signal: controller.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ wish: text, origin, people, language: locale }) }, 45000)
       if (!isTripIdeas(data)) throw new Error(t('tp.invalid'))
       setIdeas(data)
     } catch (err) { if (!controller.signal.aborted) setError(err instanceof Error ? err.message : t('tp.down')) }
     finally { if (active.current === controller) { active.current = null; setLoading(false) } }
   }
+
+  // A wish from the main search without a destination is planned here.
+  const latestAsk = useRef(ask)
+  useEffect(() => { latestAsk.current = ask })
+  useEffect(() => {
+    if (!request) return
+    setWish(request.wish)
+    void latestAsk.current(request.wish)
+  }, [request])
 
   const compose = async (idea: TripIdea, trip: TripIdeas) => {
     if (!trip.origin) return

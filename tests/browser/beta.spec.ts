@@ -511,6 +511,22 @@ test('one sentence becomes a whole trip from real offers and goes into «Meine R
  await expect(page.locator('.trip-bar')).toContainText('Flug · Hotel · Tagesplan')
  await expect(page.locator('.trip-bar')).toContainText(/510[.,]00 CHF/)
 })
+test('a wish without a destination in the main search goes to the trip planner instead of the form default',async({page})=>{
+ let flightCalls=0;let ideasBody:unknown=null
+ await page.route('**/api/parse-trip',route=>route.fulfill({json:{origin:'Zürich',date:'2099-03-01',returnDate:'2099-03-05'}}))
+ await page.route('**/api/flights-aggregated?*',route=>{flightCalls++;return route.fulfill({json:[]})})
+ await page.route('**/api/trip-ideas',async route=>{ideasBody=JSON.parse(route.request().postData()||'{}');await route.fulfill({json:{intro:'Sonnige Ziele im März.',budget:600,month:3,nights:4,people:1,origin:'ZRH',interests:[],assumed:[],ideas:[{code:'LIS',city:'Lissabon',country:'Portugal',reason:'Mild und sonnig.',date:'2099-03-10',returnDate:'2099-03-14',datesFrom:'prices',flight:{price:180,currency:'CHF',link:'https://www.aviasales.com/search/x?marker=1'}}]}})})
+ await page.goto('/')
+ await page.getByLabel('Reisewunsch (optional)').fill('4 Tage Sonne im März, unter 600 CHF ab Zürich')
+ await page.getByRole('button',{name:'Suche starten'}).click()
+ await expect(page.getByText(/Du hast kein konkretes Reiseziel genannt/)).toBeVisible()
+ const planner=page.getByRole('region',{name:/Ein Satz genügt/})
+ await expect(planner).toContainText('Lissabon')
+ await expect(planner.getByLabel('Dein Reisewunsch')).toHaveValue('4 Tage Sonne im März, unter 600 CHF ab Zürich')
+ expect(ideasBody).toMatchObject({wish:'4 Tage Sonne im März, unter 600 CHF ab Zürich'})
+ expect(flightCalls).toBe(0)
+ await expect(page.getByText(/Kein Reiseziel im Reisewunsch erkannt/)).toHaveCount(0)
+})
 test('when the AI is down the planner shows the cheapest real trips and says so',async({page})=>{
  await page.route('**/api/trip-ideas',route=>route.fulfill({json:{intro:'',budget:600,month:3,nights:3,people:1,origin:'ZRH',interests:[],assumed:['people'],aiDown:true,ideas:[{code:'LIS',city:'Lissabon',country:'Portugal',reason:'',date:'2099-03-10',returnDate:'2099-03-13',datesFrom:'prices',flight:{price:150,currency:'CHF',link:'https://www.aviasales.com/search/y?marker=1'}}]}}))
  await page.goto('/')
