@@ -23,13 +23,14 @@ export default async function DatenschutzPage() {
           Datenschutz-Einstellungen
         </h2>
         <p className="mb-3">
-          Gemäss unserer Datenschutzerklärung verwendet Book Repeat nur technisch
-          notwendige Cookies. Optionale Analyse- oder Marketing-Cookies sind
-          derzeit nicht vorgesehen.
+          Book Repeat selbst setzt nur technisch notwendige Cookies. Analyse-Cookies
+          verwenden wir nicht. Partnerlinks und das Partnerskript von Travelpayouts
+          können Cookies des Partnernetzwerks setzen, um Buchungen zuzuordnen
+          (siehe Abschnitt 5 der Datenschutzerklärung).
         </p>
         <p className="mb-3">Wenn du eine Suche ausdrücklich speicherst, werden deren Formularangaben lokal in diesem Browser abgelegt. Du kannst einzelne oder alle gespeicherten Suchen auf der Startseite löschen. Es erfolgt keine Kontosynchronisierung.</p>
         <p>
-          Deshalb gibt es aktuell keine optionalen Cookie-Einstellungen.
+          Optionale Cookie-Einstellungen gibt es auf unserer Seite derzeit nicht.
           Informationen zur Verarbeitung deiner Daten und zu deinen Rechten
           findest du in der nachfolgenden Datenschutzerklärung.
         </p>

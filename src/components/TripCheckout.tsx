@@ -4,11 +4,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { BOOKED_KEY, checkoutSteps, checkoutSummary, decodeBooked, encodeBooked, type BookedState } from '@/lib/trip-checkout'
 import type { MyTrip } from '@/lib/my-trip'
 import { useI18n } from './I18nProvider'
+import { usePartnerLinks } from './usePartnerLinks'
 
 const money = (value: number, currency: string, format: string) => `${value.toLocaleString(format, { minimumFractionDigits: 2 })} ${currency}`
 
 export default function TripCheckout({ trip, onRemove }: { trip: MyTrip; onRemove: (part: 'flight' | 'hotel') => void }) {
   const { t, format } = useI18n()
+  const partner = usePartnerLinks()
   const steps = useMemo(() => checkoutSteps(trip), [trip])
   const [booked, setBooked] = useState<BookedState>({})
   useEffect(() => { try { setBooked(decodeBooked(localStorage.getItem(BOOKED_KEY))) } catch { setBooked({}) } }, [])
@@ -40,7 +42,7 @@ export default function TripCheckout({ trip, onRemove }: { trip: MyTrip; onRemov
           </div>
           <div className="checkout-actions">
             {step.link
-              ? <a href={step.link} target="_blank" rel="noopener noreferrer" className={isBooked ? 'secondary-button' : 'primary-button'}>{t('checkout.book', { part: t(`part.${step.part}`), host: step.host })}<span className="sr-only"> {t('checkout.newWindow')}</span></a>
+              ? <a href={partner(step.link)} target="_blank" rel={partner(step.link) === step.link ? 'noopener noreferrer' : 'sponsored noopener noreferrer'} className={isBooked ? 'secondary-button' : 'primary-button'}>{t('checkout.book', { part: t(`part.${step.part}`), host: step.host })}<span className="sr-only"> {t('checkout.newWindow')}</span></a>
               : <p className="subtle-note">{t('checkout.noLink')}</p>}
             <label className="checkout-check"><input type="checkbox" checked={isBooked} onChange={() => toggle(step.key)}/> {t('checkout.booked')}</label>
             <button type="button" className="text-sm underline" onClick={() => onRemove(step.part)} aria-label={t('checkout.removeLabel', { part: t(`part.${step.part}`) })}>{t('checkout.remove')}</button>

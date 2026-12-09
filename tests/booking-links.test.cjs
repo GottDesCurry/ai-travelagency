@@ -9,7 +9,9 @@ function load(path, dependencies = {}) {
 const offers = load('src/lib/flight-offers.ts')
 const i18n = load('src/lib/i18n.ts', {'./i18n-trip':load('src/lib/i18n-trip.ts'),'./i18n-tools':load('src/lib/i18n-tools.ts'),'./locales/fr':load('src/lib/locales/fr.ts'),'./locales/it':load('src/lib/locales/it.ts'),'./locales/es':load('src/lib/locales/es.ts')})
 const I18n = load('src/components/I18nProvider.tsx', {'@/lib/i18n':i18n,'next/navigation':{useRouter:()=>({refresh(){}})}})
-const BookingLink = load('src/components/BookingLink.tsx', {'@/lib/flight-offers':offers,'./I18nProvider':I18n}).default
+const affiliate = load('src/lib/affiliate.ts')
+const partnerLinks = load('src/components/usePartnerLinks.ts', {'@/lib/affiliate':affiliate,'@/lib/flight-offers':offers})
+const BookingLink = load('src/components/BookingLink.tsx', {'@/lib/flight-offers':offers,'./I18nProvider':I18n,'./usePartnerLinks':partnerLinks}).default
 const FavoriteButton = load('src/components/FavoriteButton.tsx', {'./I18nProvider':I18n}).default
 const FlightCard = load('src/components/FlightCard.tsx', {'./BookingLink':BookingLink,'./FavoriteButton':FavoriteButton,'next/image':()=>null,'@/lib/flight-offers':offers,'./I18nProvider':I18n}).default
 const HotelCard = load('src/components/HotelCard.tsx', {'./BookingLink':BookingLink,'./FavoriteButton':FavoriteButton,'./FlightCard':{},'next/image':()=>null,'./I18nProvider':I18n,'@/lib/i18n':i18n}).default

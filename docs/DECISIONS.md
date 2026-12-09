@@ -16,3 +16,5 @@
 | 2026-11-28 | Duffel (Flüge) und Nuitée/LiteAPI (Hotels) zusätzlich, vorerst nur Sandbox und nur Suche | Freigabe Betreiber; Ziel: echte Buchbarkeit auf einer Seite und Provision (Nuitée-Aufschlag). RapidAPI bleibt für die Live-Beta. Live-Schlüssel werden im Code ignoriert. |
 | 2026-12-08 | Keine «Bestpreis-Garantie»; stattdessen Preis-Check, Preiskalender, Nachbarflughäfen, Stadtsuche und Mehrquellen-Vergleich | Mit einer Datenquelle ist «nirgends günstiger» nicht beweisbar; jede Zahl kommt aus echten Angeboten |
 | 2026-12-08 | Preiskalender und Nachbarflughäfen nur auf Klick | Normale Suche verbraucht nicht mehr RapidAPI-Kontingent |
+| 2026-12-08 | Stufe 1 Geld verdienen: Partnerprogramme (Travelpayouts, Viator) statt eigener Zahlung | Freigabe Betreiber; kein Haftungsrisiko als Reiseveranstalter, alles weiter auf einer Seite. Eigene Buchung (Nuitée-Marge, Duffel-Gebühr, Stripe) erst mit Firma und Rechtsprüfung |
+| 2026-12-08 | Partnerlinks serverseitig über `/api/go`, nur zu freigegebenen Seiten | Kennungen bleiben auf dem Server, kein offener Redirect, Rückfall auf normalen Link |

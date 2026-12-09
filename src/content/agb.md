@@ -6,6 +6,8 @@ Diese AGB regeln die Nutzung der Plattform "Book Repeat" (nachfolgend "Anbieter"
 **2. Leistungsgegenstand**
 Book Repeat ist eine Vermittlungsplattform. Sie stellt Informationen über Flüge, Hotels und ggf. weitere Reiseleistungen zur Verfügung. Der Anbieter selbst ist **nicht Vertragspartner** für gebuchte Leistungen, sondern leitet den Nutzer an Drittanbieter weiter (z. B. Reiseportale, Fluggesellschaften oder Hotelanbieter).
 
+Für Buchungen über einige dieser Links erhält Book Repeat vom Anbieter eine Provision (Partnerlinks). Der Preis für den Nutzer ändert sich dadurch nicht. Partnerlinks sind auf der Website gekennzeichnet.
+
 **3. Vertragsschluss bei Drittanbietern**
 Die Buchung und der Vertragsschluss erfolgen ausschließlich zwischen dem Nutzer und dem Drittanbieter. Für diese Buchungen gelten die AGB und Richtlinien des jeweiligen Anbieters. Book Repeat haftet nicht für Vertragsdurchführung, Verfügbarkeit oder Qualität der Leistung.
 

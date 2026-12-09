@@ -20,11 +20,13 @@ async function run() {
    await delay(250)
   }
   assert.ok(ready,'Server did not become ready')
-  const html=await (await fetch(base)).text();assert.ok(html.includes('Erwachsene (1'));assert.ok(html.includes('Buchung und Zahlung erfolgen beim Anbieter.'))
+  const html=await (await fetch(base)).text();assert.ok(html.includes('Erwachsene (1'));assert.ok(html.includes('Buchung und Zahlung erfolgen beim Anbieter.'));assert.ok(!html.includes('tpembars.com'),'Drive script must stay off without TRAVELPAYOUTS_DRIVE')
   for(const path of ['/meine-reise','/hilfe','/kontakt','/impressum','/datenschutz','/agb']) {const response=await fetch(base+path);assert.equal(response.status,200,path)}
   const contact=await (await fetch(base+'/kontakt')).text();assert.ok(!contact.includes('<form'));assert.ok(contact.includes('mailto:info@book-repeat.ch'))
   const home=await (await fetch(base)).text();for(const path of ['/partner','/firmeninfo'])assert.ok(!home.includes('href="'+path+'"'))
-  const status=await (await fetch(base+'/api/status')).json();assert.deepEqual(status,{search:false,ai:false,testMode:false})
+  const status=await (await fetch(base+'/api/status')).json();assert.deepEqual(status,{search:false,ai:false,testMode:false,partners:{flightPrices:false,links:false,activities:false}})
+  const go=await fetch(base+'/api/go?u='+encodeURIComponent('https://evil.example/'),{redirect:'manual'});assert.equal(go.status,400)
+  const plainGo=await fetch(base+'/api/go?u='+encodeURIComponent('https://www.booking.com/searchresults.html?ss=Berlin'),{redirect:'manual'});assert.equal(plainGo.status,302);assert.equal(plainGo.headers.get('location'),'https://www.booking.com/searchresults.html?ss=Berlin')
   const plan=await fetch(base+'/api/itinerary',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({destination:'Berlin',date:'2099-01-01',returnDate:'2099-01-03',people:1,interests:[]})});assert.equal(plan.status,503)
   const badPlan=await fetch(base+'/api/itinerary',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});assert.equal(badPlan.status,400)
   const cases=[

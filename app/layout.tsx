@@ -6,6 +6,7 @@ import FlightExperience from '@/components/FlightExperience'
 import { I18nProvider, LanguageSwitcher } from '@/components/I18nProvider'
 import { LOCALE_COOKIE, pickLocale, translate, type MessageKey } from '@/lib/i18n'
 import ServiceWorker from '@/components/ServiceWorker'
+import { travelpayoutsDriveScript } from '@/lib/affiliate'
 import { Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
 
@@ -33,8 +34,10 @@ export const viewport: Viewport = { themeColor: '#050c1c' }
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const locale = pickLocale((await cookies()).get(LOCALE_COOKIE)?.value, (await headers()).get('accept-language'))
   const t = (key: MessageKey) => translate(locale, key)
+  const drive = travelpayoutsDriveScript()
   return (
     <html lang={locale}>
+      {drive && <head><script async src={drive} data-cmp-ab="2"/></head>}
       <body className={`${geistSans.variable} ${geistMono.variable}`}>
         <ServiceWorker/>
         <noscript><p className="notice">{t('noscript')}</p></noscript>
@@ -62,6 +65,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             <Link href="/agb#terms">{t('footer.terms')}</Link>
             <Link href="/kontakt">{t('footer.contact')}</Link>
           </nav>
+          <p className="footer-note footer-disclosure" id="werbehinweis">{t('partner.disclosure')}</p>
           <p className="footer-note">© {new Date().getFullYear()} Book Repeat – Spechtenstrasse 28, 6036 Dierikon</p>
         </footer>
         </FlightExperience></I18nProvider>

@@ -32,6 +32,7 @@ Live: Workflow «Live check (manual)» (Repository-Secret `RAPIDAPI_KEY`, option
 3. **OpenAI-Guthaben**: ohne Guthaben laufen KI-Suche, KI-Ranking und Tagesplan nicht; die normale Suche funktioniert weiter.
 4. **Duffel / Nuitée**: nur Sandbox freigegeben; Sandbox-Schlüssel fehlen noch.
 5. Vor echtem Verkauf: Schweizer Pauschalreiserecht prüfen.
+6. **Partnerprogramme**: Konten bei Travelpayouts und Viator anlegen, Variablen in Vercel setzen (siehe [AFFILIATE_SETUP.md](AFFILIATE_SETUP.md)); danach Live-Prüfung der Felder.
 
 ## Funktionsstand
 
