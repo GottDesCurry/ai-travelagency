@@ -566,7 +566,7 @@ test('partner links: Aviasales prices and Viator activities are marked, booking 
  expect(toursQuery).toContain('iata=BER');expect(toursQuery).toContain('start=2099-01-01')
  await expect(page.getByRole('link',{name:'Zum Hotelangebot'})).toHaveAttribute('href','/api/go?u='+encodeURIComponent('https://www.booking.com/searchresults.html?ss=Hotel%20Spree'))
  const extras=page.getByRole('region',{name:'Alles Weitere für deine Reise nach Berlin'})
- for(const [name,link] of [['Zu Economybookings','https://www.economybookings.com/'],['Zu Kiwitaxi','https://kiwitaxi.com/'],['Zu Airalo','https://www.airalo.com/'],['Zu Tiqets','https://www.tiqets.com/'],['Zu Radical Storage','https://radicalstorage.com/'],['Zu AirHelp','https://www.airhelp.com/']])await expect(extras.getByRole('link',{name})).toHaveAttribute('href','/api/go?u='+encodeURIComponent(link))
+ for(const [name,link] of [['Zu Economybookings','https://www.economybookings.com/'],['Zu Kiwitaxi','https://kiwitaxi.com/'],['Zu Airalo','https://www.airalo.com/germany-esim'],['Zu Tiqets','https://www.tiqets.com/'],['Zu Radical Storage','https://radicalstorage.com/'],['Zu AirHelp','https://www.airhelp.com/']])await expect(extras.getByRole('link',{name})).toHaveAttribute('href','/api/go?u='+encodeURIComponent(link))
  await expect(extras.getByRole('heading',{name:'Flug verspätet oder annulliert?'})).toBeVisible()
  await expect(extras.getByText(/Preise, Verfügbarkeit und Buchung siehst du direkt beim Anbieter/)).toBeVisible()
  await expect(page.locator('#werbehinweis')).toContainText('Partnerlinks')
