@@ -33,9 +33,9 @@ export async function searchFlights(query: Query): Promise<SearchResult> {
   // (no multiplied estimates). For more travellers the page shows them per person separately.
   const travelpayouts = travelpayoutsConfig()
   const aviasales = travelpayouts?.token && context.adults === 1 ? travelpayouts : null
-  // Google Flights (SerpApi): whether its price covers all travellers is not verified yet, so
-  // for now it is asked for one traveller only.
-  const serpApi = context.adults === 1 ? serpApiKey() : null
+  // Google Flights (SerpApi) is asked with the number of adults; like Google Flights itself it
+  // returns the price for all of them together (see docs/API_INTEGRATIONS.md).
+  const serpApi = serpApiKey()
   if (!duffel && !hasRapid && !aviasales && !serpApi) return invalid('Die Flugsuche ist noch nicht konfiguriert.', 503)
   // Every configured source is searched in parallel and the results are compared in one list.
   // A source that fails does not hide the offers of the others; only if no source has an offer
