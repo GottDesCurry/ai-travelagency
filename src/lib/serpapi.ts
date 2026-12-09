@@ -1,0 +1,139 @@
+import { isoDuration, record, type FlightLeg, type FlightOffer, type FlightSegment } from './flight-offers'
+
+// Google Flights through SerpApi (operator approval 2026-12-09, free plan: 250 searches a month,
+// no costs). Google Flights compares airlines and booking sites live. Search only: the link
+// opens the same search on Google Flights, where the traveller picks a booking site.
+// Field names follow serpapi.com/google-flights-api; not yet checked against the live API.
+const API = 'https://serpapi.com/search.json'
+type Env = Record<string, string | undefined>
+type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
+
+export interface GoogleFlightsQuery { origin: string; destination: string; date: string; returnDate?: string; adults: number }
+
+// For a round trip SerpApi lists outbound flights first; the return flights of one outbound
+// flight need a further search each. To stay within the free plan only the cheapest outbound
+// flights get that follow-up.
+export const ROUND_TRIP_OUTBOUNDS = 2
+
+export function serpApiKey(env: Env = process.env): string | null {
+  const key = env.SERPAPI_KEY?.trim()
+  return key && /^[A-Za-z0-9]{32,128}$/.test(key) ? key : null
+}
+
+export function googleFlightsUrl(query: GoogleFlightsQuery, key: string, departureToken?: string): string {
+  const params = new URLSearchParams({
+    engine: 'google_flights', departure_id: query.origin, arrival_id: query.destination, outbound_date: query.date,
+    type: query.returnDate ? '1' : '2', currency: 'CHF', hl: 'de', gl: 'ch', adults: String(query.adults), travel_class: '1', sort_by: '2',
+  })
+  if (query.returnDate) params.set('return_date', query.returnDate)
+  if (departureToken) params.set('departure_token', departureToken)
+  params.set('api_key', key)
+  return `${API}?${params}`
+}
+
+/** Only a Google Flights search page may be linked (no redirect pages on google.com). */
+export function googleFlightsLink(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' && url.hostname === 'www.google.com' && url.pathname.startsWith('/travel/flights') && !url.username && !url.password && !url.port ? url.href : undefined
+  } catch { return undefined }
+}
+
+const airportCode = (value: unknown) => {
+  const id = record(value).id
+  return typeof id === 'string' && /^[A-Z]{3}$/.test(id) ? id : null
+}
+// «2027-01-15 10:25» (local airport time, no zone) → «2027-01-15T10:25:00».
+const localTime = (value: unknown) => {
+  const time = record(value).time
+  if (typeof time !== 'string') return null
+  const match = /^(\d{4}-\d{2}-\d{2}) (\d{1,2}):(\d{2})$/.exec(time)
+  if (!match) return null
+  const at = `${match[1]}T${match[2].padStart(2, '0')}:${match[3]}:00`
+  return Number.isFinite(Date.parse(at)) ? at : null
+}
+const positiveMinutes = (value: unknown) => typeof value === 'number' && Number.isInteger(value) && value > 0 && value < 96 * 60 ? value : null
+
+function leg(value: unknown): FlightLeg | null {
+  const option = record(value)
+  if (!Array.isArray(option.flights) || !option.flights.length) return null
+  const segments: FlightSegment[] = []
+  let airline = '', airlineLogo: string | undefined
+  for (const raw of option.flights) {
+    const flight = record(raw)
+    const from = airportCode(flight.departure_airport), to = airportCode(flight.arrival_airport)
+    const departure = localTime(flight.departure_airport), arrival = localTime(flight.arrival_airport)
+    if (!from || !to || !departure || !arrival) return null
+    const number = typeof flight.flight_number === 'string' ? flight.flight_number.trim() : ''
+    const code = /^([A-Z0-9]{2})\s?\d{1,4}$/.exec(number)?.[1] ?? ''
+    if (!airline && typeof flight.airline === 'string') airline = flight.airline
+    if (!airlineLogo && typeof flight.airline_logo === 'string' && flight.airline_logo.startsWith('https://')) airlineLogo = flight.airline_logo
+    segments.push({ departure: { iataCode: from, at: departure }, arrival: { iataCode: to, at: arrival }, airlineCode: code })
+  }
+  const total = positiveMinutes(option.total_duration)
+  if (!total) return null
+  return {
+    duration: isoDuration(total * 60), stops: segments.length - 1, departure: segments[0].departure, arrival: segments[segments.length - 1].arrival,
+    airline: airline || segments[0].airlineCode || 'Unbekannt', airlineCode: segments[0].airlineCode, ...(airlineLogo ? { airlineLogo } : {}), segments,
+  }
+}
+
+export interface GoogleOption { leg: FlightLeg; price: number; departureToken?: string }
+export interface GoogleFlightsPage { options: GoogleOption[]; link?: string }
+
+/** Reads one SerpApi Google Flights answer. An error answer or unknown envelope throws. */
+export function readGoogleFlights(payload: unknown): GoogleFlightsPage {
+  const body = record(payload)
+  if (typeof body.error === 'string') throw new Error('SerpApi error')
+  const meta = record(body.search_metadata)
+  if (meta.status !== 'Success') throw new Error('Unexpected SerpApi response')
+  const lists = [body.best_flights, body.other_flights].filter(Array.isArray)
+  const options: GoogleOption[] = []
+  for (const list of lists) for (const raw of list) {
+    const item = record(raw)
+    const price = item.price
+    if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0) continue
+    const parsed = leg(item)
+    if (!parsed) continue
+    options.push({ leg: parsed, price, ...(typeof item.departure_token === 'string' && item.departure_token ? { departureToken: item.departure_token } : {}) })
+  }
+  const link = googleFlightsLink(meta.google_flights_url)
+  return { options, ...(link ? { link } : {}) }
+}
+
+function offer(outbound: FlightLeg, inbound: FlightLeg | null, price: number, link: string | undefined): FlightOffer {
+  const id = `google:${[outbound, inbound].filter((item): item is FlightLeg => !!item).map(item => item.segments.map(s => `${s.airlineCode}${s.departure.iataCode}${s.departure.at.slice(0, 16)}`).join('-')).join('_')}`
+  return {
+    id, price, currency: 'CHF', duration: outbound.duration, stops: outbound.stops, departure: outbound.departure, arrival: outbound.arrival,
+    airline: outbound.airline, airlineCode: outbound.airlineCode, outboundLeg: outbound, ...(inbound ? { returnLeg: inbound } : {}),
+    ...(link ? { bookingLink: link } : {}), provider: 'google',
+  }
+}
+
+async function page(url: string, fetchImpl: FetchLike): Promise<GoogleFlightsPage> {
+  const response = await fetchImpl(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) })
+  // The key is part of the URL (SerpApi's format): only the status leaves this function.
+  if (!response.ok) throw Object.assign(new Error('SerpApi request failed'), { response: { status: response.status } })
+  return readGoogleFlights(await response.json())
+}
+
+/**
+ * Google Flights offers for the shared result list. One-way: one search. Round trip: one search
+ * for the outbound flights plus one per cheapest outbound flight for its return flights; the
+ * price of a return option is the round-trip price Google shows for that pair.
+ */
+export async function searchGoogleFlights(key: string, query: GoogleFlightsQuery, fetchImpl: FetchLike = fetch): Promise<FlightOffer[]> {
+  const first = await page(googleFlightsUrl(query, key), fetchImpl)
+  const outbound = first.options.filter(option => option.leg.departure.at.slice(0, 10) === query.date)
+  if (!query.returnDate) return outbound.map(option => offer(option.leg, null, option.price, first.link)).sort((a, b) => a.price - b.price)
+  const returnDate = query.returnDate
+  const cheapest = outbound.filter(option => option.departureToken).sort((a, b) => a.price - b.price).slice(0, ROUND_TRIP_OUTBOUNDS)
+  const pairs = await Promise.all(cheapest.map(async option => {
+    try {
+      const back = await page(googleFlightsUrl(query, key, option.departureToken), fetchImpl)
+      return back.options.filter(item => item.leg.departure.at.slice(0, 10) === returnDate).map(item => offer(option.leg, item.leg, item.price, back.link ?? first.link))
+    } catch { return [] }
+  }))
+  return pairs.flat().sort((a, b) => a.price - b.price)
+}

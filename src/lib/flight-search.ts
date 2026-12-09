@@ -6,6 +6,9 @@ import { validateTravelDates, validAdults } from './trip-search'
 import { duffelTestToken } from './sandbox-providers'
 import { bookingFlightLink, placeId } from './booking-deeplinks'
 import { searchDuffel } from './duffel'
+import { travelpayoutsConfig, type TravelpayoutsConfig } from './affiliate'
+import { searchCachedOffers } from './travelpayouts'
+import { searchGoogleFlights, serpApiKey } from './serpapi'
 
 type Query = Record<string, unknown>
 type SearchResult = { status: number; body: FlightOffer[] | { error: string }; cached?: boolean }
@@ -25,17 +28,58 @@ export async function searchFlights(query: Query): Promise<SearchResult> {
   if (dateError) return invalid(dateError)
   const duffel = duffelTestToken()
   const hasRapid = Boolean(process.env.RAPIDAPI_KEY)
-  if (!duffel && !hasRapid) return invalid('Die Flugsuche ist noch nicht konfiguriert.', 503)
   const context = { origin, destination, date: String(date), ...(typeof returnDate === 'string' && returnDate ? { returnDate } : {}), adults: Number(adults) }
-  // Every configured source is searched in parallel and the results are compared. A source
-  // that fails does not hide the offers of the others; only if all fail is the search an error.
-  const results = await Promise.all([
-    ...(hasRapid ? [searchBooking(context)] : []),
-    ...(duffel ? [searchDuffelSource(duffel, context)] : []),
-  ])
+  // Aviasales cached prices are per adult, so they join the list only for one traveller
+  // (no multiplied estimates). For more travellers the page shows them per person separately.
+  const travelpayouts = travelpayoutsConfig()
+  const aviasales = travelpayouts?.token && context.adults === 1 ? travelpayouts : null
+  // Google Flights (SerpApi): whether its price covers all travellers is not verified yet, so
+  // for now it is asked for one traveller only.
+  const serpApi = context.adults === 1 ? serpApiKey() : null
+  if (!duffel && !hasRapid && !aviasales && !serpApi) return invalid('Die Flugsuche ist noch nicht konfiguriert.', 503)
+  // Every configured source is searched in parallel and the results are compared in one list.
+  // A source that fails does not hide the offers of the others; only if no source has an offer
+  // and one failed is the search an error. Live sources come first, so a live price stays in
+  // front of a cached one for the same flight.
+  const live = [...(hasRapid ? [searchBooking(context)] : []), ...(serpApi ? [searchGoogleSource(serpApi, context)] : []), ...(duffel ? [searchDuffelSource(duffel, context)] : [])]
+  const results = await Promise.all([...live, ...(aviasales ? [searchAviasalesSource(aviasales, context)] : [])])
   const lists = results.flatMap(result => Array.isArray(result.body) ? [result.body] : [])
-  if (!lists.length) return results[0]
+  // A failed live source is reported when nothing else found an offer, so «quota exhausted»
+  // is not shown as «no flights». A failed cache alone never turns into an error.
+  const liveFailure = results.slice(0, live.length).find(result => !Array.isArray(result.body))
+  if (!lists.length || (liveFailure && lists.every(list => !list.length))) return liveFailure ?? results[0]
   return { status: 200, body: mergeFlightOffers(lists), ...(results.length === 1 && results[0].cached ? { cached: true } : {}) }
+}
+
+async function searchGoogleSource(key: string, context: Context): Promise<SearchResult> {
+  // Each Google Flights search uses the free monthly allowance: identical searches are cached.
+  const cacheId = cacheKey('google-flights', { ...context, adults: String(context.adults) })
+  const cached = readCache(cacheId, isOfferList)
+  if (cached) return { status: 200, body: cached, cached: true }
+  try {
+    const offers = await searchGoogleFlights(key, context)
+    writeCache(cacheId, offers)
+    return { status: 200, body: offers }
+  } catch (error) {
+    const failure = providerFailure(error, 'Flug')
+    console.warn(`[google-flights] ${failure.code} (${failure.upstream})`)
+    return { status: failure.status, body: { error: failure.message } }
+  }
+}
+
+async function searchAviasalesSource(config: TravelpayoutsConfig, context: Context): Promise<SearchResult> {
+  const key = cacheKey('aviasales-offers', { ...context, adults: String(context.adults) })
+  const cached = readCache(key, isOfferList)
+  if (cached) return { status: 200, body: cached, cached: true }
+  try {
+    const offers = await searchCachedOffers(context, config)
+    writeCache(key, offers)
+    return { status: 200, body: offers }
+  } catch (error) {
+    const failure = providerFailure(error, 'Flug')
+    console.warn(`[aviasales-offers] ${failure.code} (${failure.upstream})`)
+    return { status: failure.status, body: { error: failure.message } }
+  }
 }
 
 interface Context { origin: string; destination: string; date: string; returnDate?: string; adults: number }

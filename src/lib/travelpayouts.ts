@@ -1,4 +1,5 @@
-import { record } from './flight-offers'
+import { isoDuration, record, type FlightLeg, type FlightOffer } from './flight-offers'
+import { localAirportTime } from './airport-time'
 import { withMarker, type AviasalesQuery, type TravelpayoutsConfig } from './affiliate'
 
 // Travelpayouts APIs (free with a partner account):
@@ -28,8 +29,8 @@ export function isCachedFlightPrice(value: unknown): value is CachedFlightPrice 
   try { return new URL(item.link).origin === AVIASALES } catch { return false }
 }
 
-export function pricesForDatesUrl(query: AviasalesQuery, currency = 'chf'): string {
-  const params = new URLSearchParams({ origin: query.origin, destination: query.destination, departure_at: query.date, currency, sorting: 'price', limit: '10', direct: 'false' })
+export function pricesForDatesUrl(query: AviasalesQuery, currency = 'chf', limit = 10): string {
+  const params = new URLSearchParams({ origin: query.origin, destination: query.destination, departure_at: query.date, currency, sorting: 'price', limit: String(limit), direct: 'false' })
   if (query.returnDate) { params.set('return_at', query.returnDate); params.set('one_way', 'false') } else params.set('one_way', 'true')
   return `${API}/aviasales/v3/prices_for_dates?${params}`
 }
@@ -71,11 +72,86 @@ export function normalizeCachedPrices(payload: unknown, query: AviasalesQuery, m
   return result.sort((a, b) => a.price - b.price).slice(0, 3)
 }
 
+async function fetchPricesPayload(url: string, token: string, fetchImpl: FetchLike): Promise<unknown> {
+  const response = await fetchImpl(url, { headers: { 'X-Access-Token': token, Accept: 'application/json' }, signal: AbortSignal.timeout(8000) })
+  if (!response.ok) throw new Error(`Travelpayouts HTTP ${response.status}`)
+  return response.json()
+}
+
 export async function fetchCachedPrices(query: AviasalesQuery, config: TravelpayoutsConfig, fetchImpl: FetchLike = fetch): Promise<CachedFlightPrice[]> {
   if (!config.token) return []
-  const response = await fetchImpl(pricesForDatesUrl(query), { headers: { 'X-Access-Token': config.token, Accept: 'application/json' }, signal: AbortSignal.timeout(8000) })
-  if (!response.ok) throw new Error(`Travelpayouts HTTP ${response.status}`)
-  return normalizeCachedPrices(await response.json(), query, config.marker)
+  return normalizeCachedPrices(await fetchPricesPayload(pricesForDatesUrl(query), config.token, fetchImpl), query, config.marker)
+}
+
+const minutes = (value: unknown) => typeof value === 'number' && Number.isInteger(value) && value > 0 && value < 72 * 60 ? value : null
+const airportCode = (value: unknown) => typeof value === 'string' && /^[A-Z]{3}$/.test(value) ? value : null
+
+// One direction of a cached price. Aviasales sends airline, airports, departure time (with
+// offset), total travel time and number of stops, but not the connecting flights: the leg has a
+// single entry from departure to arrival and the stop count. The arrival is departure plus travel
+// time, shown in the arrival airport's own time zone; without a known time zone it is dropped.
+function cachedLeg(from: string, to: string, departureAt: unknown, duration: unknown, stops: number, airline: string): FlightLeg | null {
+  const travel = minutes(duration)
+  const start = typeof departureAt === 'string' ? Date.parse(departureAt) : NaN
+  if (!travel || !Number.isFinite(start) || typeof departureAt !== 'string' || !/(?:Z|[+-]\d{2}:?\d{2})$/.test(departureAt)) return null
+  const departure = localAirportTime(start, from), arrival = localAirportTime(start + travel * 60000, to)
+  if (!departure || !arrival) return null
+  const ends = { departure: { iataCode: from, at: departure }, arrival: { iataCode: to, at: arrival } }
+  return { duration: isoDuration(travel * 60), stops, ...ends, airline: airline || 'Unbekannt', airlineCode: airline, segments: [{ ...ends, airlineCode: airline }] }
+}
+
+/**
+ * Aviasales cached prices as offers for the shared result list (one adult, the Data API's price
+ * basis). Only real values from the response: price, airline, airports, times, stops, link.
+ * Marked `cached`, because they were seen by other travellers and are not a live quote.
+ */
+export function cachedFlightOffers(payload: unknown, query: AviasalesQuery, marker: string, requestedCurrency = 'CHF'): FlightOffer[] {
+  const body = record(payload)
+  if (body.success !== true || !Array.isArray(body.data)) throw new Error('Unexpected Travelpayouts response')
+  const currency = typeof body.currency === 'string' && /^[a-z]{3}$/i.test(body.currency) ? body.currency.toUpperCase() : requestedCurrency
+  const offers: FlightOffer[] = []
+  const ids = new Set<string>()
+  for (const raw of body.data) {
+    const item = record(raw)
+    const price = item.price, transfers = count(item.transfers)
+    if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0 || transfers === null) continue
+    if (item.origin !== query.origin && item.origin_airport !== query.origin) continue
+    if (item.destination !== query.destination && item.destination_airport !== query.destination) continue
+    if (day(item.departure_at) !== query.date) continue
+    if (query.returnDate ? day(item.return_at) !== query.returnDate : item.return_at !== undefined && item.return_at !== null && item.return_at !== '') continue
+    const from = airportCode(item.origin_airport) ?? airportCode(item.origin), to = airportCode(item.destination_airport) ?? airportCode(item.destination)
+    // A round trip from a city code may return from another airport of that city: the
+    // response does not say which one, so such offers are left out rather than guessed.
+    if (!from || !to || (query.returnDate && (from !== query.origin || to !== query.destination))) continue
+    const airline = typeof item.airline === 'string' && /^[A-Z0-9]{2}$/.test(item.airline) ? item.airline : ''
+    const outbound = cachedLeg(from, to, item.departure_at, item.duration_to ?? (query.returnDate ? undefined : item.duration), transfers, airline)
+    const returnTransfers = count(item.return_transfers)
+    const inbound = query.returnDate ? (returnTransfers === null ? null : cachedLeg(to, from, item.return_at, item.duration_back, returnTransfers, airline)) : null
+    if (!outbound || (query.returnDate && !inbound)) continue
+    if (typeof item.link !== 'string' || !item.link.startsWith('/') || item.link.startsWith('//')) continue
+    let link: string
+    try {
+      const url = new URL(item.link, AVIASALES)
+      if (url.origin !== AVIASALES) continue
+      link = withMarker(url.href, marker)
+    } catch { continue }
+    const flightNumber = typeof item.flight_number === 'string' || typeof item.flight_number === 'number' ? String(item.flight_number) : ''
+    const id = `aviasales:${[from, to, outbound.departure.at, inbound?.departure.at ?? '', airline, flightNumber, price].join('|')}`
+    if (ids.has(id)) continue
+    ids.add(id)
+    offers.push({
+      id, price, currency, duration: outbound.duration, stops: outbound.stops, departure: outbound.departure, arrival: outbound.arrival,
+      airline: outbound.airline, airlineCode: airline, bookingLink: link, outboundLeg: outbound, ...(inbound ? { returnLeg: inbound } : {}),
+      provider: 'aviasales', cached: true,
+    })
+  }
+  return offers.sort((a, b) => a.price - b.price)
+}
+
+/** Cached Aviasales offers for the shared flight search; [] when Travelpayouts has no token. */
+export async function searchCachedOffers(query: AviasalesQuery, config: TravelpayoutsConfig, fetchImpl: FetchLike = fetch): Promise<FlightOffer[]> {
+  if (!config.token) return []
+  return cachedFlightOffers(await fetchPricesPayload(pricesForDatesUrl(query, 'chf', 30), config.token, fetchImpl), query, config.marker)
 }
 
 // Converted partner links rarely change: keep them per server instance for a day.

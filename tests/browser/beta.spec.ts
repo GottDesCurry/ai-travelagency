@@ -540,17 +540,25 @@ test('the app is installable and «Meine Reise» opens without a connection',asy
 })
 test('partner links: Aviasales prices and Viator activities are marked, booking buttons go through the partner redirect',async({page})=>{
  await page.route('**/api/status',route=>route.fulfill({json:{search:true,ai:true,testMode:false,partners:{flightPrices:true,links:true,activities:true}}}))
- await page.route('**/api/flights-aggregated?*',route=>route.fulfill({json:[]}))
- await page.route('**/api/flight-deals?*',route=>route.fulfill({json:{configured:true,searchLink:'https://www.aviasales.com/search/ZRH0101BER05011?marker=123456',deals:[{price:129,currency:'CHF',airline:'LX',departureAt:'2099-01-01T07:05:00+01:00',returnAt:'2099-01-05T18:40:00+01:00',transfers:0,link:'https://www.aviasales.com/search/ZRH0101BER05011?t=abc&marker=123456'}]}}))
+ const legOf=(dep:string,arr:string,from:string,to:string)=>({duration:'PT1H35M',stops:0,departure:{iataCode:from,at:dep},arrival:{iataCode:to,at:arr},airline:'LX',airlineCode:'LX',segments:[{departure:{iataCode:from,at:dep},arrival:{iataCode:to,at:arr},airlineCode:'LX'}]})
+ const out=legOf('2099-01-01T07:05:00','2099-01-01T08:40:00','ZRH','BER'),back=legOf('2099-01-05T18:40:00','2099-01-05T20:15:00','BER','ZRH')
+ const aviasalesLink='https://www.aviasales.com/search/ZRH0101BER05011?t=abc&marker=123456'
+ await page.route('**/api/flights-aggregated?*',route=>route.fulfill({json:[{id:'aviasales:1',price:129,currency:'CHF',duration:out.duration,stops:0,departure:out.departure,arrival:out.arrival,airline:'LX',airlineCode:'LX',outboundLeg:out,returnLeg:back,bookingLink:aviasalesLink,provider:'aviasales',cached:true}]}))
+ let dealsAsked=false
+ await page.route('**/api/flight-deals?*',route=>{dealsAsked=true;return route.fulfill({json:{configured:true,deals:[]}})})
  await page.route('**/api/hotels?*',route=>route.fulfill({json:{results:[{id:'h1',name:'Hotel Spree',address:'Berlin',price:300,currency:'CHF',rating:'Sehr gut (8.4/10)',bookingLink:'https://www.booking.com/searchresults.html?ss=Hotel%20Spree'}]}}))
  let toursQuery=''
  await page.route('**/api/tours?*',route=>{toursQuery=route.request().url();return route.fulfill({json:{configured:true,tours:[{code:'5010P1',title:'Mauer-Tour mit dem Velo',price:35.5,currency:'CHF',link:'https://www.viator.com/tours/Berlin/x/d488-5010P1?pid=P0001',rating:4.7,reviews:1200,durationMinutes:150,freeCancellation:true}]}})})
  await page.goto('/');await fillTrip(page)
  await page.getByRole('button',{name:'Suche starten'}).click()
- const deals=page.getByRole('region',{name:'Flugpreise bei Aviasales vergleichen'})
- await expect(deals.getByText('ab CHF 129 pro Person')).toBeVisible()
- await expect(deals.getByText(/Zwischengespeicherte Preise/)).toBeVisible()
- await expect(deals.getByRole('link',{name:'Bei Aviasales ansehen'})).toHaveAttribute('rel',/sponsored/)
+ // One traveller: the Aviasales price is part of the shared flight list, not a separate card.
+ const card=page.locator('.FlightCard').first()
+ await expect(card.getByText('Preis aus den letzten 48 Std.')).toBeVisible()
+ await expect(card.getByText(/laut Aviasales/)).toBeVisible()
+ await expect(card.getByText(/in den letzten 48 Stunden gefunden/)).toBeVisible()
+ await expect(card.getByRole('link',{name:'Zum Flugangebot'})).toHaveAttribute('href','/api/go?u='+encodeURIComponent(aviasalesLink))
+ await expect(page.getByRole('region',{name:'Flugpreise bei Aviasales vergleichen'})).toHaveCount(0)
+ expect(dealsAsked).toBe(false)
  const tours=page.getByRole('region',{name:'Touren und Aktivitäten in Berlin'})
  await expect(tours.getByRole('heading',{name:'Mauer-Tour mit dem Velo'})).toBeVisible()
  await expect(tours.getByText(/4[.,]7 ★ · 1.200 Bewertungen · 2[.,]5 Std\. · Kostenlos stornierbar/)).toBeVisible()

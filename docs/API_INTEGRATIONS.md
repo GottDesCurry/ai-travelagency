@@ -15,6 +15,7 @@ Live-Beta: **Booking.com über RapidAPI** und **OpenAI**. Seit 28.11.2026 vom Be
 | `TRAVELPAYOUTS_TRS` | Projekt-ID (Zahl) bei Travelpayouts, nötig für Partnerlinks (Booking.com) | ebenso |
 | `TRAVELPAYOUTS_DRIVE` | `on` lädt das Travelpayouts-«Drive»-Skript (tpembars.com, URL aus der Projekt-ID `TRAVELPAYOUTS_TRS`) im `<head>` | ebenso |
 | `VIATOR_API_KEY` | Aktivitäten von Viator (Affiliate-API, Basic access) | ebenso |
+| `SERPAPI_KEY` | Google Flights über SerpApi (Gratisplan, 250 Suchen/Monat) als Live-Quelle der gemeinsamen Flugsuche | Vercel Production + Preview |
 
 Nur serverseitig, nie mit `NEXT_PUBLIC_`. `.env.example` enthält nur leere Platzhalter. `.env*` ist in `.gitignore`.
 
@@ -28,6 +29,19 @@ Nur serverseitig, nie mit `NEXT_PUBLIC_`. `.env.example` enthält nur leere Plat
 | `booking-com18.p.rapidapi.com`, `booking-com.p.rapidapi.com` | – | – | Bis 06.12.2026 verwendet (429/401/403), nicht mehr im Code |
 
 Gleiche Markennamen auf RapidAPI bedeuten nicht dieselbe API. Vor der Live-Beta muss genau ein abonniertes Produkt pro Suchbereich gewählt und mit echten Antworten abgeglichen werden.
+
+## Gemeinsame Flugsuche (eine Liste aus allen Quellen, seit 09.12.2026)
+
+`searchFlights` (`src/lib/flight-search.ts`, Route `/api/flights-aggregated`) fragt alle eingerichteten Quellen parallel und führt sie mit `mergeFlightOffers` zu einer Liste zusammen: gleicher Flug → ein Eintrag, die anderen Preise stehen als «Gleicher Flug bei …» darunter. `/api/status` zeigt unter `flightSources`, welche Quellen aktiv sind.
+
+| Quelle | Art | Bedingung | Status |
+|---|---|---|---|
+| Booking.com (RapidAPI) | live | `RAPIDAPI_KEY` | siehe oben |
+| Google Flights (SerpApi) `GET https://serpapi.com/search.json?engine=google_flights` | live, vergleicht Airlines und Buchungsseiten bei Google | `SERPAPI_KEY`, vorerst nur 1 Person | Einfach: 1 Suche. Hin und zurück: 1 Suche + je 1 für die 2 günstigsten Hinflüge (`departure_token`), also 3 von 250 Gratissuchen; 15 min zwischengespeichert. Link: dieselbe Suche auf google.com/travel/flights. Felder laut serpapi.com, **nicht live bestätigt**; ob `price` bei mehreren Personen der Gesamtpreis ist, ebenfalls nicht → darum nur 1 Person. |
+| Aviasales-Zwischenspeicher (Travelpayouts Data API) | Preise der letzten 48 h, Badge «Preis aus den letzten 48 Std.» | `TRAVELPAYOUTS_TOKEN`, nur 1 Person (Preis pro Person) | Ankunftszeit = Abflug + `duration_to` in der Zeitzone des Zielflughafens (`src/data/airport-timezones.json`, aus [mwgg/Airports](https://github.com/mwgg/Airports), MIT). Umsteigeorte unbekannt, nur Anzahl. Hin und zurück ab Stadtcodes (z. B. LON) wird weggelassen, weil der Rückflughafen nicht feststeht. Ein Live-Preis steht immer vor einem gespeicherten Preis desselben Flugs. Bei 2+ Personen bleibt die separate Aviasales-Karte (pro Person). |
+| Duffel | Testdaten | `DUFFEL_ACCESS_TOKEN` (`duffel_test_…`) | siehe unten |
+
+Fällt eine Live-Quelle aus (z. B. RapidAPI-Kontingent) und findet keine andere Quelle etwas, kommt deren Fehlermeldung statt «keine Flüge». Echtzeit-Suche über Aviasales (Travelpayouts Flights Search API, viele Portale) braucht laut Travelpayouts 50 000 Nutzer pro Monat; nicht eingebaut.
 
 ## Sandbox-Anbieter (Testumgebung)
 

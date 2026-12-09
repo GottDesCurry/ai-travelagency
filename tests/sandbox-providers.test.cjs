@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),ts=require(
 function load(p,deps={}){const m=new Module(p);m.require=name=>deps[name]||require(name);m._compile(ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText,p);return m.exports}
 const deeplinks=load('src/lib/booking-deeplinks.ts')
 const offers=load('src/lib/flight-offers.ts'),hotels=load('src/lib/hotel-offers.ts',{'./flight-offers':offers})
-const sandbox=load('src/lib/sandbox-providers.ts'),status=load('src/lib/service-status.ts',{'./sandbox-providers':sandbox})
+const sandbox=load('src/lib/sandbox-providers.ts'),status=load('src/lib/service-status.ts',{'./sandbox-providers':sandbox,'./serpapi':{serpApiKey:env=>env.SERPAPI_KEY||null},'./affiliate':{travelpayoutsConfig:()=>null}})
 const duffel=load('src/lib/duffel.ts',{'./flight-offers':offers,axios:{}}),lite=load('src/lib/liteapi.ts',{'./flight-offers':offers,axios:{}})
 
 test('only test/sandbox keys are used; live keys are ignored',()=>{
@@ -59,12 +59,12 @@ test('with a Duffel test token the flight search uses Duffel and still hides ups
  const posts=[]
  const axios={post:async(url,body,options)=>{posts.push({url,body,options});return {data:{data:{offers:[offer('off_1','120',[out])]}}}},get:async()=>{throw Error('RapidAPI must not be called')}}
  const duffelReal=load('src/lib/duffel.ts',{'./flight-offers':offers,axios})
- const search=load('src/lib/flight-search.ts',{'./booking-deeplinks':deeplinks,'./trip-search':trip,'./flight-offers':offers,'./provider-errors':failures,'./provider-cache':load('src/lib/provider-cache.ts'),'./sandbox-providers':{duffelTestToken:()=>'duffel_test_secret'},'./duffel':duffelReal,axios}).searchFlights
+ const search=load('src/lib/flight-search.ts',{'./booking-deeplinks':deeplinks,'./trip-search':trip,'./flight-offers':offers,'./provider-errors':failures,'./provider-cache':load('src/lib/provider-cache.ts'),'./affiliate':{travelpayoutsConfig:()=>null},'./travelpayouts':{},'./serpapi':{serpApiKey:()=>null},'./sandbox-providers':{duffelTestToken:()=>'duffel_test_secret'},'./duffel':duffelReal,axios}).searchFlights
  const result=await search({origin:'ZRH',destination:'BER',date:'2099-01-01',adults:'2'})
  assert.equal(result.status,200);assert.equal(result.body[0].testData,true)
  assert.equal(posts[0].url,'https://api.duffel.com/air/offer_requests');assert.equal(posts[0].options.headers['Duffel-Version'],'v2')
  assert.equal(posts[0].options.headers.Authorization,'Bearer duffel_test_secret');assert.equal(posts[0].body.data.passengers.length,2)
- const failing=load('src/lib/flight-search.ts',{'./booking-deeplinks':deeplinks,'./trip-search':trip,'./flight-offers':offers,'./provider-errors':failures,'./provider-cache':load('src/lib/provider-cache.ts'),'./sandbox-providers':{duffelTestToken:()=>'duffel_test_secret'},'./duffel':{searchDuffel:async()=>{const e=Error('duffel_test_secret leaked');e.response={status:401};throw e}},axios}).searchFlights
+ const failing=load('src/lib/flight-search.ts',{'./booking-deeplinks':deeplinks,'./trip-search':trip,'./flight-offers':offers,'./provider-errors':failures,'./provider-cache':load('src/lib/provider-cache.ts'),'./affiliate':{travelpayoutsConfig:()=>null},'./travelpayouts':{},'./serpapi':{serpApiKey:()=>null},'./sandbox-providers':{duffelTestToken:()=>'duffel_test_secret'},'./duffel':{searchDuffel:async()=>{const e=Error('duffel_test_secret leaked');e.response={status:401};throw e}},axios}).searchFlights
  const denied=await failing({origin:'ZRH',destination:'BER',date:'2099-01-01',adults:'1'})
  assert.equal(denied.status,503);assert.ok(!JSON.stringify(denied.body).includes('secret'))
 })

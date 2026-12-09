@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),ts=require('typescript'),fs=require('node:fs'),Module=require('node:module'),path=require('node:path')
 function load(p,deps={}){const m=new Module(p);m.require=name=>deps[name]||require(name);m._compile(ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,p);return m.exports}
-const sandbox=load('src/lib/sandbox-providers.ts'),status=load('src/lib/service-status.ts',{'./sandbox-providers':sandbox})
+const sandbox=load('src/lib/sandbox-providers.ts'),status=load('src/lib/service-status.ts',{'./sandbox-providers':sandbox,'./serpapi':{serpApiKey:env=>env.SERPAPI_KEY||null},'./affiliate':{travelpayoutsConfig:()=>null}})
 test('status reports only whether keys are set, never their values',()=>{
  assert.deepEqual(status.serviceStatus({}),{search:false,ai:false,testMode:false})
  assert.deepEqual(status.serviceStatus({RAPIDAPI_KEY:'  ',OPENAI_API_KEY:''}),{search:false,ai:false,testMode:false})

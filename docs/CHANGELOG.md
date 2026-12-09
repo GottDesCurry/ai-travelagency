@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-09 – Eine Flugsuche über alle Quellen
+
+- Aviasales-Preise (Travelpayouts-Zwischenspeicher) stehen jetzt direkt in der normalen Flugliste, zusammen mit Booking.com und Duffel, ohne Doppelte, nach Preis sortiert, mit Badge «Preis aus den letzten 48 Std.» und Partnerlink. Die separate Aviasales-Karte erscheint nur noch bei 2+ Personen (Preise pro Person).
+- Neue Live-Quelle **Google Flights über SerpApi** (Freigabe 09.12.2026, Gratisplan), aktiv sobald `SERPAPI_KEY` gesetzt ist; vorerst nur für 1 Person.
+- Ist RapidAPI ausgeschöpft, zeigen die anderen Quellen trotzdem Flüge.
+- `/api/status` meldet `flightSources`.
+
 ## 2026-12-08 – Einzelflüge, Preis beobachten, KI-Reiseberater
 
 - **Einzelflüge vergleichen** (im Preis-Check, nur auf Klick, 2 normale Suchen): günstigster Hinflug + günstigster Rückflug als zwei Tickets gegenüber dem günstigsten Hin- und Rückflug, mit beiden Buchungslinks und Hinweis auf fehlenden Anschlussschutz.
