@@ -9,6 +9,7 @@ import FlightCard from '@/components/FlightCard'
 import { useI18n } from '@/components/I18nProvider'
 import FlightResultsControls from '@/components/FlightResultsControls'
 import PriceCheck, { type AlternativeSearch, type SearchedTrip } from '@/components/PriceCheck'
+import FlexibleDates from '@/components/FlexibleDates'
 import PriceWatchList from '@/components/PriceWatchList'
 import TripPlanner from '@/components/TripPlanner'
 import FlightDeals from '@/components/FlightDeals'
@@ -394,6 +395,7 @@ export default function Home() {
         <p className="subtle-note">Summe der Anbieterpreise in derselben Währung, ohne Umrechnung. Ob ein Preis pro Person oder für alle Reisenden gilt, beim Anbieter prüfen. Beide Angebote werden separat gebucht.</p>
       </div>
     </section>}
+    {searchedTrip && flightDone && <div className="section-wrap"><FlexibleDates trip={searchedTrip} disabled={loading} onSearch={searchAlternative}/></div>}
     {flightResults.length > 0 && <section className="section-wrap" aria-labelledby="flights-title">
       <div className="section-heading"><h2 id="flights-title">{flightResults.length === 1 ? t('flights.titleOne') : t('flights.title', { count: flightResults.length })}</h2><p>{t('flights.subtitle')}</p></div>
       {searchedTrip && <PriceCheck flights={flightResults} trip={searchedTrip} disabled={loading} onSearch={searchAlternative} watch={cheapestFlight ? { saved: priceWatch.items.some(item => item.id === watchId(searchedTrip)), disabled: !priceWatch.ready, onWatch: () => priceWatch.watch({ origin: searchedTrip.origin, destination: searchedTrip.destination, date: searchedTrip.date, returnDate: searchedTrip.returnDate, people: searchedTrip.people, currency: cheapestFlight.currency }, cheapestFlight.price) } : undefined}/>}
