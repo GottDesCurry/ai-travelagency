@@ -14,6 +14,7 @@ export const fr: Messages = {
   'footer.claim': 'Découvrir vols et hôtels. Réserver chez le prestataire.',
   'footer.nav': 'Informations et mentions légales',
   'footer.help': 'Aide et support',
+  'footer.routes': 'Routes aériennes populaires',
   'footer.imprint': 'Mentions légales',
   'footer.privacy': 'Protection des données',
   'footer.privacySettings': 'Paramètres de confidentialité',

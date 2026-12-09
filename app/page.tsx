@@ -112,6 +112,13 @@ export default function Home() {
   const myTrip = useMyTrip()
   // Set after mount so server and client render the same markup.
   useEffect(() => { setToday(new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Zurich' })) }, [])
+  // Route pages (/fluege/…) link here with ?von=ZRH&nach=BER: only airport codes are taken over.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const from = params.get('von') ?? '', to = params.get('nach') ?? ''
+    if (/^[A-Z]{3}$/.test(from)) setOrigin(from)
+    if (/^[A-Z]{3}$/.test(to)) setDestination(to)
+  }, [])
   const searchInProgress = useRef(false)
   const activeSearch = useRef<AbortController | null>(null)
   useEffect(() => () => activeSearch.current?.abort(), [])
