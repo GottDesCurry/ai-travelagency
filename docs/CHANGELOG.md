@@ -7,6 +7,12 @@
 - SerpApi-Vorsprung am Monatsanfang: Flüge 40, Hotels 30 (vorher 30/15); die 250 im Monat bleiben die Obergrenze.
 - Reisewunsch: ausgeschriebene Zahlen («4 Nächte», «2 Personen») gehen vor der KI-Lesart (die KI machte aus 4 Nächten 3). «Ab Zürich» am Satzanfang wird erkannt. Die KI duzt.
 - Bekannt, nicht von uns behebbar: Das Travelpayouts-Drive-Skript (`TRAVELPAYOUTS_DRIVE=on`) meldet auf jeder Seite einen CORS-Fehler in der Konsole (`tpembars.com/entrypoint_config`). Für Nutzer unsichtbar.
+## 2026-12-09 – Flexible Daten (±3 Tage) und günstigste Monate
+
+- Nach jeder Flugsuche (auch ohne Treffer am gesuchten Tag) lädt der neue Bereich «Flexible Daten» automatisch die Tiefstpreise für 3 Tage vor und nach dem Datum (gleiche Reisedauer) und die günstigsten Monate (bis 12). Ein Klick sucht die Flüge für diesen Tag bzw. den günstigsten Tag im Monat.
+- Quelle: Aviasales-Zwischenspeicher über Travelpayouts (gratis, pro Person, letzte 48 h): Tage mit `prices_for_dates` (genaue Daten, 1 Aufruf pro Tag), Monate mit `grouped_prices?group_by=month` und `min/max_trip_duration` = Nächte. Nur Einträge mit genau passender Strecke und Reisedauer; gibt es für die Reisedauer keine Monatspreise, zeigt der Bereich offen gekennzeichnet nur den Hinflug. Kein SerpApi- oder RapidAPI-Kontingent.
+- Ohne Travelpayouts bleibt der bisherige Booking-Preiskalender auf Klick (aus dem Preis-Check hierher verschoben).
+- `grouped_prices` ist **nicht live bestätigt**; nach dem Merge auf Production prüfen.
 
 ## 2026-12-09 – KI-Reiseplaner ohne KI-Guthaben
 

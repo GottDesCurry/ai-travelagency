@@ -5,7 +5,6 @@ import { bestSplit, compareSplit, type SplitComparison } from '@/lib/split-ticke
 import BookingLink from './BookingLink'
 import { priceInsights } from '@/lib/price-insights'
 import { nearbyAirports } from '@/lib/nearby-airports'
-import { isCalendarDay, moveTrip, type CalendarDay } from '@/lib/flight-calendar'
 import { requestJson } from '@/lib/search-client'
 import { flightQuery } from '@/lib/trip-search'
 import { useI18n } from './I18nProvider'
@@ -15,7 +14,6 @@ export interface SearchedTrip { origin: string; destination: string; date: strin
 export interface AlternativeSearch { origin?: string; destination?: string; date?: string; returnDate?: string; people?: number }
 
 const amount = (value: number, currency: string, format: string) => `${currency} ${value.toLocaleString(format, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`
-const dayLabel = (date: string, format: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString(format, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
 
 /** «Preis-Check»: how good the cheapest offer is, what a little more money buys, and where it may be cheaper. */
 export interface WatchControl { saved: boolean; disabled?: boolean; onWatch: () => void }
@@ -30,29 +28,14 @@ export default function PriceCheck({ flights, trip, disabled, onSearch, watch }:
   const chf = (value: number, currency: string) => amount(value, currency, format)
   const minutesText = (total: number) => { const h = Math.floor(total / 60), m = total % 60; return h ? `${h} ${t('unit.hours')}${m ? ` ${m} ${t('unit.minutes')}` : ''}` : `${m} ${t('unit.minutes')}` }
   const insights = priceInsights(flights)
-  const [calendar, setCalendar] = useState<CalendarDay[] | null>(null)
-  const [calendarState, setCalendarState] = useState<'idle' | 'loading' | 'error'>('idle')
-  const [calendarError, setCalendarError] = useState('')
   const [split, setSplit] = useState<SplitComparison | null>(null)
   const [splitState, setSplitState] = useState<'idle' | 'loading' | 'none' | 'error'>('idle')
   const [splitError, setSplitError] = useState('')
   const tripKey = `${trip.origin}-${trip.destination}-${trip.date}-${trip.returnDate}-${trip.people}`
-  useEffect(() => { setCalendar(null); setCalendarState('idle'); setCalendarError(''); setSplit(null); setSplitState('idle'); setSplitError('') }, [tripKey])
+  useEffect(() => { setSplit(null); setSplitState('idle'); setSplitError('') }, [tripKey])
   if (!insights) return null
   const { cheapest, currency } = insights
   const fromAirports = nearbyAirports(trip.origin), toAirports = nearbyAirports(trip.destination)
-  const cheapestDay = calendar?.length ? calendar.reduce((best, day) => day.price < best.price ? day : best) : null
-
-  const loadCalendar = async () => {
-    setCalendarState('loading'); setCalendarError('')
-    try {
-      const data = await requestJson(`/api/flight-prices?${flightQuery(trip.origin, trip.destination, trip.date, trip.returnDate, trip.people)}`)
-      if (!Array.isArray(data) || !data.every(isCalendarDay)) throw new Error(t('pc.calendarInvalid'))
-      setCalendar(data); setCalendarState('idle')
-    } catch (error) {
-      setCalendarError(error instanceof Error ? error.message : t('pc.calendarDown')); setCalendarState('error')
-    }
-  }
 
   const loadSplit = async () => {
     setSplitState('loading'); setSplitError('')
@@ -79,21 +62,6 @@ export default function PriceCheck({ flights, trip, disabled, onSearch, watch }:
     </ul>
 
     <div className="price-levers">
-      <div>
-        <p className="lever-title">{t('pc.otherDays')}</p>
-        {!calendar && <button type="button" className="secondary-button" disabled={disabled || calendarState === 'loading'} onClick={() => void loadCalendar()}>{calendarState === 'loading' ? t('pc.loadingPrices') : t('pc.showDays')}</button>}
-        {calendarState === 'error' && <p role="status" className="subtle-note">{localizeError(calendarError, locale, t)}</p>}
-        {calendar && calendar.length === 0 && <p role="status" className="subtle-note">{t('pc.noDays')}</p>}
-        {calendar && calendar.length > 0 && <div className="calendar-row" role="group" aria-label={t('pc.dayGroup')}>
-          {calendar.map(day => {
-            const current = day.date === trip.date
-            return <button key={day.date} type="button" className={`calendar-day${day === cheapestDay ? ' is-cheapest' : ''}`} aria-pressed={current} disabled={disabled || current} onClick={() => onSearch(moveTrip(trip.date, trip.returnDate, day))}>
-              <span>{dayLabel(day.date, format)}</span><strong>{chf(Math.round(day.price), day.currency)}</strong>{day === cheapestDay && <small>{t('pc.cheapestDay')}</small>}
-            </button>
-          })}
-        </div>}
-        {calendar && calendar.length > 0 && <p className="subtle-note">{t(trip.returnDate ? 'pc.daysNoteReturn' : 'pc.daysNote')}</p>}
-      </div>
       {trip.returnDate && <div>
         <p className="lever-title">{t('pc.splitTitle')}</p>
         {!split && <button type="button" className="secondary-button" disabled={disabled || splitState === 'loading'} onClick={() => void loadSplit()}>{splitState === 'loading' ? t('pc.splitLoading') : t('pc.splitCompare')}</button>}
