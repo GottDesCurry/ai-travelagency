@@ -4,6 +4,7 @@ import OpenAI from 'openai'
 import { normalizeParsedTrip } from '@/lib/parsed-trip'
 import { aiInputFailure } from '@/lib/provider-errors'
 import { allowRequest, routeClient, RATE_LIMIT_MESSAGE } from '@/lib/rate-limit'
+import { AI_MODELS } from '@/lib/ai-models'
 
 export async function POST(req: NextRequest) {
   let body
@@ -38,8 +39,8 @@ Behebe einfache Rechtschreibfehler oder Erkennungsprobleme automatisch, z. B. 
 
   try {
     const chatResponse = await new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 15000, maxRetries: 0 }).chat.completions.create({
-      // gpt-4o with JSON mode: the old gpt-4 often wrapped JSON in prose or code fences.
-      model: 'gpt-4o',
+      // JSON mode: the old gpt-4 often wrapped JSON in prose or code fences.
+      model: AI_MODELS.extract, max_tokens: 300,
       response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: systemPrompt },

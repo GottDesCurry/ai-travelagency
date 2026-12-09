@@ -62,20 +62,21 @@ test('advisor route sends the destination list, filters the answer and hides AI 
  const previous=process.env.OPENAI_API_KEY
  try {
   delete process.env.OPENAI_API_KEY
-  const plain=load('app/api/advisor/route.ts',{...server,'@/lib/advisor':advisor,'@/lib/city-lookup':city,'@/lib/provider-errors':failures,'@/lib/ai-language':aiLanguage,'@/lib/rate-limit':rate,openai:class{}})
+  const plain=load('app/api/advisor/route.ts',{...server,'@/lib/ai-models':{AI_MODELS:{extract:'large',city:'small',rank:'small',write:'large'}},'@/lib/provider-cache':load('src/lib/provider-cache.ts'),'@/lib/advisor':advisor,'@/lib/city-lookup':city,'@/lib/provider-errors':failures,'@/lib/ai-language':aiLanguage,'@/lib/rate-limit':rate,openai:class{}})
   assert.equal((await plain.POST({json:async()=>({wish:'warm'})})).status,503)
   process.env.OPENAI_API_KEY='test'
   let sent
   class Client{constructor(){this.chat={completions:{create:async request=>{sent=request;return {choices:[{message:{content:JSON.stringify({intro:'Sonne.',budget:null,month:3,suggestions:[{code:'MLA',reason:'Warm und nah.'},{code:'ZRH',reason:'x'}]})}}]}}}}}}
-  const route=load('app/api/advisor/route.ts',{...server,'@/lib/advisor':advisor,'@/lib/city-lookup':city,'@/lib/provider-errors':failures,'@/lib/ai-language':aiLanguage,'@/lib/rate-limit':rate,openai:Client})
+  const route=load('app/api/advisor/route.ts',{...server,'@/lib/ai-models':{AI_MODELS:{extract:'large',city:'small',rank:'small',write:'large'}},'@/lib/provider-cache':load('src/lib/provider-cache.ts'),'@/lib/advisor':advisor,'@/lib/city-lookup':city,'@/lib/provider-errors':failures,'@/lib/ai-language':aiLanguage,'@/lib/rate-limit':rate,openai:Client})
   const ok=await route.POST({json:async()=>({wish:'Im März warm',origin:'ZRH'})})
   assert.equal(ok.status,200)
   assert.deepEqual((await ok.json()).suggestions.map(s=>s.code),['MLA'])
   const payload=JSON.parse(sent.messages[1].content)
+  sent=null;assert.equal((await route.POST({json:async()=>({wish:'im  märz WARM',origin:'ZRH'})})).status,200);assert.equal(sent,null,'the same wish is answered from the cache without a new AI call')
   assert.equal(payload.wunsch,'Im März warm');assert.ok(!payload.ziele.some(z=>z.code==='ZRH'),'origin is not offered as destination')
   assert.equal((await route.POST({json:async()=>({wish:'a'})})).status,400)
   class Failing{constructor(){this.chat={completions:{create:async()=>{throw {status:429,code:'insufficient_quota',message:'private billing detail'}}}}}}
-  const failing=load('app/api/advisor/route.ts',{...server,'@/lib/advisor':advisor,'@/lib/city-lookup':city,'@/lib/provider-errors':failures,'@/lib/ai-language':aiLanguage,'@/lib/rate-limit':rate,openai:Failing})
+  const failing=load('app/api/advisor/route.ts',{...server,'@/lib/ai-models':{AI_MODELS:{extract:'large',city:'small',rank:'small',write:'large'}},'@/lib/provider-cache':load('src/lib/provider-cache.ts'),'@/lib/advisor':advisor,'@/lib/city-lookup':city,'@/lib/provider-errors':failures,'@/lib/ai-language':aiLanguage,'@/lib/rate-limit':rate,openai:Failing})
   const denied=await failing.POST({json:async()=>({wish:'warm'})})
   assert.equal(denied.status,503);assert.ok(!JSON.stringify(await denied.json()).includes('private'))
  } finally {if(previous===undefined)delete process.env.OPENAI_API_KEY;else process.env.OPENAI_API_KEY=previous}

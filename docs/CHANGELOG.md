@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-09 – Kosten senken ohne schlechtere Ergebnisse
+
+- Gleiche KI-Anfragen werden zwischengespeichert: Tagesplan und Reiseberater 6 Std., KI-Auswahl der Flüge 15 Min.
+- Modellwahl an einer Stelle (`src/lib/ai-models.ts`); nur die Städtenamen-Korrektur nutzt gpt-4o-mini, Antwortlänge begrenzt.
+- `docs/COSTS.md`: Kostenübersicht und Hosting-Vergleich.
+
 ## 2026-12-09 – SerpApi-Kontingent über den Monat verteilen
 
 - `src/lib/serpapi-budget.ts`: liest alle 5 Minuten die kostenlose SerpApi Account API (zählt nicht zum Kontingent) und pausiert Google Flights/Hotels, wenn der Verbrauch dem gleichmässigen Monatstempo voraus ist (Vorsprung: Flüge 30, Hotels 15 Suchen). Dann antworten die anderen Quellen allein. Ist das Konto nicht lesbar, wird wie bisher gesucht.
