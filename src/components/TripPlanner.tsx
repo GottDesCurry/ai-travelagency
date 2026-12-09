@@ -136,14 +136,14 @@ export default function TripPlanner({ origin, people, disabled, onSave, onOpenSe
       {error && <p role="alert" className="notice">{error}</p>}
 
       {ideas && !build && <div role="status">
-        <p>{ideas.intro}</p>
+        {ideas.aiDown ? <p className="notice notice-warning">{t('tp.noAi', { origin: ideas.origin ?? '' })}</p> : <p>{ideas.intro}</p>}
         <p className="subtle-note">{[nightsText(ideas.nights), peopleText(ideas.people), ideas.month ? monthName(ideas.month) : '', ideas.origin ? t('tp.from', { code: ideas.origin }) : '', ideas.budget ? t('tp.budget', { amount: ideas.budget.toLocaleString(format) }) : ''].filter(Boolean).join(' · ')}</p>
         {ideas.assumed.length > 0 && <p className="subtle-note">{t('tp.assumed', { list: ideas.assumed.map(item => t(`tp.a.${item}`)).join(', ') })}</p>}
         <ul className="advisor-list">
           {ideas.ideas.map(idea => <li key={idea.code} className="watch-item">
             <div>
               <strong>{idea.city}</strong> ({idea.code}, {idea.country}){tip === idea.code && <span className="recommend-badge">{t('tp.tip')}</span>}
-              <p className="subtle-note">{idea.reason}</p>
+              <p className="subtle-note">{idea.reason || t('tp.cheapIdea')}</p>
               <p className="subtle-note">{day(idea.date)} – {day(idea.returnDate)} · {idea.datesFrom === 'prices' ? t('tp.datesPrices') : idea.datesFrom === 'wish' ? t('tp.datesWish') : t('tp.datesProposal')}</p>
               {idea.flight
                 ? <p className="advisor-price">{t('tp.flightFrom', { amount: money(idea.flight.price, idea.flight.currency) })}{ideas.budget && fitsBudget(idea.flight.price, idea.flight.currency, ideas.budget) !== null ? ` · ${fitsBudget(idea.flight.price, idea.flight.currency, ideas.budget) ? t('tp.flightFits') : t('tp.flightOver')}` : ''}</p>

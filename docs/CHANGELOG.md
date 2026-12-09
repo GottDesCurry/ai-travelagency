@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-09 – KI-Reiseplaner ohne KI-Guthaben
+
+- Live-Test zeigte «Die KI ist aktuell nicht verfügbar»: das OpenAI-Guthaben ist leer (`insufficient_quota`).
+- Neu: Ist die KI nicht erreichbar, liest `/api/trip-ideas` Budget, Monat, Nächte, Personen und Abflugort mit festen Regeln (6 Sprachen) und zeigt die günstigsten echten Hin- und Rückflüge ab dem Abflugort im Reisemonat (Aviasales-Zwischenspeicher, gratis, `prices_for_dates` nur mit `origin`). Der Hinweis sagt offen, dass Wünsche wie Wetter ohne KI nicht berücksichtigt werden. Zusammenstellen funktioniert danach mit den festen Regeln.
+
 ## 2026-12-09 – KI-Reiseplaner: ganze Reise aus einem Satz
 
 - Neuer Bereich direkt unter der Suche: Wunsch wie «4 Tage Sonne im März, unter 600 CHF ab Zürich» eingeben. Die KI (`/api/trip-ideas`) liest Budget, Monat, Nächte, Personen, Abflugort und Interessen und schlägt 3–4 Ziele aus der eigenen Flughafenliste vor. Was nicht im Satz steht, wird sichtbar als «angenommen» markiert.

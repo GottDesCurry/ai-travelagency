@@ -26,6 +26,8 @@ export interface TripIdea {
 export interface TripIdeas {
   intro: string; budget: number | null; month: number | null; nights: number; people: number
   origin: string | null; interests: Interest[]; assumed: Assumed[]; ideas: TripIdea[]
+  /** The AI was not available: the ideas are the cheapest real trips, chosen by fixed rules. */
+  aiDown?: boolean
 }
 export interface PlannerRequest { wish: string; origin: string | null; people: number | null }
 
@@ -110,6 +112,7 @@ export function cheapestStay(payload: unknown, origin: string, destination: stri
 export function isTripIdeas(value: unknown): value is TripIdeas {
   const v = record(value)
   if (typeof v.intro !== 'string' || typeof v.nights !== 'number' || typeof v.people !== 'number' || !Array.isArray(v.ideas) || !Array.isArray(v.assumed) || !Array.isArray(v.interests)) return false
+  if (v.aiDown !== undefined && typeof v.aiDown !== 'boolean') return false
   if (!(v.budget === null || typeof v.budget === 'number') || !(v.month === null || typeof v.month === 'number') || !(v.origin === null || (typeof v.origin === 'string' && /^[A-Z]{3}$/.test(v.origin)))) return false
   return v.ideas.length > 0 && v.ideas.every(raw => {
     const idea = record(raw), flight = idea.flight === null ? null : record(idea.flight)
