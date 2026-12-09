@@ -4,7 +4,7 @@ import Image from 'next/image'
 import BookingLink from './BookingLink'
 import FavoriteButton from './FavoriteButton'
 import { TripChoiceButton, type FavoriteControl, type TripChoice } from './FlightCard'
-import type { HotelOffer } from '@/lib/hotel-offers'
+import { HOTEL_PROVIDER_LABELS, type HotelOffer } from '@/lib/hotel-offers'
 import { useI18n } from './I18nProvider'
 import { translate, type Locale } from '@/lib/i18n'
 
@@ -43,7 +43,8 @@ export default function HotelCard({ hotel, favorite, tripChoice, stay }: { hotel
     <div className="flight-footer">
       <div>
         <p className="offer-price">{hotel.price === null ? t('card.priceAtProvider') : `${hotel.price.toLocaleString(format, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${hotel.currency}`}</p>
-        <p className="price-note">{hotelPriceNote(hotel.price, hotel.currency, stay, locale, format)}</p>
+        <p className="price-note">{hotelPriceNote(hotel.price, hotel.currency, stay, locale, format)}{hotel.provider ? ` ${t('price.by', { provider: HOTEL_PROVIDER_LABELS[hotel.provider] })}` : ''}</p>
+        {hotel.alsoAt?.map(other => <p key={other.provider} className="price-note price-elsewhere">{t('price.sameHotel', { provider: HOTEL_PROVIDER_LABELS[other.provider], amount: `${other.price.toLocaleString(format, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${other.currency}` })}</p>)}
       </div>
       <div className="flight-actions">
         {hotel.testData ? <p className="text-sm text-gray-500">Testangebot aus der Nuitée-Sandbox. Eine Buchung ist hier nicht möglich.</p> : <BookingLink url={hotel.bookingLink} label={t('card.toHotel')} />}

@@ -1,4 +1,5 @@
 import { isoDuration, record, type FlightLeg, type FlightOffer, type FlightSegment } from './flight-offers'
+import { MAX_HOTELS, type HotelOffer } from './hotel-offers'
 
 // Google Flights through SerpApi (operator approval 2026-12-09, free plan: 250 searches a month,
 // no costs). Google Flights compares airlines and booking sites live. Search only: the link
@@ -111,11 +112,28 @@ function offer(outbound: FlightLeg, inbound: FlightLeg | null, price: number, li
   }
 }
 
+/**
+ * Shape of an answer without its values (digits become 9, other text is left out), for the log
+ * when no offer could be read. Contains no key, prices or traveller data.
+ */
+export function describeGoogleFlights(payload: unknown): string {
+  const body = record(payload)
+  const shape = (value: unknown): string => typeof value === 'string' ? `"${value.replace(/\d/g, '9').replace(/[A-Za-z]+/g, 'a').slice(0, 24)}"` : Array.isArray(value) ? `array(${value.length})` : value === null ? 'null' : typeof value
+  const fields = (value: unknown) => Object.entries(record(value)).map(([key, item]) => `${key}:${shape(item)}`).join(',')
+  const lists = ['best_flights', 'other_flights'].map(key => `${key}=${shape(body[key])}`).join(' ')
+  const first = record([body.best_flights, body.other_flights].filter(Array.isArray).flat()[0])
+  const flight = Array.isArray(first.flights) ? first.flights[0] : undefined
+  return `keys=${Object.keys(body).join(',')} status=${String(record(body.search_metadata).status)} ${lists} item={${fields(first)}} flight={${fields(flight)}} departure={${fields(record(flight).departure_airport)}}`
+}
+
 async function page(url: string, fetchImpl: FetchLike): Promise<GoogleFlightsPage> {
   const response = await fetchImpl(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) })
   // The key is part of the URL (SerpApi's format): only the status leaves this function.
   if (!response.ok) throw Object.assign(new Error('SerpApi request failed'), { response: { status: response.status } })
-  return readGoogleFlights(await response.json())
+  const payload: unknown = await response.json()
+  const result = readGoogleFlights(payload)
+  if (!result.options.length) console.warn(`[google-flights] no usable options: ${describeGoogleFlights(payload)}`)
+  return result
 }
 
 /**
@@ -136,4 +154,66 @@ export async function searchGoogleFlights(key: string, query: GoogleFlightsQuery
     } catch { return [] }
   }))
   return pairs.flat().sort((a, b) => a.price - b.price)
+}
+
+// ---- Google Hotels (same key and free allowance; one search per hotel query) ----
+
+export interface GoogleHotelsQuery { city: string; checkin: string; checkout: string; adults: number }
+
+export function googleHotelsUrl(query: GoogleHotelsQuery, key: string): string {
+  const params = new URLSearchParams({ engine: 'google_hotels', q: `Hotels ${query.city}`, check_in_date: query.checkin, check_out_date: query.checkout, adults: String(query.adults), currency: 'CHF', hl: 'de', gl: 'ch' })
+  params.set('api_key', key)
+  return `${API}?${params}`
+}
+
+const httpsUrl = (value: unknown) => {
+  if (typeof value !== 'string') return undefined
+  try { const url = new URL(value); return url.protocol === 'https:' && !url.username && !url.password ? url.href : undefined } catch { return undefined }
+}
+
+/**
+ * Google Hotels properties as hotel offers. Price = total for the whole stay (`total_rate`), as
+ * Google shows it; rating = Google's own score out of 5 with its review count. Link = the
+ * hotel's own website from the answer, when it sends one.
+ */
+export function readGoogleHotels(payload: unknown): HotelOffer[] {
+  const body = record(payload)
+  if (typeof body.error === 'string') {
+    // «no results» is an empty search, not a failure.
+    if (/hasn't returned any results/i.test(body.error)) return []
+    throw new Error('SerpApi error')
+  }
+  if (record(body.search_metadata).status !== 'Success' || !Array.isArray(body.properties)) throw new Error('Unexpected SerpApi response')
+  const hotels: HotelOffer[] = []
+  for (const raw of body.properties.slice(0, MAX_HOTELS)) {
+    const item = record(raw)
+    if (typeof item.name !== 'string' || !item.name.trim() || (item.type !== undefined && item.type !== 'hotel')) continue
+    const total = record(item.total_rate).extracted_lowest
+    const price = typeof total === 'number' && Number.isFinite(total) && total > 0 ? Math.round(total * 100) / 100 : null
+    const rating = item.overall_rating
+    const score = typeof rating === 'number' && Number.isFinite(rating) && rating > 0 && rating <= 5 ? rating : undefined
+    const reviews = item.reviews
+    const stars = item.extracted_hotel_class
+    const images: unknown[] = Array.isArray(item.images) ? item.images : []
+    const photo = httpsUrl(record(images[0]).original_image) ?? httpsUrl(record(images[0]).thumbnail)
+    const link = httpsUrl(item.link)
+    const token = typeof item.property_token === 'string' && item.property_token ? item.property_token : item.name.trim()
+    hotels.push({
+      id: `google:${token}`, name: item.name.trim(), address: '', rating: score !== undefined ? `Google ${score.toFixed(1)}/5` : '', price, currency: 'CHF',
+      ...(photo ? { photo } : {}), ...(link ? { bookingLink: link } : {}),
+      ...(typeof stars === 'number' && Number.isInteger(stars) && stars >= 1 && stars <= 5 ? { stars } : {}),
+      ...(typeof reviews === 'number' && Number.isInteger(reviews) && reviews >= 0 ? { reviewCount: reviews } : {}),
+      provider: 'google',
+    })
+  }
+  return hotels
+}
+
+export async function searchGoogleHotels(key: string, query: GoogleHotelsQuery, fetchImpl: FetchLike = fetch): Promise<HotelOffer[]> {
+  const response = await fetchImpl(googleHotelsUrl(query, key), { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) })
+  if (!response.ok) throw Object.assign(new Error('SerpApi request failed'), { response: { status: response.status } })
+  const payload: unknown = await response.json()
+  const hotels = readGoogleHotels(payload)
+  if (!hotels.length) console.warn(`[google-hotels] no usable hotels: keys=${Object.keys(record(payload)).join(',')}`)
+  return hotels
 }

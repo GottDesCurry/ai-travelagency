@@ -43,6 +43,10 @@ Gleiche Markennamen auf RapidAPI bedeuten nicht dieselbe API. Vor der Live-Beta 
 
 Fällt eine Live-Quelle aus (z. B. RapidAPI-Kontingent) und findet keine andere Quelle etwas, kommt deren Fehlermeldung statt «keine Flüge». Echtzeit-Suche über Aviasales (Travelpayouts Flights Search API, viele Portale) braucht laut Travelpayouts 50 000 Nutzer pro Monat; nicht eingebaut.
 
+## Gemeinsame Hotelsuche (seit 09.12.2026)
+
+`/api/hotels` fragt Booking.com (RapidAPI) und, mit `SERPAPI_KEY`, **Google Hotels** (`engine=google_hotels`, `q=Hotels <Stadt>`, CHF, 1 Suche aus dem Gratiskontingent, 15 min zwischengespeichert) parallel. `mergeHotelOffers`: gleicher Hotelname (ohne «Hotel», Akzente, Gross/klein) und gleiche Währung → ein Eintrag mit dem tieferen Gesamtpreis, der andere als «Gleiches Hotel bei …». Google-Felder: `total_rate.extracted_lowest` (ganzer Aufenthalt), `overall_rating` (von 5, als «Google 4.6/5» gezeigt, nicht in 10er-Skala umgerechnet), `reviews`, `extracted_hotel_class`, `images[0]`, `link` (Website des Hotels, nur https). **Nicht live bestätigt.** Ist die Nuitée-Sandbox aktiv, ersetzt sie wie bisher beide.
+
 ## Sandbox-Anbieter (Testumgebung)
 
 | Anbieter | Endpunkt | Code | Status |

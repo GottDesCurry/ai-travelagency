@@ -6,6 +6,8 @@
 - Neue Live-Quelle **Google Flights über SerpApi** (Freigabe 09.12.2026, Gratisplan), aktiv sobald `SERPAPI_KEY` gesetzt ist; vorerst nur für 1 Person.
 - Ist RapidAPI ausgeschöpft, zeigen die anderen Quellen trotzdem Flüge.
 - `/api/status` meldet `flightSources`.
+- Hotels: Booking.com und **Google Hotels** (gleicher `SERPAPI_KEY`) in einer Liste, gleiche Hotels einmal mit dem tieferen Preis und «Gleiches Hotel bei …».
+- Google Flights: liefert die Antwort kein lesbares Angebot, steht ihre Form (ohne Werte) im Log.
 
 ## 2026-12-08 – Einzelflüge, Preis beobachten, KI-Reiseberater
 
