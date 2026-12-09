@@ -1,6 +1,7 @@
 import { NextApiRequest, NextApiResponse } from 'next'
 import OpenAI from 'openai'
 import { allowRequest, pagesClient, RATE_LIMIT_MESSAGE } from '../../src/lib/rate-limit'
+import { AI_MODELS } from '../../src/lib/ai-models'
 
 // Typisierung für die Anfrage und Antwort
 type CorrectCityResponse = { corrected?: string; error?: string }
@@ -34,7 +35,7 @@ export default async function handler(
 
   try {
     const completion = await new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 15000, maxRetries: 0 }).chat.completions.create({
-      model: 'gpt-4o',
+      model: AI_MODELS.city, max_tokens: 20, temperature: 0,
       messages: [
         {
           role: 'system',
