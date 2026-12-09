@@ -100,12 +100,12 @@ test('viator products are validated; only viator.com links with their tracking a
 test('viator search uses the API key header, caches destinations and asks for the trip dates',async()=>{
  viator.clearViatorCache()
  const calls=[]
- const fake=async(u,init)=>{calls.push({u,init});return u.endsWith('/destinations')?json(destinations):json({products:[product()],totalCount:1})}
+ const fake=async(u,init)=>{calls.push({u,init});if(u.endsWith('/search/freetext'))return json({code:'NOT_FOUND'},404);return u.endsWith('/destinations')?json(destinations):json({products:[product()],totalCount:1})}
  const tours=await viator.searchTours('a1b2c3d4-e5f6-a7b8-c9d0-e1f2a3b4c5d6',{city:'Berlin',iata:'BER',startDate:'2099-03-10',endDate:'2099-03-14',locale:'de'},fake)
  assert.equal(tours.length,1)
  assert.equal(calls[0].init.headers['exp-api-key'],'a1b2c3d4-e5f6-a7b8-c9d0-e1f2a3b4c5d6')
- assert.equal(calls[1].u,'https://api.viator.com/partner/products/search');assert.equal(calls[1].init.headers['Accept-Language'],'de')
- assert.deepEqual(JSON.parse(calls[1].init.body).filtering,{destination:'488',startDate:'2099-03-10',endDate:'2099-03-14'})
+ assert.equal(calls[2].u,'https://api.viator.com/partner/products/search');assert.equal(calls[2].init.headers['Accept-Language'],'de')
+ assert.deepEqual(JSON.parse(calls[2].init.body).filtering,{destination:'488',startDate:'2099-03-10',endDate:'2099-03-14'})
  await viator.searchTours('a1b2c3d4-e5f6-a7b8-c9d0-e1f2a3b4c5d6',{city:'Berlin',locale:'en'},fake)
  assert.equal(calls.filter(c=>c.u.endsWith('/destinations')).length,1)
  assert.deepEqual(await viator.searchTours('a1b2c3d4-e5f6-a7b8-c9d0-e1f2a3b4c5d6',{city:'Atlantis',locale:'de'},fake),[])
@@ -129,7 +129,7 @@ test('partner failure reasons in logs are short and never carry query strings',(
 
 test('viator errors carry the status and Viator\'s own error code for the logs',async()=>{
  viator.clearViatorCache()
- await assert.rejects(viator.searchTours('a1b2c3d4-e5f6-a7b8-c9d0-e1f2a3b4c5d6',{city:'Berlin',locale:'de'},async()=>json({code:'UNAUTHORIZED',message:'Invalid API key'},401)),/Viator destinations HTTP 401 UNAUTHORIZED Invalid API key/)
+ await assert.rejects(viator.searchTours('a1b2c3d4-e5f6-a7b8-c9d0-e1f2a3b4c5d6',{city:'Berlin',locale:'de'},async u=>u.includes('sandbox')?json({},401):json({code:'UNAUTHORIZED',message:'Invalid API key'},401)),/Viator freetext 401, destinations HTTP 401 UNAUTHORIZED Invalid API key/)
 })
 
 test('viator falls back to the taxonomy destination list for basic-access keys',async()=>{
@@ -138,8 +138,21 @@ test('viator falls back to the taxonomy destination list for basic-access keys',
  assert.equal(viator.findDestinationId(v1,'Berlin','BER'),488)
  assert.equal(viator.findDestinationId(v1,'Berlin'),488)
  const seen=[]
- const fake=async u=>{seen.push(u);if(u.endsWith('/partner/destinations'))return json({code:'FORBIDDEN'},403);if(u.endsWith('/v1/taxonomy/destinations'))return json(v1);return json({products:[product()]})}
+ const fake=async u=>{seen.push(u);if(u.endsWith('/search/freetext'))return json({},404);if(u.endsWith('/partner/destinations'))return json({code:'FORBIDDEN'},403);if(u.endsWith('/v1/taxonomy/destinations'))return json(v1);return json({products:[product()]})}
  const tours=await viator.searchTours('a1b2c3d4-e5f6-a7b8-c9d0-e1f2a3b4c5d6',{city:'Berlin',iata:'BER',locale:'de'},fake)
  assert.equal(tours.length,1)
- assert.deepEqual(seen,['https://api.viator.com/partner/destinations','https://api.viator.com/partner/v1/taxonomy/destinations','https://api.viator.com/partner/products/search'])
+ assert.deepEqual(seen,['https://api.viator.com/partner/search/freetext','https://api.viator.com/partner/destinations','https://api.viator.com/partner/v1/taxonomy/destinations','https://api.viator.com/partner/products/search'])
+})
+
+test('viator uses the free-text destination search first and spots a sandbox key',async()=>{
+ viator.clearViatorCache()
+ assert.equal(viator.freetextDestinationId({destinations:{results:[{id:'5',name:'Berlin Brandenburg'},{id:488,name:'Berlin'}]}},'Berlin'),488)
+ assert.equal(viator.freetextDestinationId({destinations:{results:[{id:'77',name:'Zurich'}]}},'Zürich'),77)
+ const seen=[]
+ const ok=async(u,init)=>{seen.push({u,body:init.body});return u.endsWith('/search/freetext')?json({destinations:{results:[{id:'488',name:'Berlin'}]}}):json({products:[product()]})}
+ assert.equal((await viator.searchTours('a1b2c3d4-e5f6-a7b8-c9d0-e1f2a3b4c5d6',{city:'Berlin',locale:'de'},ok)).length,1)
+ assert.deepEqual(JSON.parse(seen[0].body).searchTypes,[{searchType:'DESTINATIONS',pagination:{start:1,count:5}}])
+ assert.equal(JSON.parse(seen[1].body).filtering.destination,'488')
+ viator.clearViatorCache()
+ await assert.rejects(viator.searchTours('a1b2c3d4-e5f6-a7b8-c9d0-e1f2a3b4c5d6',{city:'Berlin',locale:'de'},async u=>u.includes('sandbox')?json({destinations:[]}):json({},404)),/only works on the sandbox/)
 })

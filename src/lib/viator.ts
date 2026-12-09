@@ -128,19 +128,48 @@ const DESTINATIONS_TTL_MS = 24 * 60 * 60 * 1000
 let destinations: { expires: number; payload: unknown } | null = null
 export function clearViatorCache(): void { destinations = null }
 
-export async function searchTours(key: string, query: { city: string; iata?: string; startDate?: string; endDate?: string; locale: string }, fetchImpl: FetchLike = fetch, now = Date.now()): Promise<Tour[]> {
-  const headers = viatorHeaders(key, query.locale)
+/** Destination id from a free-text destination search (destinations.results[].id/name). */
+export function freetextDestinationId(payload: unknown, city: string): number | null {
+  const results = record(record(payload).destinations).results
+  if (!Array.isArray(results)) throw new Error('Unexpected Viator freetext response')
+  const wanted = plain(city)
+  const ids = results.map(record).map(item => ({ id: typeof item.id === 'number' ? item.id : typeof item.id === 'string' && /^\d+$/.test(item.id) ? Number(item.id) : NaN, name: typeof item.name === 'string' ? plain(item.name) : '' })).filter(item => Number.isInteger(item.id) && item.id > 0)
+  return (ids.find(item => item.name === wanted) ?? ids[0])?.id ?? null
+}
+
+const SANDBOX = 'https://api.sandbox.viator.com/partner'
+const notReachable = (status: number) => status === 401 || status === 403 || status === 404
+
+/**
+ * Finds the destination: free-text search first (available with affiliate Basic access), then the
+ * full destination lists. If production refuses the key everywhere, one sandbox call tells whether
+ * a sandbox key was entered; sandbox data is never shown to visitors.
+ */
+async function destinationId(key: string, query: { city: string; iata?: string }, fetchImpl: FetchLike, now: number): Promise<number | null> {
+  const headers = viatorHeaders(key, 'en')
+  const freetext = await fetchImpl(`${API}/search/freetext`, { method: 'POST', headers, body: JSON.stringify({ searchTerm: query.city, searchTypes: [{ searchType: 'DESTINATIONS', pagination: { start: 1, count: 5 } }], currency: 'CHF' }), signal: AbortSignal.timeout(10000) })
+  if (freetext.ok) {
+    try { const id = freetextDestinationId(await freetext.json(), query.city); if (id !== null) return id } catch { /* fall back to the destination lists */ }
+  }
   if (!destinations || destinations.expires <= now) {
-    // Names in English for every visitor; the cached list is shared across languages.
-    let response = await fetchImpl(`${API}/destinations`, { headers: viatorHeaders(key, 'en'), signal: AbortSignal.timeout(10000) })
-    // Basic-access keys may only reach the taxonomy list.
-    if (response.status === 401 || response.status === 403 || response.status === 404) response = await fetchImpl(`${API}/v1/taxonomy/destinations`, { headers: viatorHeaders(key, 'en'), signal: AbortSignal.timeout(10000) })
-    if (!response.ok) throw await viatorError('destinations', response)
+    let response = await fetchImpl(`${API}/destinations`, { headers, signal: AbortSignal.timeout(10000) })
+    if (notReachable(response.status)) response = await fetchImpl(`${API}/v1/taxonomy/destinations`, { headers, signal: AbortSignal.timeout(10000) })
+    if (!response.ok) {
+      if (notReachable(response.status) && notReachable(freetext.status)) {
+        const sandbox = await fetchImpl(`${SANDBOX}/destinations`, { headers, signal: AbortSignal.timeout(10000) }).catch(() => null)
+        if (sandbox?.ok) throw new Error('Viator key only works on the sandbox: enter the production API key')
+      }
+      throw await viatorError(freetext.ok ? 'destinations' : `freetext ${freetext.status}, destinations`, response)
+    }
     destinations = { expires: now + DESTINATIONS_TTL_MS, payload: await response.json() }
   }
-  const id = findDestinationId(destinations.payload, query.city, query.iata)
+  return findDestinationId(destinations.payload, query.city, query.iata)
+}
+
+export async function searchTours(key: string, query: { city: string; iata?: string; startDate?: string; endDate?: string; locale: string }, fetchImpl: FetchLike = fetch, now = Date.now()): Promise<Tour[]> {
+  const id = await destinationId(key, query, fetchImpl, now)
   if (id === null) return []
-  const response = await fetchImpl(`${API}/products/search`, { method: 'POST', headers, body: JSON.stringify(productSearchBody(id, query.startDate, query.endDate)), signal: AbortSignal.timeout(10000) })
+  const response = await fetchImpl(`${API}/products/search`, { method: 'POST', headers: viatorHeaders(key, query.locale), body: JSON.stringify(productSearchBody(id, query.startDate, query.endDate)), signal: AbortSignal.timeout(10000) })
   if (!response.ok) throw await viatorError('products', response)
   return normalizeTours(await response.json())
 }
