@@ -37,7 +37,7 @@ Danach neu deployen (Deployments → … → Redeploy). Prüfen: `https://<domai
 - **Flugsuche**: Karte «Flugpreise bei Aviasales vergleichen» mit bis zu drei zwischengespeicherten Preisen (pro Person, bis 48 h alt, klar so beschriftet) und Link zur Aviasales-Suche.
 - **Hotel- und Flugknöpfe zu Booking.com**: laufen über `/api/go` und werden dort zu Travelpayouts-Partnerlinks, sobald das Booking-Programm angenommen ist. Sonst normaler Link.
 - **Aktivitäten**: Abschnitt «Touren und Aktivitäten in …» mit Viator-Angeboten.
-- **Für deine Reise** (nach der Suche und in «Meine Reise»): Mietwagen (Discover Cars), Flughafentransfer (Kiwitaxi), eSIM (Airalo), Reiseversicherung (EKTA). Nur Links zur Startseite des Anbieters, keine Preise bei uns. Erscheint, sobald `partners.links` true ist. Jedes Programm muss in Travelpayouts unter «Programs» mit «Join» verbunden sein, sonst lehnt die Link-API ab und der normale Link (ohne Provision) wird genutzt. Bei der Versicherung keine Beratung (Hinweis auf der Karte).
+- **Für deine Reise** (nach der Suche und in «Meine Reise»): Mietwagen (Economybookings), Flughafentransfer (Kiwitaxi), eSIM (Airalo), Eintritte (Tiqets), Gepäckaufbewahrung (Radical Storage), Entschädigung bei Flugverspätung (AirHelp). Nur Links zur Startseite des Anbieters, keine Preise bei uns. Erscheint, sobald `partners.links` true ist. Jedes Programm muss in Travelpayouts unter «Programs» mit «Join» verbunden sein, sonst lehnt die Link-API ab und der normale Link (ohne Provision) wird genutzt.
 - **Werbehinweis** in der Fusszeile und bei den Partnerkarten; Hinweise in Datenschutz und AGB.
 
 ## Noch nicht live geprüft

@@ -49,8 +49,8 @@ export function isPartnerStatus(value: unknown): value is PartnerStatus {
 }
 
 // Sites our partner redirect (/api/go) may lead to. Anything else is refused (no open redirect).
-// Travel extras (operator approval 2026-12-09): car rental, airport transfer, eSIM, travel insurance.
-export const EXTRA_SITES: readonly string[] = ['discovercars.com', 'kiwitaxi.com', 'airalo.com', 'ekta.insure']
+// Travel extras (operator approval 2026-12-09): car rental, airport transfer, eSIM, sight tickets, luggage storage, flight delay compensation.
+export const EXTRA_SITES: readonly string[] = ['economybookings.com', 'kiwitaxi.com', 'airalo.com', 'tiqets.com', 'radicalstorage.com', 'airhelp.com']
 export const PARTNER_SITES: readonly string[] = ['booking.com', 'aviasales.com', 'viator.com', ...EXTRA_SITES]
 // Brands that Travelpayouts converts into partner links through its link API. Each brand must be
 // joined in the Travelpayouts project; otherwise the API refuses it and the plain link is used.

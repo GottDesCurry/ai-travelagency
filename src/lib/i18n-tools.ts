@@ -117,8 +117,12 @@ export const toolsDe = {
   'extras.transfer.text': 'Fahrer vorbestellen, der dich am Flughafen abholt, zum Festpreis.',
   'extras.esim.title': 'eSIM fürs Ausland',
   'extras.esim.text': 'Mobile Daten am Ziel ohne Roaming-Gebühren, direkt aufs Handy.',
-  'extras.insurance.title': 'Reiseversicherung',
-  'extras.insurance.text': 'Reiseversicherung online abschliessen. Keine Beratung durch uns: Prüfe Deckung und Bedingungen selbst.',
+  'extras.tickets.title': 'Tickets für Sehenswürdigkeiten',
+  'extras.tickets.text': 'Eintritte für Museen, Attraktionen und Touren, oft mit Handy-Ticket.',
+  'extras.luggage.title': 'Gepäck aufbewahren',
+  'extras.luggage.text': 'Koffer in der Stadt abgeben, wenn das Zimmer noch nicht bereit ist.',
+  'extras.delay.title': 'Flug verspätet oder annulliert?',
+  'extras.delay.text': 'Prüfen, ob dir eine Entschädigung zusteht, nach EU-Fluggastrechten.',
 } as const
 
 export type ToolsMessages = Record<keyof typeof toolsDe, string>
@@ -240,8 +244,12 @@ export const toolsEn: ToolsMessages = {
   'extras.transfer.text': 'Pre-book a driver who picks you up at the airport, at a fixed price.',
   'extras.esim.title': 'Travel eSIM',
   'extras.esim.text': 'Mobile data at your destination without roaming fees, straight onto your phone.',
-  'extras.insurance.title': 'Travel insurance',
-  'extras.insurance.text': 'Buy travel insurance online. We give no advice: check cover and terms yourself.',
+  'extras.tickets.title': 'Tickets for sights',
+  'extras.tickets.text': 'Entry to museums, attractions and tours, often as a mobile ticket.',
+  'extras.luggage.title': 'Luggage storage',
+  'extras.luggage.text': 'Drop off your bags in town when your room is not ready yet.',
+  'extras.delay.title': 'Flight delayed or cancelled?',
+  'extras.delay.text': 'Check whether you are owed compensation under EU passenger rights.',
 }
 
 export const toolsNl: ToolsMessages = {
@@ -361,6 +369,10 @@ export const toolsNl: ToolsMessages = {
   'extras.transfer.text': 'Reserveer vooraf een chauffeur die je op de luchthaven ophaalt, tegen een vaste prijs.',
   'extras.esim.title': 'eSIM voor het buitenland',
   'extras.esim.text': 'Mobiele data op je bestemming zonder roamingkosten, direct op je telefoon.',
-  'extras.insurance.title': 'Reisverzekering',
-  'extras.insurance.text': 'Sluit online een reisverzekering af. Wij geven geen advies: controleer dekking en voorwaarden zelf.',
+  'extras.tickets.title': 'Tickets voor bezienswaardigheden',
+  'extras.tickets.text': 'Toegang tot musea, attracties en tours, vaak als mobiel ticket.',
+  'extras.luggage.title': 'Bagage opbergen',
+  'extras.luggage.text': 'Laat je koffers in de stad achter als je kamer nog niet klaar is.',
+  'extras.delay.title': 'Vlucht vertraagd of geannuleerd?',
+  'extras.delay.text': 'Controleer of je recht hebt op compensatie volgens de EU-passagiersrechten.',
 }

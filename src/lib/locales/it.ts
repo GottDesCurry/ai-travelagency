@@ -376,6 +376,10 @@ export const it: Messages = {
   'extras.transfer.text': 'Prenota un autista che ti viene a prendere in aeroporto, a prezzo fisso.',
   'extras.esim.title': 'eSIM per l’estero',
   'extras.esim.text': 'Dati mobili a destinazione senza costi di roaming, direttamente sul telefono.',
-  'extras.insurance.title': 'Assicurazione di viaggio',
-  'extras.insurance.text': 'Stipula un’assicurazione di viaggio online. Non offriamo consulenza: verifica tu copertura e condizioni.',
+  'extras.tickets.title': 'Biglietti per le attrazioni',
+  'extras.tickets.text': 'Ingressi a musei, attrazioni e tour, spesso con biglietto sul telefono.',
+  'extras.luggage.title': 'Deposito bagagli',
+  'extras.luggage.text': 'Lascia le valigie in città quando la camera non è ancora pronta.',
+  'extras.delay.title': 'Volo in ritardo o cancellato?',
+  'extras.delay.text': 'Verifica se ti spetta un risarcimento secondo i diritti dei passeggeri UE.',
 }

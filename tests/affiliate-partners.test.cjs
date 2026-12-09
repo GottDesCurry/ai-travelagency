@@ -23,8 +23,8 @@ test('partner config only accepts well-formed values and never needs keys for fa
 test('partner redirect only forwards https links to approved partner sites',()=>{
  const extras=load('src/lib/trip-extras.ts')
  for(const extra of extras.TRIP_EXTRAS){const site=aff.partnerSite(extra.link);assert.ok(site,extra.link);assert.ok(aff.TRAVELPAYOUTS_BRANDS.includes(site))}
- assert.deepEqual(extras.TRIP_EXTRAS.map(extra=>extra.id),['car','transfer','esim','insurance'])
- assert.equal(aff.partnerSite('https://ekta.insure.evil.example/'),null)
+ assert.deepEqual(extras.TRIP_EXTRAS.map(extra=>extra.id),['car','transfer','esim','tickets','luggage','delay'])
+ assert.equal(aff.partnerSite('https://airhelp.com.evil.example/'),null)
  assert.equal(aff.partnerSite('https://www.booking.com/searchresults.html?ss=Berlin'),'booking.com')
  assert.equal(aff.partnerSite('https://flights.booking.com/flights/ZRH.AIRPORT-BER.AIRPORT/x/'),'booking.com')
  assert.equal(aff.partnerSite('https://www.viator.com/tours/x'),'viator.com')

@@ -376,6 +376,10 @@ export const fr: Messages = {
   'extras.transfer.text': 'Réserve un chauffeur qui vient te chercher à l’aéroport, à prix fixe.',
   'extras.esim.title': 'eSIM de voyage',
   'extras.esim.text': 'Des données mobiles à destination sans frais d’itinérance, directement sur ton téléphone.',
-  'extras.insurance.title': 'Assurance voyage',
-  'extras.insurance.text': 'Souscris une assurance voyage en ligne. Nous ne donnons aucun conseil : vérifie toi-même la couverture et les conditions.',
+  'extras.tickets.title': 'Billets pour les sites',
+  'extras.tickets.text': 'Entrées pour musées, attractions et visites, souvent en billet mobile.',
+  'extras.luggage.title': 'Consigne à bagages',
+  'extras.luggage.text': 'Dépose tes valises en ville quand ta chambre n’est pas encore prête.',
+  'extras.delay.title': 'Vol retardé ou annulé ?',
+  'extras.delay.text': 'Vérifie si tu as droit à une indemnisation selon les droits des passagers de l’UE.',
 }
