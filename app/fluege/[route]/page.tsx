@@ -1,3 +1,4 @@
+import { BRAND } from '@/lib/brand'
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -27,10 +28,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const description = `Flüge von ${route.origin.name} (${route.origin.code}) nach ${route.destination.name} (${route.destination.code}): ${lowest ? `zuletzt gefundene Preise ab ${money(lowest)} pro Person, nach Monat und Abflugtag` : 'Flugpreise mehrerer Anbieter'} vergleichen, dazu Hotels und Aktivitäten in ${route.destination.name}.`
   const url = `${siteUrl()}/fluege/${route.slug}`
   return {
-    title: `${heading} | book repeat`,
+    title: `${heading} | ${BRAND.wordmark}`,
     description,
     alternates: { canonical: url },
-    openGraph: { title: heading, description, url, siteName: 'book repeat', locale: 'de_CH', type: 'website' },
+    openGraph: { title: heading, description, url, siteName: BRAND.wordmark, locale: 'de_CH', type: 'website' },
   }
 }
 
@@ -55,7 +56,7 @@ export default async function RoutePage({ params }: Props) {
       <nav aria-label="Brotkrumen" className="breadcrumbs"><Link href="/">Startseite</Link> › <Link href="/fluege">Flugrouten</Link> › <span>{route.origin.name}–{route.destination.name}</span></nav>
       <p className="eyebrow">{route.origin.code} → {route.destination.code}</p>
       <h1>{title(route)}</h1>
-      <p className="route-intro">Flüge von {route.origin.name} ({route.origin.code}) nach {route.destination.name}, {route.destination.country} ({route.destination.code}). {prices.length > 0 ? 'Unten siehst du die günstigsten Preise, die Reisende in letzter Zeit bei Aviasales gefunden haben. ' : ''}Für deine Daten vergleicht die Suche von book repeat die Preise mehrerer Anbieter in einer Liste.</p>
+      <p className="route-intro">Flüge von {route.origin.name} ({route.origin.code}) nach {route.destination.name}, {route.destination.country} ({route.destination.code}). {prices.length > 0 ? 'Unten siehst du die günstigsten Preise, die Reisende in letzter Zeit bei Aviasales gefunden haben. ' : ''}Für deine Daten vergleicht die Suche von {BRAND.wordmark} die Preise mehrerer Anbieter in einer Liste.</p>
       <p><Link href={searchHref(route)} className="primary-button">Flüge {route.origin.name}–{route.destination.name} suchen</Link></p>
     </section>
 

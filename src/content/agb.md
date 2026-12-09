@@ -1,38 +1,51 @@
-**Allgemeine Geschäftsbedingungen (AGB)**
+# Allgemeine Geschäftsbedingungen (AGB)
 
-**1. Geltungsbereich**
-Diese AGB regeln die Nutzung der Plattform "Book Repeat" (nachfolgend "Anbieter") durch Verbraucher und Unternehmen (nachfolgend "Nutzer") zur Suche von Flügen und Hotels. Anbieter ist die Kollektivgesellschaft Baskaran & Beck Partners KLG, Spechtenstrasse 28, 6036 Dierikon, Schweiz.
+## 1. Geltungsbereich
 
-**2. Leistungsgegenstand**
-Book Repeat ist eine Vermittlungsplattform. Sie stellt Informationen über Flüge, Hotels und ggf. weitere Reiseleistungen zur Verfügung. Der Anbieter selbst ist **nicht Vertragspartner** für gebuchte Leistungen, sondern leitet den Nutzer an Drittanbieter weiter (z. B. Reiseportale, Fluggesellschaften oder Hotelanbieter).
+Diese AGB regeln die Nutzung der Website {site}. Betreiberin ist die {company}, {address} (nachfolgend «wir»).
 
-Für Buchungen über einige dieser Links erhält Book Repeat vom Anbieter eine Provision (Partnerlinks). Der Preis für den Nutzer ändert sich dadurch nicht. Partnerlinks sind auf der Website gekennzeichnet.
+## 2. Was {site} ist
 
-**3. Vertragsschluss bei Drittanbietern**
-Die Buchung und der Vertragsschluss erfolgen ausschließlich zwischen dem Nutzer und dem Drittanbieter. Für diese Buchungen gelten die AGB und Richtlinien des jeweiligen Anbieters. Book Repeat haftet nicht für Vertragsdurchführung, Verfügbarkeit oder Qualität der Leistung.
+{site} ist eine kostenlose Such- und Vergleichsseite für Flüge, Hotels, Aktivitäten und Reise-Extras wie Mietwagen, Transfers oder eSIM. Wir sind kein Reiseveranstalter und kein Reisebüro. Wir verkaufen keine Reisen und nehmen keine Zahlungen entgegen.
 
-**4. Preise & Verfügbarkeit**
-Alle angezeigten Preise und Verfügbarkeiten stammen von Drittanbietern und können sich kurzfristig ändern. Der Anbieter übernimmt keine Gewähr für die Aktualität, Richtigkeit oder Vollständigkeit dieser Angaben.
+## 3. Buchung beim Anbieter
 
-**5. Nutzung der Plattform**
-Die Nutzung ist kostenlos. Es besteht kein Anspruch auf die permanente Verfügbarkeit der Website. Der Anbieter kann das Angebot jederzeit ändern, einschränken oder einstellen.
+Wenn Sie ein Angebot wählen, wechseln Sie auf die Seite des jeweiligen Anbieters (zum Beispiel Fluggesellschaft, Buchungsportal, Hotel oder Tourenanbieter). Der Vertrag kommt ausschliesslich zwischen Ihnen und diesem Anbieter zustande. Es gelten dessen Bedingungen, Preise und Stornoregeln. Für Durchführung, Änderungen, Erstattungen und Reklamationen ist der Anbieter zuständig.
 
-**6. Haftungsausschluss**
-Der Anbieter haftet nicht für Schäden, die durch die Nutzung der Plattform oder durch Inhalte Dritter entstehen. Ausgenommen hiervon ist Vorsatz oder grobe Fahrlässigkeit.
+## 4. Preise und Verfügbarkeit
 
-**7. Datenschutz**
-Informationen zur Verarbeitung personenbezogener Daten sind in der [Datenschutzerklärung](/datenschutz) einsehbar.
+Preise und Verfügbarkeiten stammen von Drittanbietern oder aus deren Zwischenspeicher und können sich jederzeit ändern. Massgebend ist allein der Preis, den der Anbieter vor der Buchung anzeigt. Wir können keine vollständige Marktübersicht und keinen Bestpreis garantieren.
 
-**8. Geistiges Eigentum**
-Design, Texte, Inhalte und Code unterliegen dem Urheberrecht. Eine Verwendung ohne ausdrückliche Genehmigung ist nicht gestattet.
+## 5. KI-Funktionen
 
-**9. Änderungen der AGB**
-Der Anbieter behält sich vor, die AGB jederzeit zu ändern. Die jeweils gültige Version ist auf der Website einsehbar.
+Reisewunsch, KI-Reiseberater, KI-Auswahl und KI-Tagesplan erstellen Vorschläge mit künstlicher Intelligenz. Die KI wählt nur aus Angeboten, die ein Anbieter tatsächlich geliefert hat; Texte, Tagespläne und Empfehlungen können trotzdem unvollständig oder falsch sein. Prüfen Sie Öffnungszeiten, Einreisebestimmungen und Reisedaten selbst.
 
-**10. Anwendbares Recht & Gerichtsstand**
-Es gilt Schweizer Recht. Gerichtsstand ist Luzern, sofern nicht gesetzlich ein anderer Gerichtsstand vorgeschrieben ist.
+## 6. Partnerlinks
 
----
+Für Buchungen über einige Links erhalten wir vom Anbieter eine Provision. Ihr Preis ändert sich dadurch nicht. Die Reihenfolge der Suchergebnisse hängt nicht von Provisionen ab. Partnerlinks sind auf der Website gekennzeichnet.
 
-Letzte Aktualisierung: 01.08.2025
+## 7. Nutzung der Website
 
+Die Nutzung ist kostenlos und ohne Konto möglich. Automatisierte Massenabfragen sind nicht erlaubt. Wir können die Website jederzeit ändern, einschränken oder einstellen; ein Anspruch auf ständige Verfügbarkeit besteht nicht.
+
+## 8. Haftung
+
+Wir haften nicht für Leistungen, Angaben und Websites von Drittanbietern. Im Übrigen haften wir nur für Schäden, die wir vorsätzlich oder grobfahrlässig verursachen, soweit das Gesetz nicht zwingend etwas anderes vorsieht.
+
+## 9. Datenschutz
+
+Wie wir Daten bearbeiten, steht in der [Datenschutzerklärung](/datenschutz).
+
+## 10. Geistiges Eigentum
+
+Design, Texte und Code der Website sind urheberrechtlich geschützt. Angebotsdaten, Bilder und Marken gehören den jeweiligen Anbietern.
+
+## 11. Änderungen
+
+Wir können diese AGB anpassen. Es gilt die auf dieser Seite veröffentlichte Fassung.
+
+## 12. Anwendbares Recht und Gerichtsstand
+
+Es gilt Schweizer Recht. Gerichtsstand ist Luzern, soweit das Gesetz keinen anderen Gerichtsstand zwingend vorschreibt (zum Beispiel für Konsumentinnen und Konsumenten).
+
+Stand: 9. Dezember 2026

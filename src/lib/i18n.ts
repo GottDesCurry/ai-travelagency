@@ -1,5 +1,7 @@
 // Interface languages. German is the source; English and Dutch must translate every key
 // (TypeScript enforces this). Provider texts (hotel names, airline names) stay as delivered.
+import { BRAND } from './brand'
+import { siteDe, siteEn, siteNl } from './i18n-site'
 import { tripDe, tripEn, tripNl } from './i18n-trip'
 import { toolsDe, toolsEn, toolsNl } from './i18n-tools'
 import { fr } from './locales/fr'
@@ -22,7 +24,7 @@ const de = {
   'nav.help': 'Hilfe',
   'nav.main': 'Hauptnavigation',
   'nav.skip': 'Zum Inhalt',
-  'nav.home': 'Book Repeat Startseite',
+  'nav.home': '{site} Startseite',
   'nav.language': 'Sprache',
   'footer.tagline': 'Weniger organisieren. Mehr erleben.',
   'footer.claim': 'Flüge und Hotels entdecken. Beim Anbieter buchen.',
@@ -151,6 +153,7 @@ const de = {
   'card.noDate': 'Datum nicht verfügbar',
   ...tripDe,
   ...toolsDe,
+  ...siteDe,
 } as const
 
 export type MessageKey = keyof typeof de
@@ -163,7 +166,7 @@ const en: Messages = {
   'nav.help': 'Help',
   'nav.main': 'Main navigation',
   'nav.skip': 'Skip to content',
-  'nav.home': 'Book Repeat home',
+  'nav.home': '{site} home',
   'nav.language': 'Language',
   'footer.tagline': 'Less organising. More experiencing.',
   'footer.claim': 'Discover flights and hotels. Book with the provider.',
@@ -292,6 +295,7 @@ const en: Messages = {
   'card.noDate': 'Date not available',
   ...tripEn,
   ...toolsEn,
+  ...siteEn,
 }
 
 const nl: Messages = {
@@ -301,7 +305,7 @@ const nl: Messages = {
   'nav.help': 'Hulp',
   'nav.main': 'Hoofdnavigatie',
   'nav.skip': 'Naar de inhoud',
-  'nav.home': 'Book Repeat startpagina',
+  'nav.home': '{site} startpagina',
   'nav.language': 'Taal',
   'footer.tagline': 'Minder regelen. Meer beleven.',
   'footer.claim': 'Vluchten en hotels ontdekken. Boeken bij de aanbieder.',
@@ -430,6 +434,7 @@ const nl: Messages = {
   'card.noDate': 'Datum niet beschikbaar',
   ...tripNl,
   ...toolsNl,
+  ...siteNl,
 }
 
 const MESSAGES: Record<Locale, Messages> = { de, en, fr, it, es, nl }
@@ -438,7 +443,8 @@ export function isLocale(value: unknown): value is Locale {
   return typeof value === 'string' && (LOCALES as readonly string[]).includes(value)
 }
 export function translate(locale: Locale, key: MessageKey, vars: Record<string, string | number> = {}): string {
-  return MESSAGES[locale][key].replace(/\{(\w+)\}/g, (match, name: string) => name in vars ? String(vars[name]) : match)
+  const all: Record<string, string | number> = { site: BRAND.name, ...vars }
+  return MESSAGES[locale][key].replace(/\{(\w+)\}/g, (match, name: string) => name in all ? String(all[name]) : match)
 }
 /** Cookie choice first, otherwise the browser's preferred languages (Accept-Language), else German. */
 export function pickLocale(cookie: string | undefined, acceptLanguage: string | null): Locale {
