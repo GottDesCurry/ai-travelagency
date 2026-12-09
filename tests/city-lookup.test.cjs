@@ -5,7 +5,7 @@ const m = new Module(path)
 const deps = { '../data/iata-codes.json': require('../src/data/iata-codes.json'), '../data/city-translations.json': require('../src/data/city-translations.json') }
 m.require = name => deps[name] || require(name)
 m._compile(ts.transpileModule(fs.readFileSync(path, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true, resolveJsonModule: true } }).outputText, path)
-const { resolveCity, airportCode, hotelCityName, unresolvedCityMessage, airports } = m.exports
+const { resolveCity, airportCode, hotelCityName, unresolvedCityMessage, airports, countryOf } = m.exports
 
 test('known cities, German names, accents and codes resolve without AI', () => {
  for (const [input, code] of [['Zürich', 'ZRH'], ['zurich', 'ZRH'], ['Zuerich', 'ZRH'], ['ZRH', 'ZRH'], ['zrh', 'ZRH'], ['Malaga', 'AGP'], ['Málaga', 'AGP'], ['München', 'MUC'], ['Munich', 'MUC'], ['Lisbon', 'LIS'], ['Lissabon', 'LIS'], ['Genf', 'GVA'], [' Berlin ', 'BER'], ['Rom', 'ROM']]) {
@@ -30,4 +30,11 @@ test('airport data is unique and well-formed', () => {
 test('unclear input gets an understandable message', () => {
  assert.match(unresolvedCityMessage('Reiseziel', 'Atlantis', { kind: 'unknown' }), /nicht erkannt.*Flughafencode/)
  assert.match(unresolvedCityMessage('Reiseziel', 'X', { kind: 'ambiguous', options: [airports[0], airports[1]] }), /mehrdeutig/)
+})
+
+test('country of a clearly resolved city or code, never guessed', () => {
+  assert.equal(countryOf('BER'), 'Germany')
+  assert.equal(countryOf('Zürich'), 'Switzerland')
+  assert.equal(countryOf('Zurick'), null)
+  assert.equal(countryOf('XQZ'), null)
 })

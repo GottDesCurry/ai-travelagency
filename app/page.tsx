@@ -113,6 +113,13 @@ export default function Home() {
   const myTrip = useMyTrip()
   // Set after mount so server and client render the same markup.
   useEffect(() => { setToday(new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Zurich' })) }, [])
+  // Route pages (/fluege/…) link here with ?von=ZRH&nach=BER: only airport codes are taken over.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const from = params.get('von') ?? '', to = params.get('nach') ?? ''
+    if (/^[A-Z]{3}$/.test(from)) setOrigin(from)
+    if (/^[A-Z]{3}$/.test(to)) setDestination(to)
+  }, [])
   const searchInProgress = useRef(false)
   const activeSearch = useRef<AbortController | null>(null)
   useEffect(() => () => activeSearch.current?.abort(), [])
@@ -386,7 +393,7 @@ export default function Home() {
       {sortedHotels.length > hotelLimit && <div className="more-results"><button type="button" className="secondary-button" onClick={() => setHotelLimit(limit => limit + HOTEL_PAGE)}>{t('hotels.more')}</button></div>}
     </section>}
     {toursQuery && <Tours query={toursQuery}/>}
-    {toursQuery && <TripExtras city={toursQuery.city}/>}
+    {toursQuery && <TripExtras city={toursQuery.city} iata={toursQuery.iata}/>}
     <PriceWatchList items={priceWatch.items} message={priceWatch.message} today={today} disabled={loading} onRecord={priceWatch.record} onRemove={priceWatch.remove} onOpen={watch => { setSearchFlights(true); searchAlternative({ origin: watch.origin, destination: watch.destination, date: watch.date, returnDate: watch.returnDate, people: watch.people }) }}/>
     <TravelAdvisor origin={advisorOrigin} date={date} returnDate={returnDate} people={people} disabled={loading} onChoose={chooseDestination}/>
     <FavoritesPanel items={favorites.items} message={favorites.message} onRemove={favorites.remove} onClear={favorites.clear}/>

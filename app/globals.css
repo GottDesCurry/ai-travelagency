@@ -389,6 +389,25 @@ main>section:not(.hero):not(.section-wrap),main>div.max-w-5xl { margin-top:30px;
 .text-link { text-decoration:underline; text-underline-offset:3px; }
 .tour-card h3 { margin-top:14px; }
 .footer-disclosure { font-size:11px; line-height:1.7; color:var(--muted); max-width:720px; }
+/* Route landing pages (/fluege) */
+.route-page h1 { font-size:clamp(30px,4.5vw,46px); line-height:1.15; margin:0 0 16px; }
+.route-page h2 { font-size:22px; margin:0 0 14px; }
+.route-intro { max-width:760px; line-height:1.8; color:#c9dcf3; margin-bottom:22px; }
+.breadcrumbs { font-size:12px; color:var(--muted); margin-bottom:18px; }
+.breadcrumbs a { text-decoration:underline; text-underline-offset:3px; }
+.route-months { list-style:none; padding:0; margin:0 0 26px; display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px; }
+.route-subtitle { font-size:16px; margin:10px 0 12px; }
+.route-table { width:100%; border-collapse:collapse; font-size:13px; margin-bottom:14px; }
+.route-table th,.route-table td { text-align:left; padding:10px 8px; border-bottom:1px solid #9bcaff22; }
+.route-table th { color:var(--muted); font-weight:500; }
+.route-tips { max-width:820px; line-height:1.8; font-size:14px; padding-left:20px; list-style:disc; display:grid; gap:8px; }
+.route-links { list-style:none; padding:0; margin:0 0 16px; display:flex; flex-wrap:wrap; gap:10px; }
+.route-links a { display:inline-block; border:1px solid #8ec4ff44; background:#152e4b99; border-radius:10px; padding:9px 14px; font-size:13px; }
+.route-links a:hover { filter:brightness(1.2); }
+@media(max-width:640px) { .route-table th:nth-child(4),.route-table td:nth-child(4) { display:none; } }
+.route-heading { margin-bottom:18px; }
+.route-heading .eyebrow { margin-bottom:12px; }
+.route-heading p:not(.eyebrow) { font-size:13px; color:var(--muted); margin:0; }
 /* Travel extras (car rental, transfer, eSIM, insurance): simple partner cards without prices. */
 .extra-card { display:flex; flex-direction:column; gap:10px; }
 .extra-card .flight-actions { margin-top:auto; }

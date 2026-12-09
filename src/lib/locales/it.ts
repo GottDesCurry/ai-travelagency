@@ -15,6 +15,7 @@ export const it: Messages = {
   'footer.claim': 'Scopri voli e hotel. Prenota presso il fornitore.',
   'footer.nav': 'Informazioni e note legali',
   'footer.help': 'Aiuto e supporto',
+  'footer.routes': 'Rotte aeree popolari',
   'footer.imprint': 'Colophon',
   'footer.privacy': 'Protezione dei dati',
   'footer.privacySettings': 'Impostazioni privacy',
