@@ -57,7 +57,8 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 export function productSearchBody(destinationId: number, startDate?: string, endDate?: string, currency = 'CHF') {
   return {
     filtering: { destination: String(destinationId), ...(startDate && ISO_DATE.test(startDate) ? { startDate } : {}), ...(endDate && ISO_DATE.test(endDate) ? { endDate } : {}) },
-    sorting: { sort: 'TRAVELER_RATING', order: 'DESCENDING' },
+    // DEFAULT = Viator's own ranking (popularity, bookings); TRAVELER_RATING favoured rare, expensive private tours.
+    sorting: { sort: 'DEFAULT' },
     pagination: { start: 1, count: MAX_TOURS },
     currency,
   }
