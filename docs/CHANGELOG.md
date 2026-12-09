@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-09 – SerpApi-Kontingent über den Monat verteilen
+
+- `src/lib/serpapi-budget.ts`: liest alle 5 Minuten die kostenlose SerpApi Account API (zählt nicht zum Kontingent) und pausiert Google Flights/Hotels, wenn der Verbrauch dem gleichmässigen Monatstempo voraus ist (Vorsprung: Flüge 30, Hotels 15 Suchen). Dann antworten die anderen Quellen allein. Ist das Konto nicht lesbar, wird wie bisher gesucht.
+- Gratisplan (250/Monat) = rund 8 SerpApi-Suchen pro Tag. Für echten Betrieb reicht das nicht; ein grösserer Plan braucht die Freigabe des Betreibers.
+
 ## 2026-12-09 – Übersetzungslücken geschlossen
 
 - Startseite unten («Deine nächste Reise», «Worauf hast du Lust?» mit Lissabon/Barcelona/Island), Hinweise zur Verfügbarkeit, Suchstatus («Suche beendet …»), Hinweise zum Reisewunsch und Meldungen zur Stadterkennung in allen sechs Sprachen.

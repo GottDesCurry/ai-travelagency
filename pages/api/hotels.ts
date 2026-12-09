@@ -4,6 +4,7 @@ import { providerFailure } from '../../src/lib/provider-errors'
 import { allowRequest, pagesClient, RATE_LIMIT_MESSAGE } from '../../src/lib/rate-limit'
 import { normalizeHotelOffers, isHotelOffer, mergeHotelOffers, type HotelOffer } from '../../src/lib/hotel-offers'
 import { searchGoogleHotels, serpApiKey } from '../../src/lib/serpapi'
+import { noteSerpApiSearches, serpApiAllowed } from '../../src/lib/serpapi-budget'
 import { cacheKey, readCache, writeCache, PROVIDER_CACHE_HEADER } from '../../src/lib/provider-cache'
 import { record } from '../../src/lib/flight-offers'
 import { validAdults, validateTravelDates } from '../../src/lib/trip-search'
@@ -88,6 +89,9 @@ async function searchBookingHotels(context: HotelContext): Promise<SourceResult>
 }
 
 async function searchGoogleHotelSource(key: string, context: HotelContext): Promise<SourceResult> {
+  // Hotels pause earlier than flights when ahead of pace, so what is left goes to flights first.
+  if (!await serpApiAllowed(key, 'hotels')) return { status: 429, error: 'Der Suchanbieter hat sein Anfragelimit erreicht. Bitte später erneut versuchen.' }
+  noteSerpApiSearches(1)
   try {
     const hotels = await searchGoogleHotels(key, { city: hotelCityName(context.city), checkin: context.checkin, checkout: context.checkout, adults: context.adults })
     // Hotels without their own website get the Booking.com search for that hotel and stay.
