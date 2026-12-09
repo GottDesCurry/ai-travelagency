@@ -111,11 +111,28 @@ function offer(outbound: FlightLeg, inbound: FlightLeg | null, price: number, li
   }
 }
 
+/**
+ * Shape of an answer without its values (digits become 9, other text is left out), for the log
+ * when no offer could be read. Contains no key, prices or traveller data.
+ */
+export function describeGoogleFlights(payload: unknown): string {
+  const body = record(payload)
+  const shape = (value: unknown): string => typeof value === 'string' ? `"${value.replace(/\d/g, '9').replace(/[A-Za-z]+/g, 'a').slice(0, 24)}"` : Array.isArray(value) ? `array(${value.length})` : value === null ? 'null' : typeof value
+  const fields = (value: unknown) => Object.entries(record(value)).map(([key, item]) => `${key}:${shape(item)}`).join(',')
+  const lists = ['best_flights', 'other_flights'].map(key => `${key}=${shape(body[key])}`).join(' ')
+  const first = record([body.best_flights, body.other_flights].filter(Array.isArray).flat()[0])
+  const flight = Array.isArray(first.flights) ? first.flights[0] : undefined
+  return `keys=${Object.keys(body).join(',')} status=${String(record(body.search_metadata).status)} ${lists} item={${fields(first)}} flight={${fields(flight)}} departure={${fields(record(flight).departure_airport)}}`
+}
+
 async function page(url: string, fetchImpl: FetchLike): Promise<GoogleFlightsPage> {
   const response = await fetchImpl(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) })
   // The key is part of the URL (SerpApi's format): only the status leaves this function.
   if (!response.ok) throw Object.assign(new Error('SerpApi request failed'), { response: { status: response.status } })
-  return readGoogleFlights(await response.json())
+  const payload: unknown = await response.json()
+  const result = readGoogleFlights(payload)
+  if (!result.options.length) console.warn(`[google-flights] no usable options: ${describeGoogleFlights(payload)}`)
+  return result
 }
 
 /**

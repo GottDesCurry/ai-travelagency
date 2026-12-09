@@ -104,3 +104,9 @@ test('shared search: cached prices fill the list when live sources fail, but nev
   assert.equal(cachedCalls,before,'per-person cached prices are not used for two travellers')
  } finally { process.env=previous }
 })
+
+test('the Google Flights log summary shows the answer shape but no values or key',()=>{
+ const text=serp.describeGoogleFlights({search_metadata:{status:'Success',id:'x'},best_flights:[{flights:[{departure_airport:{id:'ZRH',time:'2027-01-15 10:25'},flight_number:'LX 1234'}],price:180,total_duration:90}],other_flights:[]})
+ assert.match(text,/status=Success/);assert.match(text,/best_flights=array\(1\)/);assert.match(text,/price:number/);assert.match(text,/time:"9999-99-99 99:99"/)
+ assert.ok(!text.includes('180')&&!text.includes('ZRH')&&!text.includes('1234'))
+})
