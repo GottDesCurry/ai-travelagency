@@ -160,3 +160,15 @@ test('viator uses the free-text destination search first and spots a sandbox key
  viator.clearViatorCache()
  await assert.rejects(viator.searchTours('a1b2c3d4-e5f6-a7b8-c9d0-e1f2a3b4c5d6',{city:'Berlin',locale:'de'},async u=>u.includes('sandbox')?json({destinations:[]}):json({},404)),/only works on the sandbox/)
 })
+
+test('eSIM card opens the Airalo page of the destination country, else the start page',()=>{
+ const extras=load('src/lib/trip-extras.ts')
+ assert.equal(extras.airaloLink('Germany'),'https://www.airalo.com/germany-esim')
+ assert.equal(extras.airaloLink('Czech Republic'),'https://www.airalo.com/czech-republic-esim')
+ assert.equal(extras.airaloLink('USA'),'https://www.airalo.com/united-states-esim')
+ for(const bad of [null,undefined,'','Côte d’Ivoire','../x'])assert.equal(extras.airaloLink(bad),'https://www.airalo.com/')
+ const list=extras.tripExtras('Germany')
+ assert.equal(list.find(extra=>extra.id==='esim').link,'https://www.airalo.com/germany-esim')
+ assert.equal(list.length,extras.TRIP_EXTRAS.length)
+ for(const extra of list)assert.ok(aff.partnerSite(extra.link))
+})

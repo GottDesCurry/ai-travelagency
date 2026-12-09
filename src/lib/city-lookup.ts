@@ -74,3 +74,9 @@ export function unresolvedCityMessage(label: string, input: string, resolution: 
   if (resolution.kind === 'ambiguous') return `${label} «${input}» ist mehrdeutig (${resolution.options.map(option => `${option.city} ${option.code}`).join(', ')}). Bitte den Flughafencode eingeben.`
   return `${label} «${input}» wurde nicht erkannt. Bitte die Schreibweise prüfen oder den Flughafencode (z. B. ZRH) eingeben.`
 }
+
+/** Country (English, as in iata-codes.json) of a clearly resolved city or airport code, else null. */
+export function countryOf(input: string): string | null {
+  const resolution = resolveCity(input)
+  return resolution.kind === 'found' ? byCode.get(resolution.code)?.country ?? null : null
+}
