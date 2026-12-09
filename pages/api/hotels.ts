@@ -89,7 +89,9 @@ async function searchBookingHotels(context: HotelContext): Promise<SourceResult>
 
 async function searchGoogleHotelSource(key: string, context: HotelContext): Promise<SourceResult> {
   try {
-    return { results: await searchGoogleHotels(key, { city: hotelCityName(context.city), checkin: context.checkin, checkout: context.checkout, adults: context.adults }) }
+    const hotels = await searchGoogleHotels(key, { city: hotelCityName(context.city), checkin: context.checkin, checkout: context.checkout, adults: context.adults })
+    // Hotels without their own website get the Booking.com search for that hotel and stay.
+    return { results: hotels.map(hotel => hotel.bookingLink ? hotel : { ...hotel, bookingLink: bookingHotelLink(hotel.name, context) }) }
   } catch (error) {
     const failure = providerFailure(error, 'Hotel')
     console.warn(`[google-hotels] ${failure.code} (${failure.upstream})`)

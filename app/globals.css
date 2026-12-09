@@ -408,3 +408,7 @@ main>section:not(.hero):not(.section-wrap),main>div.max-w-5xl { margin-top:30px;
 .route-heading { margin-bottom:18px; }
 .route-heading .eyebrow { margin-bottom:12px; }
 .route-heading p:not(.eyebrow) { font-size:13px; color:var(--muted); margin:0; }
+/* Travel extras (car rental, transfer, eSIM, insurance): simple partner cards without prices. */
+.extra-card { display:flex; flex-direction:column; gap:10px; }
+.extra-card .flight-actions { margin-top:auto; }
+.extra-icon { font-size:28px; line-height:1; margin:0; }

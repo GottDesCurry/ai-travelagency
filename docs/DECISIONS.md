@@ -18,3 +18,4 @@
 | 2026-12-08 | Preiskalender und Nachbarflughäfen nur auf Klick | Normale Suche verbraucht nicht mehr RapidAPI-Kontingent |
 | 2026-12-08 | Stufe 1 Geld verdienen: Partnerprogramme (Travelpayouts, Viator) statt eigener Zahlung | Freigabe Betreiber; kein Haftungsrisiko als Reiseveranstalter, alles weiter auf einer Seite. Eigene Buchung (Nuitée-Marge, Duffel-Gebühr, Stripe) erst mit Firma und Rechtsprüfung |
 | 2026-12-08 | Partnerlinks serverseitig über `/api/go`, nur zu freigegebenen Seiten | Kennungen bleiben auf dem Server, kein offener Redirect, Rückfall auf normalen Link |
+| 2026-12-09 | Reise-Extras als Partnerlinks: Economybookings, Kiwitaxi, Airalo, Tiqets, Radical Storage, AirHelp (alle über Travelpayouts, vom Betreiber verbunden) | Freigabe Betreiber. Nur Links zur Startseite, keine Preise bei uns. Keine Reiseversicherung (EKTA nicht verbunden) |

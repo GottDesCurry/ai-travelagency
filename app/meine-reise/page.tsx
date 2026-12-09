@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import BookingLink from '@/components/BookingLink'
 import TripCheckout from '@/components/TripCheckout'
+import TripExtras from '@/components/TripExtras'
 import { useMyTrip } from '@/components/useMyTrip'
 import { useI18n } from '@/components/I18nProvider'
 import { myTripTotal, type MyTrip } from '@/lib/my-trip'
@@ -87,6 +88,7 @@ export default function MyTripPage() {
       </div> : <>
         <TripCheckout trip={trip} onRemove={remove}/>
         <TripExport trip={trip}/>
+        <TripExtras city={trip.destination || undefined}/>
       </>}
       <section aria-labelledby="trip-plan-title" className="itinerary">
         <h2 id="trip-plan-title">{t('part.plan')}</h2>

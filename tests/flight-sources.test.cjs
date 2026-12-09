@@ -136,3 +136,10 @@ test('the same hotel from Booking.com and Google appears once with the lower pri
  assert.equal(hotelOffers.isHotelOffer({...other,alsoAt:[{provider:'kiwi',price:1,currency:'CHF'}]}),false)
  assert.equal(hotelOffers.hotelNameKey('Hôtel  The Ritz & Co.'),'ritz and co')
 })
+
+test('Google Flights is asked with the number of travellers',async()=>{
+ const previous={...process.env};delete process.env.RAPIDAPI_KEY
+ const seen=[]
+ const search=load('src/lib/flight-search.ts',{'./booking-deeplinks':deeplinks,'./trip-search':trip,'./flight-offers':offers,'./provider-errors':failures,'./provider-cache':load('src/lib/provider-cache.ts'),'./affiliate':{travelpayoutsConfig:()=>null},'./travelpayouts':{},'./serpapi':{serpApiKey:()=>KEY,searchGoogleFlights:async(key,q)=>{seen.push(q.adults);return []}},'./sandbox-providers':{duffelTestToken:()=>null},'./duffel':{},axios:{}}).searchFlights
+ try{const r=await search({origin:'ZRH',destination:'BER',date:'2099-03-01',adults:'3'});assert.equal(r.status,200);assert.deepEqual(seen,[3])}finally{process.env=previous}
+})
