@@ -4,6 +4,7 @@ import { BRAND } from './brand'
 import { siteDe, siteEn, siteNl } from './i18n-site'
 import { tripDe, tripEn, tripNl } from './i18n-trip'
 import { toolsDe, toolsEn, toolsNl } from './i18n-tools'
+import { plannerDe, plannerEn, plannerNl } from './i18n-planner'
 import { fr } from './locales/fr'
 import { it } from './locales/it'
 import { es } from './locales/es'
@@ -154,6 +155,7 @@ const de = {
   ...tripDe,
   ...toolsDe,
   ...siteDe,
+  ...plannerDe,
 } as const
 
 export type MessageKey = keyof typeof de
@@ -296,6 +298,7 @@ const en: Messages = {
   ...tripEn,
   ...toolsEn,
   ...siteEn,
+  ...plannerEn,
 }
 
 const nl: Messages = {
@@ -435,6 +438,7 @@ const nl: Messages = {
   ...tripNl,
   ...toolsNl,
   ...siteNl,
+  ...plannerNl,
 }
 
 const MESSAGES: Record<Locale, Messages> = { de, en, fr, it, es, nl }

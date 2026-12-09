@@ -1,5 +1,6 @@
 import type { Messages } from '../i18n'
 import { siteIt } from '../i18n-site'
+import { plannerIt } from '../i18n-planner'
 
 // Italiano. TypeScript checks that every key of the German source is translated.
 export const it: Messages = {
@@ -386,4 +387,5 @@ export const it: Messages = {
   'extras.delay.title': 'Volo in ritardo o cancellato?',
   'extras.delay.text': 'Verifica se ti spetta un risarcimento secondo i diritti dei passeggeri UE.',
   ...siteIt,
+  ...plannerIt,
 }

@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),ts=require('typescript'),fs=require('node:fs'),Module=require('node:module')
 function load(p,deps={}){const m=new Module(p);m.require=name=>deps[name]||require(name);m._compile(ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText,p);return m.exports}
 const site=load('src/lib/i18n-site.ts')
-const i=load('src/lib/i18n.ts',{'./brand':load('src/lib/brand.ts'),'./i18n-site':site,'./i18n-trip':load('src/lib/i18n-trip.ts'),'./i18n-tools':load('src/lib/i18n-tools.ts'),'./locales/fr':load('src/lib/locales/fr.ts',{'../i18n-site':site}),'./locales/it':load('src/lib/locales/it.ts',{'../i18n-site':site}),'./locales/es':load('src/lib/locales/es.ts',{'../i18n-site':site})})
+const i=load('src/lib/i18n.ts',{'./brand':load('src/lib/brand.ts'),'./i18n-site':site,'./i18n-trip':load('src/lib/i18n-trip.ts'),'./i18n-tools':load('src/lib/i18n-tools.ts'),'./i18n-planner':load('src/lib/i18n-planner.ts'),'./locales/fr':load('src/lib/locales/fr.ts',{'../i18n-site':site,'../i18n-planner':load('src/lib/i18n-planner.ts')}),'./locales/it':load('src/lib/locales/it.ts',{'../i18n-site':site,'../i18n-planner':load('src/lib/i18n-planner.ts')}),'./locales/es':load('src/lib/locales/es.ts',{'../i18n-site':site,'../i18n-planner':load('src/lib/i18n-planner.ts')})})
 const e=load('src/lib/error-i18n.ts')
 test('German server messages are shown in the visitor language, German stays German',()=>{
  const en=key=>i.translate('en',key)
