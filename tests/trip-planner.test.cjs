@@ -1,0 +1,125 @@
+const test=require('node:test'),assert=require('node:assert/strict'),ts=require('typescript'),fs=require('node:fs'),Module=require('node:module')
+function load(p,deps={}){const m=new Module(p);m.require=name=>deps[name]||require(name);m._compile(ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText,p);return m.exports}
+const offers=load('src/lib/flight-offers.ts'),trip=load('src/lib/trip-search.ts'),affiliate=load('src/lib/affiliate.ts')
+const itinerary=load('src/lib/itinerary.ts',{'./flight-offers':offers,'./trip-search':trip})
+const advisor=load('src/lib/advisor.ts',{'./flight-offers':offers})
+const planner=load('src/lib/trip-planner.ts',{'./flight-offers':offers,'./advisor':advisor,'./itinerary':itinerary,'./trip-search':trip,'./affiliate':affiliate})
+const compose=load('src/lib/trip-compose.ts',{'./flight-offers':offers})
+const failures=load('src/lib/provider-errors.ts'),cache=load('src/lib/provider-cache.ts')
+const i18n=load('src/lib/i18n.ts',{'./i18n-trip':load('src/lib/i18n-trip.ts'),'./i18n-tools':load('src/lib/i18n-tools.ts'),'./i18n-planner':load('src/lib/i18n-planner.ts'),'./locales/fr':load('src/lib/locales/fr.ts',{'../i18n-planner':load('src/lib/i18n-planner.ts')}),'./locales/it':load('src/lib/locales/it.ts',{'../i18n-planner':load('src/lib/i18n-planner.ts')}),'./locales/es':load('src/lib/locales/es.ts',{'../i18n-planner':load('src/lib/i18n-planner.ts')})})
+const aiLanguage=load('src/lib/ai-language.ts',{'./i18n':i18n})
+const destinations=[{code:'ZRH',city:'Zürich',country:'Schweiz'},{code:'LIS',city:'Lissabon',country:'Portugal'},{code:'MLA',city:'Malta',country:'Malta'}]
+
+test('wish facts: only known airports, future dates, valid ranges and known interests',()=>{
+ const facts=planner.readWishFacts({nights:3,people:2,origin:'zrh',date:'2099-03-12',interests:['Essen','Hacking','Strand']},destinations,'2026-12-09')
+ assert.deepEqual(facts,{nights:3,people:2,origin:'ZRH',date:'2099-03-12',interests:['Essen','Strand']})
+ assert.deepEqual(planner.readWishFacts({nights:40,people:0,origin:'XXX',date:'2020-01-01',interests:'Essen'},destinations,'2026-12-09'),{nights:null,people:null,origin:null,date:null,interests:[]})
+ assert.equal(planner.validatePlannerRequest({wish:'x'}).ok,false)
+ assert.deepEqual(planner.validatePlannerRequest({wish:' Sonne ',origin:'ZRH',people:2}),{ok:true,request:{wish:'Sonne',origin:'ZRH',people:2}})
+ assert.deepEqual(planner.validatePlannerRequest({wish:'Sonne',origin:'Zürich',people:12}).request,{wish:'Sonne',origin:null,people:null})
+})
+
+test('target month and proposed dates stay in the future',()=>{
+ assert.equal(planner.targetMonth(3,'2026-12-09'),'2027-03')
+ assert.equal(planner.targetMonth(12,'2026-12-09'),'2026-12')
+ assert.equal(planner.targetMonth(null,'2026-12-09'),'2027-01')
+ assert.equal(planner.proposedDate('2027-03','2026-12-09'),'2027-03-10')
+ assert.equal(planner.proposedDate('2026-12','2026-12-09'),'2026-12-23')
+ assert.equal(planner.addDays('2027-02-27',3),'2027-03-02')
+ assert.equal(planner.nightsBetween('2027-03-10','2027-03-14'),4)
+ assert.ok(planner.monthPricesUrl('ZRH','LIS','2027-03').includes('departure_at=2027-03&return_at=2027-03&one_way=false'))
+})
+
+test('cheapest stay uses exactly the wanted nights, else one night off, never past or foreign routes',()=>{
+ const row=(price,dep,ret,extra={})=>({origin:'ZRH',destination:'LIS',price,departure_at:`${dep}T10:00:00+01:00`,return_at:`${ret}T18:00:00+00:00`,link:'/search/ZRH1003LIS14031',...extra})
+ const payload={success:true,currency:'chf',data:[row(90,'2027-03-01','2027-03-08'),row(150,'2027-03-10','2027-03-13'),row(120,'2027-03-11','2027-03-14'),row(80,'2027-03-12','2027-03-16'),row(10,'2026-12-01','2026-12-04'),row(20,'2027-03-02','2027-03-05',{destination:'OPO'}),row(30,'2027-03-02','2027-03-05',{link:'https://evil.example/x'})]}
+ const stay=planner.cheapestStay(payload,'ZRH','LIS',3,'2026-12-09','819144')
+ assert.equal(stay.date,'2027-03-11');assert.equal(stay.returnDate,'2027-03-14');assert.equal(stay.flight.price,120);assert.equal(stay.flight.currency,'CHF')
+ assert.match(stay.flight.link,/^https:\/\/www\.aviasales\.com\/search\/ZRH1003LIS14031.*marker=819144/)
+ assert.equal(planner.cheapestStay({success:true,data:[row(80,'2027-03-12','2027-03-16')]},'ZRH','LIS',3,'2026-12-09','1').flight.price,80,'one night more is accepted when nothing exact exists')
+ assert.equal(planner.cheapestStay({success:true,data:[row(90,'2027-03-01','2027-03-08')]},'ZRH','LIS',3,'2026-12-09','1'),null)
+ assert.throws(()=>planner.cheapestStay({success:false},'ZRH','LIS',3,'2026-12-09','1'))
+})
+
+const flight=(id,price,stops=0,extra={})=>({id,price,currency:'CHF',duration:'PT2H',stops,departure:{iataCode:'ZRH',at:'2099-03-12T10:00:00'},arrival:{iataCode:'LIS',at:'2099-03-12T12:00:00'},airline:'TAP',airlineCode:'TP',...extra})
+const hotel=(id,price,score,extra={})=>({id,name:'Hotel '+id,address:'',rating:'',price,currency:'CHF',...(score===undefined?{}:{reviewScore:score}),...extra})
+
+test('choices drop sandbox offers and hotels without price, cheapest first',()=>{
+ const flights=compose.flightChoices([flight('b',200),flight('a',100),flight('t',1,0,{testData:true})])
+ assert.deepEqual(flights.map(f=>f.id),['a','b'])
+ assert.deepEqual(compose.hotelChoices([hotel('x',null),hotel('y',300,8),hotel('z',100,undefined,{testData:true})]).map(h=>h.id),['y'])
+})
+
+test('rule-based package: best quality within budget, else best value near the cheapest',()=>{
+ const flights=compose.flightChoices([flight('cheap',100,2),flight('direct',180,0)])
+ const hotels=compose.hotelChoices([hotel('basic',200,6),hotel('good',300,9),hotel('lux',2000,9.8)])
+ assert.deepEqual(compose.pickPackage(flights,hotels,1,600),{flightId:'direct',hotelId:'good'})
+ assert.deepEqual(compose.pickPackage(flights,hotels,1,320),{flightId:'cheap',hotelId:'basic'})
+ // No pair within 100 CHF: best score among packages at most 30 % above the cheapest (300).
+ assert.deepEqual(compose.pickPackage(flights,hotels,1,100),{flightId:'direct',hotelId:'basic'})
+ assert.equal(compose.perPerson({price:100,currency:'CHF'},{price:300,currency:'EUR'},2),null)
+ assert.equal(compose.fitsBudget(300,'EUR',500),null,'no conversion: other currencies are not compared')
+ assert.deepEqual(compose.pickTours([{code:'a',title:'A',price:1,currency:'CHF',rating:5,reviews:2},{code:'b',title:'B',price:1,currency:'CHF',rating:4.7,reviews:900},{code:'c',title:'C',price:1,currency:'CHF'}]),['b','a'])
+})
+
+test('AI composition is accepted only with offered IDs, no amounts or links and within budget when possible',()=>{
+ const request={wish:'Sonne',budget:400,people:1,nights:3,flights:compose.flightChoices([flight('f1',100),flight('f2',300)]),hotels:compose.hotelChoices([hotel('h1',200,8),hotel('h2',500,9)]),tours:[{code:'T1',title:'Fado',price:40,currency:'CHF'}]}
+ assert.deepEqual(compose.readComposition({flightId:'f1',hotelId:'h1',tourCodes:['T1','T1','XX'],why:'Passt gut.'},request),{flightId:'f1',hotelId:'h1',tourCodes:['T1'],why:'Passt gut.'})
+ assert.equal(compose.readComposition({flightId:'f2',hotelId:'h2',tourCodes:[],why:'Luxus.'},request),null,'over budget while a fitting package exists')
+ assert.equal(compose.readComposition({flightId:'zz',hotelId:'h1',why:'x'},request),null)
+ assert.equal(compose.readComposition({flightId:'f1',hotelId:'h1',why:'Nur 300 CHF.'},request),null)
+ assert.equal(compose.readComposition({flightId:'f1',hotelId:'h1',why:'Siehe www.x.ch'},request),null)
+ const valid=compose.validateComposeRequest({...request,language:'de'})
+ assert.equal(valid.ok,true)
+ assert.equal(compose.validateComposeRequest({...request,flights:[]}).ok,false)
+ assert.equal(compose.validateComposeRequest({...request,hotels:[{id:'h',name:'H',price:'1',currency:'CHF'}]}).ok,false)
+ assert.equal(compose.validateComposeRequest({...request,budget:-1}).ok,false)
+})
+
+const server={'next/server':{NextResponse:{json:(body,options={})=>Response.json(body,options)}}}
+const rate={allowRequest:()=>true,routeClient:()=>'t',RATE_LIMIT_MESSAGE:'limit'}
+const city={airports:destinations.map(d=>({...d,airport:''}))}
+function client(answer,box){return class{constructor(){this.chat={completions:{create:async request=>{box.sent=request;return {choices:[{message:{content:JSON.stringify(answer)}}]}}}}}}}
+
+test('trip-ideas route: AI picks destinations, free cached prices give dates, missing facts are flagged',async()=>{
+ const env={...process.env},realFetch=global.fetch
+ try{
+  delete process.env.OPENAI_API_KEY
+  const deps=openai=>({...server,openai,'@/lib/advisor':advisor,'@/lib/trip-planner':planner,'@/lib/itinerary':itinerary,'@/lib/city-lookup':city,'@/lib/affiliate':affiliate,'@/lib/provider-errors':failures,'@/lib/ai-language':aiLanguage,'@/lib/provider-cache':cache,'@/lib/rate-limit':rate})
+  assert.equal((await load('app/api/trip-ideas/route.ts',deps(class{})).POST({json:async()=>({wish:'Sonne'})})).status,503)
+  process.env.OPENAI_API_KEY='test';process.env.TRAVELPAYOUTS_MARKER='819144';process.env.TRAVELPAYOUTS_TOKEN='a'.repeat(32)
+  const box={},urls=[]
+  global.fetch=async url=>{urls.push(String(url));return Response.json({success:true,currency:'chf',data:String(url).includes('destination=LIS')?[{origin:'ZRH',destination:'LIS',price:180,departure_at:'2099-03-10T10:00:00+01:00',return_at:'2099-03-13T10:00:00+00:00',link:'/search/x'}]:[]})}
+  const route=load('app/api/trip-ideas/route.ts',deps(client({intro:'Zwei Ziele.',budget:600,month:3,nights:3,people:null,origin:null,date:null,interests:['Essen'],suggestions:[{code:'LIS',reason:'Mild.'},{code:'MLA',reason:'Warm.'},{code:'ZRH',reason:'Heimat.'}]},box)))
+  const res=await route.POST({json:async()=>({wish:'4 Tage Sonne im März unter 600',origin:'ZRH',language:'de'})})
+  assert.equal(res.status,200)
+  const body=await res.json()
+  assert.deepEqual(body.ideas.map(i=>i.code),['LIS','MLA'],'origin is never a destination')
+  assert.equal(body.origin,'ZRH');assert.equal(body.nights,3);assert.equal(body.people,1);assert.deepEqual(body.assumed,['people'])
+  assert.equal(body.ideas[0].datesFrom,'prices');assert.equal(body.ideas[0].flight.price,180);assert.equal(body.ideas[0].date,'2099-03-10')
+  assert.equal(body.ideas[1].datesFrom,'proposal');assert.equal(body.ideas[1].flight,null)
+  assert.equal(planner.nightsBetween(body.ideas[1].date,body.ideas[1].returnDate),3)
+  assert.ok(urls.every(u=>u.startsWith('https://api.travelpayouts.com/aviasales/v3/prices_for_dates?')),'only the free Aviasales cache is used')
+  assert.ok(!JSON.stringify(box.sent.messages[1].content).includes(process.env.TRAVELPAYOUTS_TOKEN))
+  assert.ok(planner.isTripIdeas(body))
+  class Failing{constructor(){this.chat={completions:{create:async()=>{throw {status:429,code:'insufficient_quota',message:'private billing detail'}}}}}}
+  const denied=await load('app/api/trip-ideas/route.ts',deps(Failing)).POST({json:async()=>({wish:'Sonne'})})
+  assert.equal(denied.status,503);assert.ok(!JSON.stringify(await denied.json()).includes('private'))
+ } finally { global.fetch=realFetch; for(const k of ['OPENAI_API_KEY','TRAVELPAYOUTS_MARKER','TRAVELPAYOUTS_TOKEN']){ if(env[k]===undefined) delete process.env[k]; else process.env[k]=env[k] } }
+})
+
+test('trip-compose route returns only offered IDs and hides AI errors',async()=>{
+ const previous=process.env.OPENAI_API_KEY
+ try{
+  process.env.OPENAI_API_KEY='test'
+  const deps=openai=>({...server,openai,'@/lib/trip-compose':compose,'@/lib/provider-errors':failures,'@/lib/ai-language':aiLanguage,'@/lib/rate-limit':rate})
+  const request={wish:'Sonne',budget:null,people:2,nights:3,flights:compose.flightChoices([flight('f1',100)]),hotels:compose.hotelChoices([hotel('h1',200,8)]),tours:[]}
+  const box={}
+  const ok=await load('app/api/trip-compose/route.ts',deps(client({flightId:'f1',hotelId:'h1',tourCodes:[],why:'Passt.'},box))).POST({json:async()=>request})
+  assert.equal(ok.status,200);assert.deepEqual(await ok.json(),{flightId:'f1',hotelId:'h1',tourCodes:[],why:'Passt.'})
+  assert.equal(JSON.parse(box.sent.messages[1].content).fluege[0].id,'f1')
+  const bad=await load('app/api/trip-compose/route.ts',deps(client({flightId:'other',hotelId:'h1',why:'x'},{}))).POST({json:async()=>request})
+  assert.equal(bad.status,502)
+  assert.equal((await load('app/api/trip-compose/route.ts',deps(class{})).POST({json:async()=>({...request,flights:[]})})).status,400)
+ } finally { if(previous===undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY=previous }
+})

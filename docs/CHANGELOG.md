@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-09 – KI-Reiseplaner: ganze Reise aus einem Satz
+
+- Neuer Bereich direkt unter der Suche: Wunsch wie «4 Tage Sonne im März, unter 600 CHF ab Zürich» eingeben. Die KI (`/api/trip-ideas`) liest Budget, Monat, Nächte, Personen, Abflugort und Interessen und schlägt 3–4 Ziele aus der eigenen Flughafenliste vor. Was nicht im Satz steht, wird sichtbar als «angenommen» markiert.
+- Pro Ziel die günstigsten Hin- und Rückflug-Daten der gewünschten Länge im Monat aus dem Aviasales-Zwischenspeicher (gratis, kein SerpApi). Ohne Preis: Datenvorschlag (10. des Monats, mindestens 2 Wochen voraus).
+- «Reise zusammenstellen» sucht für das gewählte Ziel echte Flüge, Hotels, Viator-Aktivitäten und den KI-Tagesplan (wie eine normale Suche, ohne Ranking-Aufruf). `/api/trip-compose` wählt je 1 Flug, 1 Hotel und bis 2 Aktivitäten nur per ID und begründet die Wahl. Summe und Budgetprüfung rechnet der Code (gleiche Währung, keine Umrechnung). Ohne KI wählen feste Regeln (Hotelbewertung, Umstiege, Budget).
+- «In «Meine Reise» übernehmen» speichert Flug, Hotel und Tagesplan. «Alle Angebote ansehen» startet die normale Suche mit denselben Daten.
+- Der bisherige Bereich «Noch kein Ziel?» ist darin aufgegangen; `/api/advisor` bleibt bestehen. Texte in allen 6 Sprachen (`src/lib/i18n-planner.ts`).
+- Nicht live geprüft: Aviasales `prices_for_dates` mit Monat (`departure_at=YYYY-MM`, `return_at=YYYY-MM`, `one_way=false`).
+
 ## 2026-12-09 – Zielseiten für Google
 
 - 32 Routenseiten `/fluege/<von>-<nach>` (Zürich, Genf, Basel → beliebte Ziele) mit zwischengespeicherten Aviasales-Preisen nach Monat/Abflugtag und Viator-Aktivitäten; ohne Daten kein Preis. Übersicht `/fluege`, Footer-Link.

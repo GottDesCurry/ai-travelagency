@@ -83,6 +83,8 @@ Freigabe Betreiber «Stufe 1»: Geld über Provisionen, ohne eigene Zahlung. Ein
 | `/api/ai` | gpt-4o | 3 beste Flüge aus max. 15 Angeboten | nur IDs, Fallback ohne KI |
 | `/api/itinerary` | gpt-4o | KI-Tagesplan (bis 14 Tage) | nur auf Knopfdruck, 30 s, max. 4000 Tokens, keine Preise/Links, Ausgabe validiert (Tageszahl, Längen, keine URLs) |
 | `/api/advisor` | gpt-4o | KI-Reiseberater: 3–5 Ziele aus `src/data/iata-codes.json` | nur auf Knopfdruck, 30 s, max. 1200 Tokens; Antworten mit Preisen, Links oder unbekannten Codes werden verworfen |
+| `/api/trip-ideas` | gpt-4o | KI-Reiseplaner Schritt 1: liest Budget, Monat, Nächte, Personen, Abflugort, Interessen aus einem Satz und wählt 3–4 Ziele aus der Flughafenliste; Daten und Flugpreis pro Ziel aus dem Aviasales-Zwischenspeicher (gratis, kein SerpApi) | nur auf Knopfdruck, 30 s, max. 1200 Tokens; Antworten mit Preisen, Links oder unbekannten Codes werden verworfen; ohne Travelpayouts-Token Datenvorschlag ohne Preis |
+| `/api/trip-compose` | gpt-4o | KI-Reiseplaner Schritt 2: wählt aus echten Suchergebnissen je 1 Flug, 1 Hotel und 0–2 Aktivitäten und begründet die Wahl | nur IDs aus der gesendeten Liste (max. 8 Flüge, 10 Hotels, 6 Aktivitäten), 25 s, max. 500 Tokens; Begründung ohne Beträge/Links; Wahl über Budget wird verworfen, wenn ein Paket im Budget existiert; Fallback ohne KI nach festen Regeln |
 
 Kosten pro Suche (Richtwert): 1 parse-trip (nur mit Prompt), 0–2 Korrekturen (nur bei unbekannten Städten), 1 Ranking. Kein echter Kostenwert gemessen, da kein Guthaben.
 
