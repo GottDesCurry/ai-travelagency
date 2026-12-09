@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { safeReason } from '@/lib/provider-errors'
 import { viatorApiKey } from '@/lib/affiliate'
 import { searchTours, isTour, type Tour } from '@/lib/viator'
 import { isLocale } from '@/lib/i18n'
@@ -21,8 +22,8 @@ export async function GET(req: NextRequest) {
   let tours = readCache(cached, isTours)
   if (!tours) {
     if (!allowRequest('provider', routeClient(req))) return NextResponse.json({ error: RATE_LIMIT_MESSAGE }, { status: 429 })
-    try { tours = await searchTours(key, { city, ...(iata ? { iata } : {}), ...(start ? { startDate: start } : {}), ...(end ? { endDate: end } : {}), locale }); writeCache(cached, tours) }
-    catch { console.warn('[viator] request failed'); return NextResponse.json({ error: 'Aktivitäten sind gerade nicht verfügbar.' }, { status: 502 }) }
+    try { tours = await searchTours(key, { city, ...(iata ? { iata } : {}), ...(start ? { startDate: start } : {}), ...(end ? { endDate: end } : {}), locale }); writeCache(cached, tours); console.info(`[viator] ${tours.length} tours for ${iata || city}`) }
+    catch (error) { console.warn(`[viator] request failed: ${safeReason(error)}`); return NextResponse.json({ error: 'Aktivitäten sind gerade nicht verfügbar.' }, { status: 502 }) }
   }
   return NextResponse.json({ configured: true, tours }, { headers: { 'Cache-Control': PROVIDER_CACHE_HEADER } })
 }

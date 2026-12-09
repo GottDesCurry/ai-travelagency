@@ -30,3 +30,9 @@ function aiFailure(value: { status?: unknown; code?: unknown }): { status: numbe
   if (value.status === 429) return { status: 429, code: 'AI_RATE_LIMITED', message: 'Die KI ist gerade ausgelastet. Bitte die Felder direkt ausfüllen oder später erneut versuchen.' }
   return { status: 502, code: 'AI_INVALID_RESPONSE', message: 'Die KI hat keine gültigen Reiseangaben geliefert. Bitte die Felder direkt ausfüllen.' }
 }
+
+/** Short, log-safe reason for a failed partner request: our own error texts (e.g. «Viator products HTTP 400»), no query strings or keys. */
+export function safeReason(error: unknown): string {
+  const text = error instanceof Error ? `${error.name === 'Error' ? '' : `${error.name}: `}${error.message}` : 'unknown'
+  return text.replace(/[^\x20-\x7e]/g, '').replace(/\?\S*/g, '?…').slice(0, 160)
+}

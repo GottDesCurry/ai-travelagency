@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { safeReason } from '@/lib/provider-errors'
 import { aviasalesSearchLink, travelpayoutsConfig, type AviasalesQuery } from '@/lib/affiliate'
 import { fetchCachedPrices, type CachedFlightPrice } from '@/lib/travelpayouts'
 import { cacheKey, readCache, writeCache, PROVIDER_CACHE_HEADER } from '@/lib/provider-cache'
@@ -21,8 +22,8 @@ export async function GET(req: NextRequest) {
   let deals = readCache(key, isPrices)
   if (!deals) {
     if (!allowRequest('provider', routeClient(req))) return NextResponse.json({ error: RATE_LIMIT_MESSAGE }, { status: 429 })
-    try { deals = await fetchCachedPrices(query, config); writeCache(key, deals) }
-    catch { console.warn('[aviasales-prices] request failed'); return NextResponse.json({ configured: true, deals: [], searchLink }) }
+    try { deals = await fetchCachedPrices(query, config); writeCache(key, deals); console.info(`[aviasales-prices] ${deals.length} prices for ${query.origin}-${query.destination}`) }
+    catch (error) { console.warn(`[aviasales-prices] request failed: ${safeReason(error)}`); return NextResponse.json({ configured: true, deals: [], searchLink }) }
   }
   return NextResponse.json({ configured: true, deals, searchLink }, { headers: { 'Cache-Control': PROVIDER_CACHE_HEADER } })
 }
