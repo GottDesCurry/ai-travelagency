@@ -566,3 +566,17 @@ test('partner redirect refuses unknown sites and falls back to the plain link wi
  expect(await (await request.get('/api/tours?city=Berlin')).json()).toEqual({configured:false,tours:[]})
  expect(await (await request.get('/api/flight-deals?origin=ZRH&destination=BER&date=2099-01-01&adults=1')).json()).toEqual({configured:false,deals:[]})
 })
+test('French, Italian and Spanish come from the browser language and the switcher',async({browser})=>{
+ for(const [locale,heading] of [['fr-CH','Où veux-tu aller ?'],['it-CH','Dove vuoi andare?'],['es-ES','¿Adónde quieres ir?']]){
+  const context=await browser.newContext({locale});const page=await context.newPage()
+  await page.addInitScript(()=>sessionStorage.setItem('bookrepeat-flight-intro-v4','seen'))
+  await page.goto('/');await expect(page.getByRole('heading',{name:heading})).toBeVisible()
+  await expect(page.locator('html')).toHaveAttribute('lang',locale.slice(0,2))
+  await context.close()
+ }
+ const context=await browser.newContext({locale:'de-CH'});const page=await context.newPage()
+ await page.addInitScript(()=>sessionStorage.setItem('bookrepeat-flight-intro-v4','seen'))
+ await page.goto('/meine-reise');await page.getByLabel('Sprache').selectOption('it')
+ await expect(page.getByRole('heading',{name:'Il mio viaggio',exact:true})).toBeVisible()
+ await context.close()
+})

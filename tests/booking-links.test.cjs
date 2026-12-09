@@ -7,7 +7,7 @@ function load(path, dependencies = {}) {
  return m.exports
 }
 const offers = load('src/lib/flight-offers.ts')
-const i18n = load('src/lib/i18n.ts', {'./i18n-trip':load('src/lib/i18n-trip.ts'),'./i18n-tools':load('src/lib/i18n-tools.ts')})
+const i18n = load('src/lib/i18n.ts', {'./i18n-trip':load('src/lib/i18n-trip.ts'),'./i18n-tools':load('src/lib/i18n-tools.ts'),'./locales/fr':load('src/lib/locales/fr.ts'),'./locales/it':load('src/lib/locales/it.ts'),'./locales/es':load('src/lib/locales/es.ts')})
 const I18n = load('src/components/I18nProvider.tsx', {'@/lib/i18n':i18n,'next/navigation':{useRouter:()=>({refresh(){}})}})
 const affiliate = load('src/lib/affiliate.ts')
 const partnerLinks = load('src/components/usePartnerLinks.ts', {'@/lib/affiliate':affiliate,'@/lib/flight-offers':offers})

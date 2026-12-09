@@ -21,7 +21,7 @@ export interface Tour {
   freeCancellation: boolean
 }
 
-export const VIATOR_LANGUAGE: Record<string, string> = { de: 'de-DE', en: 'en-GB', nl: 'nl-NL' }
+export const VIATOR_LANGUAGE: Record<string, string> = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', it: 'it-IT', es: 'es-ES', nl: 'nl-NL' }
 export function viatorHeaders(key: string, locale: string) {
   return { 'exp-api-key': key, Accept: 'application/json;version=2.0', 'Accept-Language': VIATOR_LANGUAGE[locale] ?? 'en-GB', 'Content-Type': 'application/json' }
 }
