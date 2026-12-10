@@ -13,7 +13,8 @@ export const MAX_TOURS = 6
 export const MAX_PICKED_TOURS = 2
 export const BUDGET_CURRENCY = 'CHF'
 
-export interface FlightChoice { id: string; price: number; currency: string; stops: number; airline: string; duration: string; departureAt: string; returnAt?: string }
+// stops counts both directions, so a direct outbound with a long connecting return is not «direct».
+export interface FlightChoice { id: string; price: number; currency: string; stops: number; airline: string; duration: string; departureAt: string; returnAt?: string; returnDuration?: string }
 export interface HotelChoice { id: string; name: string; price: number; currency: string; stars?: number; reviewScore?: number; reviewCount?: number }
 export interface TourChoice { code: string; title: string; price: number; currency: string; rating?: number; reviews?: number }
 export interface ComposeRequest { wish: string; budget: number | null; people: number; nights: number; flights: FlightChoice[]; hotels: HotelChoice[]; tours: TourChoice[] }
@@ -22,8 +23,9 @@ export interface Composition { flightId: string; hotelId: string; tourCodes: str
 /** Real, bookable offers only (no sandbox data), cheapest first, bounded for the AI. */
 export function flightChoices(offers: FlightOffer[]): FlightChoice[] {
   return offers.filter(offer => !offer.testData).sort((a, b) => a.price - b.price || a.stops - b.stops).slice(0, MAX_FLIGHTS).map(offer => ({
-    id: offer.id, price: offer.price, currency: offer.currency, stops: offer.stops, airline: offer.airline, duration: offer.duration, departureAt: offer.departure.at,
-    ...(offer.returnLeg ? { returnAt: offer.returnLeg.departure.at } : {}),
+    id: offer.id, price: offer.price, currency: offer.currency, stops: offer.returnLeg ? (offer.outboundLeg?.stops ?? offer.stops) + offer.returnLeg.stops : offer.stops,
+    airline: offer.airline, duration: offer.duration, departureAt: offer.departure.at,
+    ...(offer.returnLeg ? { returnAt: offer.returnLeg.departure.at, returnDuration: offer.returnLeg.duration } : {}),
   }))
 }
 export function hotelChoices(offers: HotelOffer[]): HotelChoice[] {
@@ -88,8 +90,8 @@ const opt = (value: unknown, check: (v: unknown) => boolean) => value === undefi
 
 function readFlightChoice(value: unknown): FlightChoice | null {
   const v = record(value)
-  if (!id(v.id) || !num(v.price) || !code(v.currency) || !num(v.stops) || !id(v.airline, 120) || !id(v.duration, 40) || !id(v.departureAt, 40) || !opt(v.returnAt, x => id(x, 40))) return null
-  return { id: v.id, price: v.price, currency: v.currency, stops: v.stops, airline: v.airline, duration: v.duration, departureAt: v.departureAt, ...(typeof v.returnAt === 'string' ? { returnAt: v.returnAt } : {}) }
+  if (!id(v.id) || !num(v.price) || !code(v.currency) || !num(v.stops) || !id(v.airline, 120) || !id(v.duration, 40) || !id(v.departureAt, 40) || !opt(v.returnAt, x => id(x, 40)) || !opt(v.returnDuration, x => id(x, 40))) return null
+  return { id: v.id, price: v.price, currency: v.currency, stops: v.stops, airline: v.airline, duration: v.duration, departureAt: v.departureAt, ...(typeof v.returnAt === 'string' ? { returnAt: v.returnAt } : {}), ...(typeof v.returnDuration === 'string' ? { returnDuration: v.returnDuration } : {}) }
 }
 function readHotelChoice(value: unknown): HotelChoice | null {
   const v = record(value)

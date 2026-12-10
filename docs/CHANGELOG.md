@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-10 – Reiseplaner: KI-Auswahl zuverlässiger, Rückflug zählt mit
+
+- Zweiter Live-Rundgang nach #51: Planer baut das ganze Paket (Flug, Hotel, Aktivitäten, Tagesplan) und speichert es in «Meine Reise». Aber `/api/trip-compose` antwortete 502 «KI-Auswahl ungültig», gewählt wurde nach festen Regeln.
+- Die KI sieht jetzt kurze Referenzen (F1, H1 …) statt der langen Anbieter-IDs; der Server ordnet sie zurück. Abgelehnte Antworten werden ohne Inhalt geloggt (`[trip-compose-ai] rejected`).
+- Umstiege zählen Hin- und Rückflug: ein Direktflug hin mit 13 Stunden und Umstieg zurück galt bisher als «direkt». Die KI sieht zusätzlich die Dauer des Rückflugs.
+
 ## 2026-12-09 – Freunde-Test: Live-Rundgang und Korrekturen
 
 - Live-Rundgang mit echtem Browser gegen die Produktionsseite (`scripts/live-ui-walk.cjs`, z. B. aus GitHub Actions, da der Cloud-Container die Seite nicht erreicht). Ergebnis: Suche ZRH–BCN liefert Google-Flüge, Google-Hotels, Viator-Touren und KI-Ranking; Reiseplaner liefert Ideen, Flüge und Tagesplan.
