@@ -59,6 +59,11 @@ test('rule-based package: best quality within budget, else best value near the c
  // No pair within 100 CHF: best score among packages at most 30 % above the cheapest (300).
  assert.deepEqual(compose.pickPackage(flights,hotels,1,100),{flightId:'direct',hotelId:'basic'})
  assert.equal(compose.perPerson({price:100,currency:'CHF'},{price:300,currency:'EUR'},2),null)
+ // Without hotel offers: fewest stops, then cheapest; the budget is per person.
+ assert.equal(compose.pickFlight(flights,1,null),'direct')
+ assert.equal(compose.pickFlight(flights,2,60),'cheap')
+ assert.equal(compose.pickFlight(flights,2,40),'direct')
+ assert.equal(compose.pickFlight([],1,null),null)
  assert.equal(compose.fitsBudget(300,'EUR',500),null,'no conversion: other currencies are not compared')
  assert.deepEqual(compose.pickTours([{code:'a',title:'A',price:1,currency:'CHF',rating:5,reviews:2},{code:'b',title:'B',price:1,currency:'CHF',rating:4.7,reviews:900},{code:'c',title:'C',price:1,currency:'CHF'}]),['b','a'])
 })
@@ -129,6 +134,7 @@ test('without AI the wish is read by rules in several languages',()=>{
  assert.deepEqual(fallback.readWishLocally('4 Tage Sonne im März, unter 600 CHF ab Zürich'),{budget:600,month:3,nights:3,people:null,originText:'Zürich'})
  assert.deepEqual(fallback.readWishLocally('Zu zweit eine Woche im Juli von Basel, max. 1’200 Franken'),{budget:1200,month:7,nights:7,people:2,originText:'Basel'})
  assert.deepEqual(fallback.readWishLocally('5 nights in May from Geneva for 3 people, EUR 800'),{budget:800,month:5,nights:5,people:3,originText:'Geneva'})
+ assert.deepEqual(fallback.readWishLocally('Ab Zürich, 2 Personen, 4 Nächte im März ans Meer, Budget 900 CHF'),{budget:900,month:3,nights:4,people:2,originText:'Zürich'})
  assert.deepEqual(fallback.readWishLocally('Irgendwo warm'),{budget:null,month:null,nights:null,people:null,originText:null})
  assert.ok(fallback.originPricesUrl('ZRH','2027-03').includes('origin=ZRH&departure_at=2027-03&return_at=2027-03&one_way=false'))
  assert.ok(!fallback.originPricesUrl('ZRH','2027-03').includes('destination='))

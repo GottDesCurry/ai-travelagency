@@ -581,6 +581,26 @@ test('without the AI choice the planner still builds a package by fixed rules',a
  await expect(planner).toContainText('Flug + Hotel: CHF 700 · CHF 350 pro Person · Im Budget')
  await expect(planner).toContainText('Der Tagesplan konnte nicht erstellt werden.')
 })
+test('when hotels are paused the planner still offers the flight, a Booking.com hotel search and «Meine Reise»',async({page})=>{
+ await page.route('**/api/trip-ideas',route=>route.fulfill({json:{intro:'Ein Ziel.',budget:400,month:3,nights:3,people:2,origin:'ZRH',interests:[],assumed:[],ideas:[{code:'LIS',city:'Lissabon',country:'Portugal',reason:'Mild.',date:'2099-03-12',returnDate:'2099-03-15',datesFrom:'proposal',flight:null}]}}))
+ const base={currency:'CHF',duration:'PT3H',departure:{iataCode:'ZRH',at:'2099-03-12T10:00:00'},arrival:{iataCode:'LIS',at:'2099-03-12T12:00:00'},airline:'TAP',airlineCode:'TP'}
+ await page.route('**/api/flights-aggregated?*',route=>route.fulfill({json:[{...base,id:'via',price:200,stops:1,bookingLink:'https://example.com/f1'},{...base,id:'direct',price:300,stops:0,bookingLink:'https://example.com/f2'}]}))
+ await page.route('**/api/hotels?*',route=>route.fulfill({status:429,json:{error:'Der Suchanbieter hat sein Anfragelimit erreicht. Bitte später erneut versuchen.'}}))
+ await page.route('**/api/tours?*',route=>route.fulfill({json:{configured:false,tours:[]}}))
+ await page.route('**/api/itinerary',route=>route.fulfill({status:503,json:{error:'nicht verfügbar'}}))
+ await page.goto('/')
+ const planner=page.getByRole('region',{name:/Ein Satz genügt/})
+ await planner.getByLabel('Dein Reisewunsch').fill('Zu zweit 3 Nächte Lissabon')
+ await planner.getByRole('button',{name:'Reise planen'}).click()
+ await planner.getByRole('button',{name:'Reise zusammenstellen'}).click()
+ await expect(planner).toContainText('Hotelangebote für Lissabon sind gerade nicht verfügbar')
+ const hotels=planner.getByRole('link',{name:'Hotels bei Booking.com ansehen'})
+ await expect(hotels).toHaveAttribute('href',/booking\.com%2Fsearchresults\.html|booking\.com\/searchresults\.html/)
+ await expect(planner).not.toContainText('keinen Flug und kein Hotel')
+ await planner.getByRole('button',{name:'In «Meine Reise» übernehmen'}).click()
+ await expect(planner.getByRole('button',{name:/gespeichert/})).toBeVisible()
+})
+
 test('the interface switches between German, English and Dutch and remembers the choice',async({page,browser})=>{
  const at='2099-01-01T10:00:00'
  await page.route('**/api/flights-aggregated?*',route=>route.fulfill({json:[{id:'f',price:200,currency:'CHF',duration:'PT2H',stops:0,departure:{iataCode:'ZRH',at},arrival:{iataCode:'BER',at},airline:'LX',airlineCode:'LX',bookingLink:'https://example.com/f'}]}))

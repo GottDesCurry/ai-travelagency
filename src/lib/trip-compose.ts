@@ -69,6 +69,13 @@ export function pickPackage(flights: FlightChoice[], hotels: HotelChoice[], peop
   const pick = best(pairs.filter(pair => pair.amount <= cheapest * 1.3))
   return { flightId: pick.flight.id, hotelId: pick.hotel.id }
 }
+/** Flight alone (no hotel offers): fewest stops first, then cheapest; within the budget (per person) when one fits. */
+export function pickFlight(flights: FlightChoice[], people: number, budget: number | null): string | null {
+  if (!flights.length || people < 1) return null
+  const fitting = flights.filter(flight => fitsBudget(flight.price / people, flight.currency, budget) !== false)
+  const list = fitting.length ? fitting : flights
+  return list.reduce((a, b) => b.stops < a.stops || (b.stops === a.stops && b.price < a.price) ? b : a).id
+}
 /** Activities without AI: best rated with enough reviews first. */
 export function pickTours(tours: TourChoice[]): string[] {
   return [...tours].sort((a, b) => (b.rating ?? 0) * Math.min(b.reviews ?? 0, 500) - (a.rating ?? 0) * Math.min(a.reviews ?? 0, 500)).slice(0, MAX_PICKED_TOURS).map(tour => tour.code)
