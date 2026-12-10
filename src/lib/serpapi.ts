@@ -1,10 +1,12 @@
-import { isoDuration, record, type FlightLeg, type FlightOffer, type FlightSegment } from './flight-offers'
+import { isoDuration, record, type BagAllowance, type FlightBaggage, type FlightLeg, type FlightOffer, type FlightSegment } from './flight-offers'
 import { MAX_HOTELS, type HotelOffer } from './hotel-offers'
 
 // Google Flights through SerpApi (operator approval 2026-12-09, free plan: 250 searches a month,
 // no costs). Google Flights compares airlines and booking sites live. Search only: the link
 // opens the same search on Google Flights, where the traveller picks a booking site.
 // Field names follow serpapi.com/google-flights-api; not yet checked against the live API.
+// Searches run in English (hl=en) because the baggage notes are free text that is read below;
+// the link for travellers is switched back to German.
 const API = 'https://serpapi.com/search.json'
 type Env = Record<string, string | undefined>
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
@@ -24,7 +26,7 @@ export function serpApiKey(env: Env = process.env): string | null {
 export function googleFlightsUrl(query: GoogleFlightsQuery, key: string, departureToken?: string): string {
   const params = new URLSearchParams({
     engine: 'google_flights', departure_id: query.origin, arrival_id: query.destination, outbound_date: query.date,
-    type: query.returnDate ? '1' : '2', currency: 'CHF', hl: 'de', gl: 'ch', adults: String(query.adults), travel_class: '1', sort_by: '2',
+    type: query.returnDate ? '1' : '2', currency: 'CHF', hl: 'en', gl: 'ch', adults: String(query.adults), travel_class: '1', sort_by: '2',
   })
   if (query.returnDate) params.set('return_date', query.returnDate)
   if (departureToken) params.set('departure_token', departureToken)
@@ -37,8 +39,36 @@ export function googleFlightsLink(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined
   try {
     const url = new URL(value)
-    return url.protocol === 'https:' && url.hostname === 'www.google.com' && url.pathname.startsWith('/travel/flights') && !url.username && !url.password && !url.port ? url.href : undefined
+    if (url.protocol !== 'https:' || url.hostname !== 'www.google.com' || !url.pathname.startsWith('/travel/flights') || url.username || url.password || url.port) return undefined
+    if (url.searchParams.has('hl')) url.searchParams.set('hl', 'de')
+    return url.href
   } catch { return undefined }
+}
+
+// Baggage notes Google shows for a whole itinerary («extensions»), e.g. «Checked baggage for a
+// fee». Only clear statements count; anything else stays unknown (never guessed).
+const NOT_INCLUDED = /\b(?:for a fee|not included|fee applies|extra fee)\b/i
+function googleBag(notes: string[], kind: RegExp, none: RegExp): BagAllowance | undefined {
+  for (const note of notes) {
+    if (!kind.test(note)) continue
+    if (none.test(note) || NOT_INCLUDED.test(note)) return { included: false }
+    const count = /\b(\d)\s+(?:free\s+)?(?:checked|carry-on)/i.exec(note)
+    if (count) return Number(count[1]) > 0 ? { included: true, pieces: Number(count[1]) } : { included: false }
+    if (/\b(?:free|included)\b/i.test(note)) return { included: true, pieces: 1 }
+  }
+  return undefined
+}
+export function googleBaggage(extensions: unknown): FlightBaggage | undefined {
+  const notes = Array.isArray(extensions) ? extensions.filter((note): note is string => typeof note === 'string' && note.length < 200).flatMap(note => note.split(/[,;·]|\band\b/)) : []
+  const cabin = googleBag(notes, /\bcarry-?on\b|\boverhead bin\b/i, /\bno (?:free )?(?:carry-?on|overhead bin)\b/i)
+  const checked = googleBag(notes, /\bchecked (?:bag|baggage|luggage)/i, /\bno (?:free )?checked\b/i)
+  return cabin || checked ? { ...(cabin ? { cabin } : {}), ...(checked ? { checked } : {}) } : undefined
+}
+/** Baggage notes that could not be read, for the log (generic Google text, no traveller data). */
+export function unreadBaggageNotes(extensions: unknown): string[] {
+  if (!Array.isArray(extensions)) return []
+  return extensions.filter((note): note is string => typeof note === 'string' && /bag|luggage|carry/i.test(note) && note.length < 200 && !/depend on the return flight/i.test(note))
+    .filter(note => !googleBaggage([note]))
 }
 
 const airportCode = (value: unknown) => {
@@ -80,7 +110,7 @@ function leg(value: unknown): FlightLeg | null {
   }
 }
 
-export interface GoogleOption { leg: FlightLeg; price: number; departureToken?: string }
+export interface GoogleOption { leg: FlightLeg; price: number; departureToken?: string; baggage?: FlightBaggage }
 export interface GoogleFlightsPage { options: GoogleOption[]; link?: string }
 
 /** Reads one SerpApi Google Flights answer. An error answer or unknown envelope throws. */
@@ -91,24 +121,28 @@ export function readGoogleFlights(payload: unknown): GoogleFlightsPage {
   if (meta.status !== 'Success') throw new Error('Unexpected SerpApi response')
   const lists = [body.best_flights, body.other_flights].filter(Array.isArray)
   const options: GoogleOption[] = []
+  const unread = new Set<string>()
   for (const list of lists) for (const raw of list) {
     const item = record(raw)
     const price = item.price
     if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0) continue
     const parsed = leg(item)
     if (!parsed) continue
-    options.push({ leg: parsed, price, ...(typeof item.departure_token === 'string' && item.departure_token ? { departureToken: item.departure_token } : {}) })
+    const baggage = googleBaggage(item.extensions)
+    for (const note of unreadBaggageNotes(item.extensions)) unread.add(note)
+    options.push({ leg: parsed, price, ...(typeof item.departure_token === 'string' && item.departure_token ? { departureToken: item.departure_token } : {}), ...(baggage ? { baggage } : {}) })
   }
+  if (unread.size) console.warn(`[google-flights] unread baggage notes: ${JSON.stringify(Array.from(unread).slice(0, 5))}`)
   const link = googleFlightsLink(meta.google_flights_url)
   return { options, ...(link ? { link } : {}) }
 }
 
-function offer(outbound: FlightLeg, inbound: FlightLeg | null, price: number, link: string | undefined): FlightOffer {
+function offer(outbound: FlightLeg, inbound: FlightLeg | null, price: number, link: string | undefined, baggage?: FlightBaggage): FlightOffer {
   const id = `google:${[outbound, inbound].filter((item): item is FlightLeg => !!item).map(item => item.segments.map(s => `${s.airlineCode}${s.departure.iataCode}${s.departure.at.slice(0, 16)}`).join('-')).join('_')}`
   return {
     id, price, currency: 'CHF', duration: outbound.duration, stops: outbound.stops, departure: outbound.departure, arrival: outbound.arrival,
     airline: outbound.airline, airlineCode: outbound.airlineCode, outboundLeg: outbound, ...(inbound ? { returnLeg: inbound } : {}),
-    ...(link ? { bookingLink: link } : {}), provider: 'google',
+    ...(link ? { bookingLink: link } : {}), ...(baggage ? { baggage } : {}), provider: 'google',
   }
 }
 
@@ -144,13 +178,13 @@ async function page(url: string, fetchImpl: FetchLike): Promise<GoogleFlightsPag
 export async function searchGoogleFlights(key: string, query: GoogleFlightsQuery, fetchImpl: FetchLike = fetch): Promise<FlightOffer[]> {
   const first = await page(googleFlightsUrl(query, key), fetchImpl)
   const outbound = first.options.filter(option => option.leg.departure.at.slice(0, 10) === query.date)
-  if (!query.returnDate) return outbound.map(option => offer(option.leg, null, option.price, first.link)).sort((a, b) => a.price - b.price)
+  if (!query.returnDate) return outbound.map(option => offer(option.leg, null, option.price, first.link, option.baggage)).sort((a, b) => a.price - b.price)
   const returnDate = query.returnDate
   const cheapest = outbound.filter(option => option.departureToken).sort((a, b) => a.price - b.price).slice(0, ROUND_TRIP_OUTBOUNDS)
   const pairs = await Promise.all(cheapest.map(async option => {
     try {
       const back = await page(googleFlightsUrl(query, key, option.departureToken), fetchImpl)
-      return back.options.filter(item => item.leg.departure.at.slice(0, 10) === returnDate).map(item => offer(option.leg, item.leg, item.price, back.link ?? first.link))
+      return back.options.filter(item => item.leg.departure.at.slice(0, 10) === returnDate).map(item => offer(option.leg, item.leg, item.price, back.link ?? first.link, item.baggage))
     } catch { return [] }
   }))
   return pairs.flat().sort((a, b) => a.price - b.price)

@@ -81,3 +81,23 @@ test('airline logos from the provider are kept only when they are safe https lin
  const [a, b] = normalizeFlightOffers(envelope([ok, bad]))
  assert.equal(a.outboundLeg.airlineLogo, 'https://r-xx.bstatic.com/data/airlines_logo/LX.png'); assert.equal(b.outboundLeg.airlineLogo, undefined)
 })
+
+test('Booking baggage: per traveller and direction, fare flags win, unknown stays unknown', () => {
+  const { bookingBaggage, combineBags, isFlightOffer } = compiled.exports
+  const cabin = (maxPiece, extra = {}) => ({ travellerReference: '1', luggageAllowance: { luggageType: 'HAND', maxPiece, ...extra }, personalItem: true })
+  const checked = (maxPiece, extra = {}) => ({ travellerReference: '1', luggageAllowance: { luggageType: 'CHECKED_IN', ruleType: 'PIECE_BASED', maxPiece, ...extra } })
+  assert.deepEqual(bookingBaggage({ travellerCabinLuggage: [cabin(0)], travellerCheckedLuggage: [] }, {}), { cabin: { included: false }, checked: { included: false }, personalItem: true })
+  assert.deepEqual(bookingBaggage({ travellerCabinLuggage: [cabin(1, { maxWeightPerPiece: 8, massUnit: 'KG' })], travellerCheckedLuggage: [checked(1, { maxWeightPerPiece: 50.7, massUnit: 'LB' })] }, {}), { cabin: { included: true, pieces: 1, weightKg: 8 }, checked: { included: true, pieces: 1, weightKg: 23 }, personalItem: true })
+  assert.deepEqual(bookingBaggage({ travellerCabinLuggage: [cabin(1)], travellerCheckedLuggage: [checked(1)] }, { checkinBaggageExcluded: true }).checked, { included: false })
+  assert.equal(bookingBaggage({}, {}), undefined, 'no luggage fields: unknown, not «none»')
+  assert.equal(bookingBaggage({ travellerCabinLuggage: [] }, {}), undefined, 'empty cabin list is not read as «no carry-on»')
+  assert.deepEqual(combineBags([{ included: true, pieces: 2, weightKg: 23 }, { included: true, pieces: 1, weightKg: 20 }]), { included: true, pieces: 1, weightKg: 20 })
+  assert.deepEqual(combineBags([{ included: true }, undefined]), undefined)
+  assert.deepEqual(combineBags([{ included: false }, undefined]), { included: false })
+  const offer = { ...raw('bags', 99), segments: [{ ...raw('x', 1).segments[0], travellerCabinLuggage: [cabin(1)], travellerCheckedLuggage: [checked(1, { maxWeightPerPiece: 23, massUnit: 'KG' })] }] }
+  const [normalized] = normalizeFlightOffers({ data: { flightOffers: [offer] } })
+  assert.deepEqual(normalized.baggage, { cabin: { included: true, pieces: 1 }, checked: { included: true, pieces: 1, weightKg: 23 }, personalItem: true })
+  assert.equal(normalizeFlightOffers({ data: { flightOffers: [raw('none', 50)] } })[0].baggage, undefined)
+  assert.equal(isFlightOffer({ ...normalized, baggage: { cabin: { included: 'yes' } } }), false)
+  assert.equal(isFlightOffer({ ...normalized, baggage: { checked: { included: true, weightKg: 999 } } }), false)
+})

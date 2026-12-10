@@ -31,3 +31,21 @@ test('filters for direct flights, airlines (either direction) and outbound depar
 test('airline options list each airline once with its lowest price, cheapest first',()=>{
  assert.deepEqual(f.airlineOptions(all),[{name:'Eurowings',count:1,minPrice:100},{name:'easyJet',count:1,minPrice:140},{name:'Swiss',count:2,minPrice:140}])
 })
+test('baggage filters keep only offers whose source states the bag, and count the unknown ones',()=>{
+ const none=f.NO_FLIGHT_FILTERS
+ const withBags=(id,baggage,stops=0)=>({...offer(id,100,{stops}),...(baggage?{baggage}:{})})
+ const full=withBags('full',{cabin:{included:true,pieces:1,weightKg:8},checked:{included:true,pieces:1,weightKg:23}})
+ const light=withBags('light',{cabin:{included:true,pieces:1},checked:{included:false}})
+ const basic=withBags('basic',{cabin:{included:false},checked:{included:false},personalItem:true})
+ const unknown=withBags('unknown',undefined),cabinOnly=withBags('cabinOnly',{cabin:{included:true}}),stopUnknown=withBags('stopUnknown',undefined,1)
+ const list=[full,light,basic,unknown,cabinOnly,stopUnknown]
+ assert.equal(f.filterFlights(list,none).length,6)
+ assert.deepEqual(f.filterFlights(list,{...none,cabinBag:true}).map(o=>o.id),['full','light','cabinOnly'])
+ assert.deepEqual(f.filterFlights(list,{...none,checkedBag:'included'}).map(o=>o.id),['full'])
+ assert.deepEqual(f.filterFlights(list,{...none,checkedBag:'none'}).map(o=>o.id),['light','basic'])
+ assert.deepEqual(f.filterFlights(list,{...none,directOnly:true,cabinBag:true,checkedBag:'none'}).map(o=>o.id),['light'])
+ assert.equal(f.unknownBaggageCount(list,{...none,checkedBag:'none'}),3)
+ assert.equal(f.unknownBaggageCount(list,{...none,directOnly:true,checkedBag:'none'}),2,'offers hidden by other filters are not counted')
+ assert.equal(f.unknownBaggageCount(list,none),0)
+ assert.equal(f.hasActiveFlightFilters(none),false);assert.equal(f.hasActiveFlightFilters({...none,checkedBag:'included'}),true);assert.equal(f.hasActiveFlightFilters({...none,cabinBag:true}),true)
+})

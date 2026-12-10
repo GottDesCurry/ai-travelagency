@@ -34,7 +34,13 @@ export interface FlightOffer {
   alsoAt?: PriceElsewhere[]
   /** Price from a cache (seen by other travellers in the last 48 h), not a live quote. */
   cached?: boolean
+  /** Bags in the fare, per traveller, as the source states them. Missing = the source says nothing. */
+  baggage?: FlightBaggage
 }
+/** One kind of bag in a fare. `included: false` = not in the price (not allowed or for a fee). */
+export interface BagAllowance { included: boolean; pieces?: number; weightKg?: number }
+/** Cabin = carry-on in the overhead bin; checked = bag in the hold. A missing kind is unknown. */
+export interface FlightBaggage { cabin?: BagAllowance; checked?: BagAllowance; personalItem?: boolean }
 export type FlightProvider = 'booking' | 'duffel' | 'aviasales' | 'google'
 export interface PriceElsewhere { provider: FlightProvider; price: number; currency: string; testData?: boolean; cached?: boolean; link?: string }
 export const PROVIDER_LABELS: Record<FlightProvider, string> = { booking: 'Booking.com', duffel: 'Duffel (Test)', aviasales: 'Aviasales', google: 'Google Flights' }
@@ -44,6 +50,67 @@ function isProvider(value: unknown): value is FlightProvider {
 function isPriceElsewhere(value: unknown): value is PriceElsewhere {
   const p = record(value)
   return isProvider(p.provider) && typeof p.price === 'number' && Number.isFinite(p.price) && p.price >= 0 && typeof p.currency === 'string' && /^[A-Z]{3}$/.test(p.currency) && (p.testData === undefined || typeof p.testData === 'boolean') && (p.cached === undefined || typeof p.cached === 'boolean') && (p.link === undefined || trustedProviderLink(p.link) !== undefined)
+}
+
+function isBagAllowance(value: unknown): value is BagAllowance {
+  const b = record(value)
+  return typeof b.included === 'boolean' && (b.pieces === undefined || (isNonNegativeInteger(b.pieces) && b.pieces <= 9)) && (b.weightKg === undefined || (typeof b.weightKg === 'number' && Number.isFinite(b.weightKg) && b.weightKg > 0 && b.weightKg <= 50))
+}
+function isFlightBaggage(value: unknown): value is FlightBaggage {
+  const b = record(value)
+  return (b.cabin === undefined || isBagAllowance(b.cabin)) && (b.checked === undefined || isBagAllowance(b.checked)) && (b.personalItem === undefined || typeof b.personalItem === 'boolean')
+}
+/**
+ * One allowance for a whole trip from the allowances of every flight in it: included only when
+ * every flight includes it (smallest number of pieces and weight), not included as soon as one
+ * flight leaves it out, otherwise unknown.
+ */
+export function combineBags(parts: (BagAllowance | undefined)[]): BagAllowance | undefined {
+  if (!parts.length) return undefined
+  if (parts.some(part => part && !part.included)) return { included: false }
+  if (parts.some(part => !part)) return undefined
+  const known = parts.filter((part): part is BagAllowance => !!part)
+  const pieces = known.map(part => part.pieces), weights = known.map(part => part.weightKg)
+  return {
+    included: true,
+    ...(pieces.every((n): n is number => n !== undefined) ? { pieces: Math.min(...pieces) } : {}),
+    ...(weights.every((n): n is number => n !== undefined) ? { weightKg: Math.min(...weights) } : {}),
+  }
+}
+export function combineBaggage(parts: (FlightBaggage | undefined)[]): FlightBaggage | undefined {
+  const cabin = combineBags(parts.map(part => part?.cabin)), checked = combineBags(parts.map(part => part?.checked))
+  const personalItem = parts.length > 0 && parts.every(part => part?.personalItem === true)
+  return cabin || checked ? { ...(cabin ? { cabin } : {}), ...(checked ? { checked } : {}), ...(personalItem ? { personalItem: true } : {}) } : undefined
+}
+const KG_PER_LB = 0.45359237
+function kilos(weight: unknown, unit: unknown): number | undefined {
+  if (typeof weight !== 'number' || !Number.isFinite(weight) || weight <= 0) return undefined
+  const kg = unit === 'KG' ? weight : unit === 'LB' ? weight * KG_PER_LB : NaN
+  return Number.isFinite(kg) && kg <= 50 ? Math.round(kg) : undefined
+}
+// Booking COM: segment.travellerCabinLuggage / travellerCheckedLuggage list one entry per
+// traveller: { travellerReference, luggageAllowance: { luggageType, maxPiece, maxWeightPerPiece, massUnit }, personalItem }.
+function bookingBag(value: unknown, type: 'HAND' | 'CHECKED_IN', emptyMeansNone: boolean): BagAllowance | undefined {
+  if (!Array.isArray(value)) return undefined
+  if (!value.length) return emptyMeansNone ? { included: false } : undefined
+  const bags: (BagAllowance | undefined)[] = value.map(entry => {
+    const allowance = record(record(entry).luggageAllowance)
+    if (allowance.luggageType !== type || !isNonNegativeInteger(allowance.maxPiece)) return undefined
+    if (allowance.maxPiece === 0) return { included: false }
+    const weightKg = kilos(allowance.maxWeightPerPiece, allowance.massUnit)
+    return { included: true, pieces: Math.min(allowance.maxPiece, 9), ...(weightKg ? { weightKg } : {}) }
+  })
+  return combineBags(bags)
+}
+/** Baggage of one Booking COM direction (segment), plus the fare flags of the offer. */
+export function bookingBaggage(segment: unknown, fare: unknown): FlightBaggage | undefined {
+  const s = record(segment), f = record(fare)
+  // The fare flags win: «excluded» there means the bag costs extra on this fare.
+  const cabin = f.cabinBaggageExcluded === true ? { included: false } : bookingBag(s.travellerCabinLuggage, 'HAND', false)
+  const checked = f.checkinBaggageExcluded === true ? { included: false } : bookingBag(s.travellerCheckedLuggage, 'CHECKED_IN', true)
+  const cabinList: unknown[] = Array.isArray(s.travellerCabinLuggage) ? s.travellerCabinLuggage : []
+  const personalItem = cabinList.length > 0 && cabinList.every(entry => record(entry).personalItem === true)
+  return cabin || checked ? { ...(cabin ? { cabin } : {}), ...(checked ? { checked } : {}), ...(personalItem ? { personalItem: true } : {}) } : undefined
 }
 
 export type UnknownRecord = Record<string, unknown>
@@ -128,7 +195,7 @@ function money(value: unknown): { amount: number; currency: unknown } | null {
 }
 export function isFlightOffer(value: unknown): value is FlightOffer {
   const f = record(value)
-  return typeof f.id === 'string' && f.id.length > 0 && typeof f.price === 'number' && Number.isFinite(f.price) && f.price >= 0 && typeof f.currency === 'string' && /^[A-Z]{3}$/.test(f.currency) && typeof f.duration === 'string' && isNonNegativeInteger(f.stops) && !!airport(f.departure) && !!airport(f.arrival) && typeof f.airline === 'string' && typeof f.airlineCode === 'string' && (f.bookingLink === undefined || httpsBookingLink(f.bookingLink) !== undefined) && (f.outboundLeg === undefined || isFlightLeg(f.outboundLeg)) && (f.returnLeg === undefined || isFlightLeg(f.returnLeg)) && (f.testData === undefined || typeof f.testData === 'boolean') && (f.provider === undefined || isProvider(f.provider)) && (f.alsoAt === undefined || (Array.isArray(f.alsoAt) && f.alsoAt.every(isPriceElsewhere))) && (f.cached === undefined || typeof f.cached === 'boolean')
+  return typeof f.id === 'string' && f.id.length > 0 && typeof f.price === 'number' && Number.isFinite(f.price) && f.price >= 0 && typeof f.currency === 'string' && /^[A-Z]{3}$/.test(f.currency) && typeof f.duration === 'string' && isNonNegativeInteger(f.stops) && !!airport(f.departure) && !!airport(f.arrival) && typeof f.airline === 'string' && typeof f.airlineCode === 'string' && (f.bookingLink === undefined || httpsBookingLink(f.bookingLink) !== undefined) && (f.outboundLeg === undefined || isFlightLeg(f.outboundLeg)) && (f.returnLeg === undefined || isFlightLeg(f.returnLeg)) && (f.testData === undefined || typeof f.testData === 'boolean') && (f.provider === undefined || isProvider(f.provider)) && (f.alsoAt === undefined || (Array.isArray(f.alsoAt) && f.alsoAt.every(isPriceElsewhere))) && (f.cached === undefined || typeof f.cached === 'boolean') && (f.baggage === undefined || isFlightBaggage(f.baggage))
 }
 // Adapter for Booking COM (booking-com15) /api/v1/flights/searchFlights: { data: { flightOffers: [] } }.
 // Unknown upstream envelopes are errors, rather than successful empty searches.
@@ -148,7 +215,9 @@ export function normalizeFlightOffers(payload: unknown, requireReturn = false): 
     const price = money(record(f.priceBreakdown).total)
     if (!price) continue
     const id = typeof f.token === 'string' ? f.token : ''
-    const offer = { id, price: price.amount, currency: price.currency, duration: outboundLeg.duration, stops: outboundLeg.stops, departure: outboundLeg.departure, arrival: outboundLeg.arrival, airline: outboundLeg.airline, airlineCode: outboundLeg.airlineCode, outboundLeg, ...(returnLeg ? { returnLeg } : {}) }
+    const fare = f.brandedFareInfo
+    const baggage = combineBaggage(directions.slice(0, returnLeg ? 2 : 1).map(direction => bookingBaggage(direction, fare)))
+    const offer = { id, price: price.amount, currency: price.currency, duration: outboundLeg.duration, stops: outboundLeg.stops, departure: outboundLeg.departure, arrival: outboundLeg.arrival, airline: outboundLeg.airline, airlineCode: outboundLeg.airlineCode, outboundLeg, ...(returnLeg ? { returnLeg } : {}), ...(baggage ? { baggage } : {}) }
     if (!isFlightOffer(offer) || ids.has(id)) continue
     ids.add(id); offers.push(offer)
   }

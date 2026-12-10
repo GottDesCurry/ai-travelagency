@@ -3,8 +3,33 @@ import type { FlightOffer } from './flight-offers'
 // Client-side sorting and filtering of the offers a search already returned. No provider calls.
 export type FlightSort = 'best' | 'price' | 'fastest'
 export type DayTime = 'morning' | 'afternoon' | 'evening' | 'night'
-export interface FlightFilters { directOnly: boolean; airlines: string[]; departureTimes: DayTime[] }
-export const NO_FLIGHT_FILTERS: FlightFilters = { directOnly: false, airlines: [], departureTimes: [] }
+/** Checked bag: any fare, only fares with a bag in the hold, or only fares without (usually cheaper). */
+export type CheckedBagFilter = 'any' | 'included' | 'none'
+export interface FlightFilters { directOnly: boolean; airlines: string[]; departureTimes: DayTime[]; cabinBag: boolean; checkedBag: CheckedBagFilter }
+export const NO_FLIGHT_FILTERS: FlightFilters = { directOnly: false, airlines: [], departureTimes: [], cabinBag: false, checkedBag: 'any' }
+export function hasActiveFlightFilters(filters: FlightFilters): boolean {
+  return filters.directOnly || filters.airlines.length > 0 || filters.departureTimes.length > 0 || filters.cabinBag || filters.checkedBag !== 'any'
+}
+/**
+ * Baggage filters only keep offers whose source states the baggage. Offers without that
+ * information are left out (and counted, so the page can say so) rather than guessed.
+ */
+function baggageMatches(flight: FlightOffer, filters: FlightFilters): boolean | 'unknown' {
+  const { cabin, checked } = flight.baggage ?? {}
+  if (filters.cabinBag) {
+    if (!cabin) return 'unknown'
+    if (!cabin.included) return false
+  }
+  if (filters.checkedBag !== 'any') {
+    if (!checked) return 'unknown'
+    if (checked.included !== (filters.checkedBag === 'included')) return false
+  }
+  return true
+}
+/** Offers hidden only because their source says nothing about the filtered baggage. */
+export function unknownBaggageCount(flights: FlightOffer[], filters: FlightFilters): number {
+  return flights.filter(flight => filterFlights([flight], { ...filters, cabinBag: false, checkedBag: 'any' }).length === 1 && baggageMatches(flight, filters) === 'unknown').length
+}
 export const DAY_TIMES: { value: DayTime; label: string; hours: string }[] = [
   { value: 'morning', label: 'Morgen', hours: '05–11 Uhr' },
   { value: 'afternoon', label: 'Nachmittag', hours: '12–17 Uhr' },
@@ -55,6 +80,7 @@ export function airlineOptions(flights: FlightOffer[]): AirlineOption[] {
 export function filterFlights(flights: FlightOffer[], filters: FlightFilters): FlightOffer[] {
   return flights.filter(flight => {
     if (filters.directOnly && totalStops(flight) > 0) return false
+    if (baggageMatches(flight, filters) !== true) return false
     if (filters.airlines.length && !airlinesOf(flight).some(name => filters.airlines.includes(name))) return false
     if (filters.departureTimes.length) {
       const hour = departureHour(flight)

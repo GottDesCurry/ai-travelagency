@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-10 – Flüge: Gepäck auf der Karte und als Filter
+
+- Jede Flugkarte zeigt ohne Klick Handgepäck und Aufgabegepäck (inkl. / nicht inkl., Stück und kg, wenn angegeben) neben den Stopps. Liefert die Quelle nichts, steht «Gepäck unbekannt», nie eine Annahme.
+- Neue Filter: «Handgepäck inklusive», «Aufgabegepäck inklusive», «Ohne Aufgabegepäck»; kombinierbar mit «Nur Direktflüge». Angebote ohne Gepäckangaben fallen bei aktivem Gepäckfilter weg, die Anzahl wird angezeigt.
+- Quellen: Booking COM (`travellerCabinLuggage` / `travellerCheckedLuggage` pro Richtung, `brandedFareInfo.*BaggageExcluded`), Google Flights über SerpApi (Hinweise in `extensions`, z. B. «Checked baggage for a fee»; Suche dafür mit `hl=en`, Link für Reisende bleibt `hl=de`), Duffel-Test (`passengers[].baggages`). Aviasales-Zwischenspeicher liefert keine Gepäckdaten.
+- Nicht live geprüft: Booking-Felder (Kontingent bis Januar aufgebraucht) und die genauen Google-Texte. Nicht erkannte Google-Gepäckhinweise werden ohne Personendaten geloggt (`[google-flights] unread baggage notes`).
+
 ## 2026-12-10 – Reiseplaner: KI-Auswahl zuverlässiger, Rückflug zählt mit
 
 - Zweiter Live-Rundgang nach #51: Planer baut das ganze Paket (Flug, Hotel, Aktivitäten, Tagesplan) und speichert es in «Meine Reise». Aber `/api/trip-compose` antwortete 502 «KI-Auswahl ungültig», gewählt wurde nach festen Regeln.

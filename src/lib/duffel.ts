@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { record, type FlightLeg, type FlightOffer, type FlightSegment } from './flight-offers'
+import { combineBaggage, combineBags, record, type BagAllowance, type FlightBaggage, type FlightLeg, type FlightOffer, type FlightSegment } from './flight-offers'
 
 // Duffel Flights API, test mode only (see sandbox-providers.ts). Search only: Duffel offers
 // have no booking link; booking would need a separate order step with passenger data.
@@ -20,6 +20,26 @@ function iata(value: unknown): string | null {
 }
 function time(value: unknown): string | null {
   return typeof value === 'string' && Number.isFinite(Date.parse(value)) ? value : null
+}
+
+// Duffel: slices[].segments[].passengers[].baggages = [{ type: 'checked' | 'carry_on', quantity }].
+function duffelBag(passengers: unknown, type: 'checked' | 'carry_on'): BagAllowance | undefined {
+  if (!Array.isArray(passengers) || !passengers.length) return undefined
+  return combineBags(passengers.map(passenger => {
+    const bags = record(passenger).baggages
+    if (!Array.isArray(bags)) return undefined
+    const pieces = bags.map(record).filter(bag => bag.type === type).reduce<number | null>((sum, bag) => sum === null || typeof bag.quantity !== 'number' || !Number.isInteger(bag.quantity) || bag.quantity < 0 ? null : sum + bag.quantity, 0)
+    if (pieces === null) return undefined
+    return pieces > 0 ? { included: true, pieces: Math.min(pieces, 9) } : { included: false }
+  }))
+}
+export function duffelBaggage(slices: unknown[]): FlightBaggage | undefined {
+  const segments = slices.flatMap(slice => { const list = record(slice).segments; return Array.isArray(list) ? list : [] })
+  return combineBaggage(segments.map(segment => {
+    const passengers = record(segment).passengers
+    const cabin = duffelBag(passengers, 'carry_on'), checked = duffelBag(passengers, 'checked')
+    return cabin || checked ? { ...(cabin ? { cabin } : {}), ...(checked ? { checked } : {}) } : undefined
+  }))
 }
 
 function leg(value: unknown, fallbackAirline: { name: string; code: string }): FlightLeg | null {
@@ -58,11 +78,13 @@ export function normalizeDuffelOffers(payload: unknown, roundTrip: boolean): Fli
     const outbound = leg(o.slices[0], airline)
     const inbound = roundTrip ? leg(o.slices[1], airline) : null
     if (!outbound || (roundTrip && !inbound)) continue
+    const baggage = duffelBaggage(o.slices)
     result.push({
       id: o.id, price, currency: o.total_currency,
       duration: outbound.duration, stops: outbound.stops, departure: outbound.departure, arrival: outbound.arrival,
       airline: airline.name || outbound.airline, airlineCode: airline.code || outbound.airlineCode,
       outboundLeg: outbound, ...(inbound ? { returnLeg: inbound } : {}),
+      ...(baggage ? { baggage } : {}),
       testData: true,
     })
   }

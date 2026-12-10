@@ -143,3 +143,16 @@ test('Google Flights is asked with the number of travellers',async()=>{
  const search=load('src/lib/flight-search.ts',{'./serpapi-budget':{serpApiAllowed:async()=>true,noteSerpApiSearches:()=>{}},'./booking-deeplinks':deeplinks,'./trip-search':trip,'./flight-offers':offers,'./provider-errors':failures,'./provider-cache':load('src/lib/provider-cache.ts'),'./affiliate':{travelpayoutsConfig:()=>null},'./travelpayouts':{},'./serpapi':{serpApiKey:()=>KEY,searchGoogleFlights:async(key,q)=>{seen.push(q.adults);return []}},'./sandbox-providers':{duffelTestToken:()=>null},'./duffel':{},axios:{}}).searchFlights
  try{const r=await search({origin:'ZRH',destination:'BER',date:'2099-03-01',adults:'3'});assert.equal(r.status,200);assert.deepEqual(seen,[3])}finally{process.env=previous}
 })
+test('Google Flights baggage notes: only clear statements count, the rest stays unknown',()=>{
+ assert.deepEqual(serp.googleBaggage(['Checked baggage for a fee']),{checked:{included:false}})
+ assert.deepEqual(serp.googleBaggage(['Carry-on bag not included','Checked baggage for a fee']),{cabin:{included:false},checked:{included:false}})
+ assert.deepEqual(serp.googleBaggage(['1 free carry-on bag, 1 free checked bag']),{cabin:{included:true,pieces:1},checked:{included:true,pieces:1}})
+ assert.deepEqual(serp.googleBaggage(['No overhead bin access']),{cabin:{included:false}})
+ assert.equal(serp.googleBaggage(['Bag and fare conditions depend on the return flight']),undefined)
+ assert.equal(serp.googleBaggage(['Average legroom (30 in)']),undefined);assert.equal(serp.googleBaggage(undefined),undefined)
+ assert.deepEqual(serp.unreadBaggageNotes(['Checked baggage for a fee','Bag rules vary','Bag and fare conditions depend on the return flight','Wi-Fi']),['Bag rules vary'])
+ const page=serp.readGoogleFlights(gPage([{flights:[gFlight('ZRH','BER','2027-01-15 10:00','2027-01-15 11:30')],total_duration:90,price:99,extensions:['Checked baggage for a fee']}]))
+ assert.deepEqual(page.options[0].baggage,{checked:{included:false}})
+ assert.equal(serp.googleFlightsLink('https://www.google.com/travel/flights?hl=en&tfs=abc'),'https://www.google.com/travel/flights?hl=de&tfs=abc','travellers get the German page')
+ assert.equal(new URL(serp.googleFlightsUrl({origin:'ZRH',destination:'BER',date:'2027-01-15',adults:1},KEY)).searchParams.get('hl'),'en')
+})
