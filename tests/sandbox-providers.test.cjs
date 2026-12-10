@@ -80,3 +80,11 @@ test('with a LiteAPI sandbox key the hotel search sends city and country, and re
  const unknown=response();await handler({method:'GET',query:{city:'Atlantis',checkin:'2099-01-01',checkout:'2099-01-05',adults:'1'},headers:{}},unknown)
  assert.equal(unknown.statusCode,400);assert.equal(posts.length,1)
 })
+test('Duffel baggage: per passenger and segment, smallest allowance over the whole trip',()=>{
+ const seg=bags=>({passengers:[{passenger_id:'p1',baggages:bags}]})
+ assert.deepEqual(duffel.duffelBaggage([{segments:[seg([{type:'carry_on',quantity:1},{type:'checked',quantity:2}])]},{segments:[seg([{type:'carry_on',quantity:1},{type:'checked',quantity:1}])]}]),{cabin:{included:true,pieces:1},checked:{included:true,pieces:1}})
+ assert.deepEqual(duffel.duffelBaggage([{segments:[seg([{type:'carry_on',quantity:1},{type:'checked',quantity:0}])]}]),{cabin:{included:true,pieces:1},checked:{included:false}})
+ assert.deepEqual(duffel.duffelBaggage([{segments:[seg([])]}]),{cabin:{included:false},checked:{included:false}})
+ assert.equal(duffel.duffelBaggage([{segments:[{passengers:[{passenger_id:'p1'}]}]}]),undefined)
+ assert.deepEqual(duffel.duffelBaggage([{segments:[seg([{type:'checked',quantity:'x'}])]}]),{cabin:{included:false}},'unreadable quantity: that bag stays unknown')
+})

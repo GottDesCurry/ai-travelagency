@@ -1,5 +1,5 @@
 'use client'
-import { airlineOptions, DAY_TIMES, sortLeaders, travelMinutes, type DayTime, type FlightFilters, type FlightSort } from '@/lib/flight-filters'
+import { airlineOptions, DAY_TIMES, hasActiveFlightFilters, NO_FLIGHT_FILTERS, sortLeaders, travelMinutes, unknownBaggageCount, type CheckedBagFilter, type DayTime, type FlightFilters, type FlightSort } from '@/lib/flight-filters'
 import type { FlightOffer } from '@/lib/flight-offers'
 import { useI18n } from './I18nProvider'
 
@@ -29,7 +29,10 @@ export default function FlightResultsControls({ flights, sort, onSort, filters, 
   const money = (flight: FlightOffer) => `${flight.currency} ${Math.round(flight.price).toLocaleString(format)}`
   const leaders = sortLeaders(filtered)
   const airlines = airlineOptions(flights)
-  const active = filters.directOnly || filters.airlines.length > 0 || filters.departureTimes.length > 0
+  const active = hasActiveFlightFilters(filters)
+  const hiddenUnknown = unknownBaggageCount(flights, filters)
+  const anyBaggageData = flights.some(flight => flight.baggage)
+  const checked = (value: Exclude<CheckedBagFilter, 'any'>) => onFilters({ ...filters, checkedBag: filters.checkedBag === value ? 'any' : value })
   return <div className="flight-controls">
     <div className="sort-tabs" role="group" aria-label={t('flights.sortGroup')}>
       {TABS.map(tab => {
@@ -42,6 +45,15 @@ export default function FlightResultsControls({ flights, sort, onSort, filters, 
     </div>
     <div className="filter-row">
       <label className="filter-check"><input type="checkbox" checked={filters.directOnly} onChange={event => onFilters({ ...filters, directOnly: event.target.checked })}/> {t('flights.directOnly')}</label>
+      <fieldset className="filter-group">
+        <legend>{t('flights.baggage')}</legend>
+        <div className="chip-row">
+          <button type="button" className="filter-chip" aria-pressed={filters.cabinBag} onClick={() => onFilters({ ...filters, cabinBag: !filters.cabinBag })}>🎒 {t('flights.cabinBag')}</button>
+          <button type="button" className="filter-chip" aria-pressed={filters.checkedBag === 'included'} onClick={() => checked('included')}>🧳 {t('flights.checkedIncluded')}</button>
+          <button type="button" className="filter-chip" aria-pressed={filters.checkedBag === 'none'} onClick={() => checked('none')}>{t('flights.checkedNone')}</button>
+        </div>
+        {!anyBaggageData && <p className="subtle-note">{t('flights.baggageNoData')}</p>}
+      </fieldset>
       <fieldset className="filter-group">
         <legend>{t('flights.departureTime')}</legend>
         <div className="chip-row">{DAY_TIMES.map(time => <button key={time.value} type="button" className="filter-chip" aria-pressed={filters.departureTimes.includes(time.value)} onClick={() => onFilters({ ...filters, departureTimes: toggle<DayTime>(filters.departureTimes, time.value) })}>
@@ -57,7 +69,8 @@ export default function FlightResultsControls({ flights, sort, onSort, filters, 
     </div>
     <div className="filter-status">
       <p role="status" className="subtle-note">{t('filters.visible', { shown: filtered.length, total: flights.length })}</p>
-      {active && <button type="button" className="text-button" onClick={() => onFilters({ directOnly: false, airlines: [], departureTimes: [] })}>{t('filters.reset')}</button>}
+      {hiddenUnknown > 0 && <p className="subtle-note">{hiddenUnknown === 1 ? t('flights.baggageUnknownHiddenOne') : t('flights.baggageUnknownHidden', { n: hiddenUnknown })}</p>}
+      {active && <button type="button" className="text-button" onClick={() => onFilters(NO_FLIGHT_FILTERS)}>{t('filters.reset')}</button>}
     </div>
   </div>
 }

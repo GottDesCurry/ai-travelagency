@@ -298,6 +298,11 @@ main>section:not(.hero):not(.section-wrap),main>div.max-w-5xl { margin-top:30px;
 .leg-line i { width:100%; height:2px; background:linear-gradient(90deg,#60d5ff55,#60d5ff,#60d5ff55); border-radius:2px; }
 .leg-direct { color:#6ee7b7; }
 .leg-stops { color:#ffd27a; }
+.baggage-row { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 0; }
+.bag-chip { display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border-radius:999px; font-size:12px; border:1px solid #8ec4ff33; background:#0b1d36; }
+.bag-yes { color:#6ee7b7; border-color:#6ee7b755; }
+.bag-no { color:#ffd27a; border-color:#ffd27a55; }
+.bag-unknown { color:var(--muted); }
 .offer-card .leg-airline { font-size:13px; color:#cfe6ff; padding-left:48px; }
 .leg-details { padding-left:48px; font-size:12px; color:var(--muted); }
 .leg-details summary { cursor:pointer; color:#9eeaff; min-height:32px; display:flex; align-items:center; }

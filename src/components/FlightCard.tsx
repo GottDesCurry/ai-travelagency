@@ -3,7 +3,7 @@ import Image from 'next/image'
 import BookingLink from './BookingLink'
 import FavoriteButton from './FavoriteButton'
 import { useI18n } from './I18nProvider'
-import { PROVIDER_LABELS, type FlightOffer, type FlightLeg } from '@/lib/flight-offers'
+import { PROVIDER_LABELS, type BagAllowance, type FlightOffer, type FlightLeg } from '@/lib/flight-offers'
 
 function valid(value: string): Date | null {
   const date = new Date(value)
@@ -56,6 +56,22 @@ function Leg({ leg, label }: { leg: FlightLeg; label: string }) {
     </details>}
   </section>
 }
+function bagDetail(bag: BagAllowance): string {
+  if (!bag.pieces && !bag.weightKg) return ''
+  return ` (${bag.pieces ?? 1}${bag.weightKg ? ` × ${bag.weightKg} kg` : ''})`
+}
+/** Baggage in the fare, always visible on the card. Unknown is said as such, never guessed. */
+function Baggage({ flight }: { flight: FlightOffer }) {
+  const { t } = useI18n()
+  const { cabin, checked, personalItem } = flight.baggage ?? {}
+  const source = flight.provider ? PROVIDER_LABELS[flight.provider] : t('price.provider')
+  if (!cabin && !checked) return <p className="baggage-row" title={t('card.baggageUnknownNote')}><span className="bag-chip bag-unknown">🧳 {t('card.baggageUnknown')}</span></p>
+  return <p className="baggage-row" aria-label={t('card.baggageLabel', { provider: source })} title={t('card.baggageLabel', { provider: source })}>
+    <span className={`bag-chip ${cabin ? (cabin.included ? 'bag-yes' : 'bag-no') : 'bag-unknown'}`}>🎒 {cabin ? (cabin.included ? `${t('card.cabinIncluded')}${bagDetail(cabin)}` : t('card.cabinNotIncluded')) : t('card.cabinUnknown')}</span>
+    {personalItem && cabin && !cabin.included && <span className="bag-chip bag-yes">👜 {t('card.personalItem')}</span>}
+    <span className={`bag-chip ${checked ? (checked.included ? 'bag-yes' : 'bag-no') : 'bag-unknown'}`}>🧳 {checked ? (checked.included ? `${t('card.checkedIncluded')}${bagDetail(checked)}` : t('card.checkedNotIncluded')) : t('card.checkedUnknown')}</span>
+  </p>
+}
 export interface FavoriteControl { saved: boolean; disabled?: boolean; onToggle: () => void }
 export interface TripChoice { selected: boolean; disabled?: boolean; onSelect: () => void }
 export function TripChoiceButton({ choice, label }: { choice: TripChoice; label: string }) {
@@ -74,6 +90,7 @@ export default function FlightCard({ flight, recommended = false, favorite, trip
     </div>}
     <Leg leg={outbound} label={t('card.outbound')} />
     {flight.returnLeg && <Leg leg={flight.returnLeg} label={t('card.return')} />}
+    <Baggage flight={flight} />
     <div className="flight-footer">
       <div>
         <p className="offer-price">{money(flight.price)}</p>

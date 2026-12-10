@@ -58,7 +58,7 @@ test('all offers remain visible when AI parsing and ranking fail',async({page})=
 test('destination choice, keyboard search, sorting and round-trip direct filter work without mobile overflow',async({page},testInfo)=>{
  const leg={duration:'PT2H',stops:0,departure:{iataCode:'BER',at:'2099-01-05T10:00:00'},arrival:{iataCode:'ZRH',at:'2099-01-05T12:00:00'},airline:'LX',airlineCode:'LX',segments:[{departure:{iataCode:'BER',at:'2099-01-05T10:00:00'},arrival:{iataCode:'ZRH',at:'2099-01-05T12:00:00'},airlineCode:'LX'}]}
  const base={currency:'CHF',duration:'PT2H',stops:0,departure:{iataCode:'ZRH',at:'2099-01-01T10:00:00'},arrival:{iataCode:'BER',at:'2099-01-01T12:00:00'},airline:'LX',airlineCode:'LX'}
- const offers=[{...base,id:'cheap',price:100,returnLeg:{...leg,stops:1},bookingLink:'https://example.com/cheap'},{...base,id:'direct',price:200,returnLeg:leg,bookingLink:'https://example.com/direct'}]
+ const offers=[{...base,id:'cheap',price:100,returnLeg:{...leg,stops:1},bookingLink:'https://example.com/cheap',baggage:{cabin:{included:false},checked:{included:false},personalItem:true}},{...base,id:'direct',price:200,returnLeg:leg,bookingLink:'https://example.com/direct',baggage:{cabin:{included:true,pieces:1,weightKg:8},checked:{included:true,pieces:1,weightKg:23}}}]
  await page.route('**/api/flights-aggregated?*',route=>route.fulfill({json:offers}))
  await page.route('**/api/ai',route=>route.fulfill({json:offers}))
  await page.goto('/')
@@ -76,6 +76,16 @@ test('destination choice, keyboard search, sorting and round-trip direct filter 
  await expect(page.locator('.FlightCard')).toHaveCount(1)
  await expect(page.locator('.FlightCard a')).toHaveAttribute('href','https://example.com/direct')
  await page.getByLabel('Nur Direktflüge (Hin- und Rückflug)').uncheck()
+ await expect(page.locator('.FlightCard')).toHaveCount(2)
+ await expect(page.locator('.FlightCard').first()).toContainText('Handgepäck nicht inkl.')
+ await expect(page.locator('.FlightCard').first()).toContainText('Persönlicher Gegenstand inkl.')
+ await expect(page.locator('.FlightCard').nth(1)).toContainText('Aufgabegepäck inkl. (1 × 23 kg)')
+ await page.getByRole('button',{name:/Aufgabegepäck inklusive/}).click()
+ await expect(page.locator('.FlightCard')).toHaveCount(1)
+ await expect(page.locator('.FlightCard a')).toHaveAttribute('href','https://example.com/direct')
+ await page.getByRole('button',{name:/Ohne Aufgabegepäck/}).click()
+ await expect(page.locator('.FlightCard a')).toHaveAttribute('href','https://example.com/cheap')
+ await page.getByRole('button',{name:'Filter zurücksetzen'}).click()
  await expect(page.locator('.FlightCard')).toHaveCount(2)
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy()
  await page.screenshot({path:testInfo.outputPath('beta-desktop-or-mobile.png'),fullPage:true})

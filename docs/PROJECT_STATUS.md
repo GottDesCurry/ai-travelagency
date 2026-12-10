@@ -41,6 +41,7 @@ Live: Workflow «Live check (manual)» (Repository-Secret `RAPIDAPI_KEY`, option
 | Suche Flug / Hotel / beides, KI-Reisewunsch, Stadterkennung | live |
 | Flugkarten mit Logo, Buchungslink, Hin-/Rückflug, Details | live |
 | Flug-Reiter und -Filter | live (im Browser, ohne API-Kosten) |
+| Gepäck auf der Flugkarte und Gepäckfilter | umgesetzt; Booking- und Google-Felder noch nicht live geprüft |
 | Hotelkarten mit Sternen, Bewertung, Foto, Buchungslink | live |
 | Hotelfilter und Sortierung | live (im Browser) |
 | Zwischenspeicher für gleiche Suchen | live |
