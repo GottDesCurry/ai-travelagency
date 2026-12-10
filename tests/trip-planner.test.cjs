@@ -48,6 +48,8 @@ const hotel=(id,price,score,extra={})=>({id,name:'Hotel '+id,address:'',rating:'
 test('choices drop sandbox offers and hotels without price, cheapest first',()=>{
  const flights=compose.flightChoices([flight('b',200),flight('a',100),flight('t',1,0,{testData:true})])
  assert.deepEqual(flights.map(f=>f.id),['a','b'])
+ const legs=compose.flightChoices([flight('mixed',90,0,{outboundLeg:{duration:'PT3H',stops:0,departure:{iataCode:'ZRH',at:'2099-03-12T10:00:00'},arrival:{iataCode:'LIS',at:'2099-03-12T12:00:00'}},returnLeg:{duration:'PT12H55M',stops:1,departure:{iataCode:'LIS',at:'2099-03-15T19:00:00'},arrival:{iataCode:'ZRH',at:'2099-03-16T08:55:00'}}})])
+ assert.equal(legs[0].stops,1,'a stop on the way back counts');assert.equal(legs[0].returnDuration,'PT12H55M')
  assert.deepEqual(compose.hotelChoices([hotel('x',null),hotel('y',300,8),hotel('z',100,undefined,{testData:true})]).map(h=>h.id),['y'])
 })
 
@@ -118,13 +120,14 @@ test('trip-compose route returns only offered IDs and hides AI errors',async()=>
  const previous=process.env.OPENAI_API_KEY
  try{
   process.env.OPENAI_API_KEY='test'
-  const deps=openai=>({...server,openai,'@/lib/trip-compose':compose,'@/lib/provider-errors':failures,'@/lib/ai-language':aiLanguage,'@/lib/rate-limit':rate,'@/lib/ai-models':models})
+  const deps=openai=>({...server,openai,'@/lib/trip-compose':compose,'@/lib/provider-errors':failures,'@/lib/ai-language':aiLanguage,'@/lib/rate-limit':rate,'@/lib/ai-models':models,'@/lib/flight-offers':offers})
   const request={wish:'Sonne',budget:null,people:2,nights:3,flights:compose.flightChoices([flight('f1',100)]),hotels:compose.hotelChoices([hotel('h1',200,8)]),tours:[]}
   const box={}
-  const ok=await load('app/api/trip-compose/route.ts',deps(client({flightId:'f1',hotelId:'h1',tourCodes:[],why:'Passt.'},box))).POST({json:async()=>request})
+  const ok=await load('app/api/trip-compose/route.ts',deps(client({flightId:'F1',hotelId:'H1',tourCodes:[],why:'Passt.'},box))).POST({json:async()=>request})
   assert.equal(ok.status,200);assert.deepEqual(await ok.json(),{flightId:'f1',hotelId:'h1',tourCodes:[],why:'Passt.'})
-  assert.equal(JSON.parse(box.sent.messages[1].content).fluege[0].id,'f1')
-  const bad=await load('app/api/trip-compose/route.ts',deps(client({flightId:'other',hotelId:'h1',why:'x'},{}))).POST({json:async()=>request})
+  assert.equal(JSON.parse(box.sent.messages[1].content).fluege[0].id,'F1','the model sees short references, never the long provider IDs')
+  assert.equal(JSON.parse(box.sent.messages[1].content).hotels[0].id,'H1')
+  const bad=await load('app/api/trip-compose/route.ts',deps(client({flightId:'f1',hotelId:'H1',why:'x'},{}))).POST({json:async()=>request})
   assert.equal(bad.status,502)
   assert.equal((await load('app/api/trip-compose/route.ts',deps(class{})).POST({json:async()=>({...request,flights:[]})})).status,400)
  } finally { if(previous===undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY=previous }
