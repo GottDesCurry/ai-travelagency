@@ -123,8 +123,8 @@ test('trip-compose route returns only offered IDs and hides AI errors',async()=>
   const deps=openai=>({...server,openai,'@/lib/trip-compose':compose,'@/lib/provider-errors':failures,'@/lib/ai-language':aiLanguage,'@/lib/rate-limit':rate,'@/lib/ai-models':models,'@/lib/flight-offers':offers})
   const request={wish:'Sonne',budget:null,people:2,nights:3,flights:compose.flightChoices([flight('f1',100)]),hotels:compose.hotelChoices([hotel('h1',200,8)]),tours:[]}
   const box={}
-  const ok=await load('app/api/trip-compose/route.ts',deps(client({flightId:'F1',hotelId:'H1',tourCodes:[],why:'Passt.'},box))).POST({json:async()=>request})
-  assert.equal(ok.status,200);assert.deepEqual(await ok.json(),{flightId:'f1',hotelId:'h1',tourCodes:[],why:'Passt.'})
+  const ok=await load('app/api/trip-compose/route.ts',deps(client({flightId:'F1',hotelId:'H1',tourCodes:[],why:'Passt. F1 ist direkt, H1 gut bewertet.'},box))).POST({json:async()=>request})
+  assert.equal(ok.status,200);assert.deepEqual(await ok.json(),{flightId:'f1',hotelId:'h1',tourCodes:[],why:'Passt. TAP ist direkt, Hotel h1 gut bewertet.'})
   assert.equal(JSON.parse(box.sent.messages[1].content).fluege[0].id,'F1','the model sees short references, never the long provider IDs')
   assert.equal(JSON.parse(box.sent.messages[1].content).hotels[0].id,'H1')
   const bad=await load('app/api/trip-compose/route.ts',deps(client({flightId:'f1',hotelId:'H1',why:'x'},{}))).POST({json:async()=>request})

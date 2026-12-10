@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-10 – Reiseplaner: Begründung ohne «F1»
+
+- Live nach #52: Die KI-Auswahl klappt (200), aber die Begründung nannte «Der Flug F1». Referenzen im Text werden jetzt durch Airline bzw. Hotelname ersetzt; die KI wird angewiesen, sie nicht zu nennen.
+
 ## 2026-12-10 – Reiseplaner: KI-Auswahl zuverlässiger, Rückflug zählt mit
 
 - Zweiter Live-Rundgang nach #51: Planer baut das ganze Paket (Flug, Hotel, Aktivitäten, Tagesplan) und speichert es in «Meine Reise». Aber `/api/trip-compose` antwortete 502 «KI-Auswahl ungültig», gewählt wurde nach festen Regeln.
