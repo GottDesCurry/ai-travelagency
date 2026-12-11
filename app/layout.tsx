@@ -4,12 +4,13 @@ import Link from 'next/link'
 import { cookies, headers } from 'next/headers'
 import FlightExperience from '@/components/FlightExperience'
 import { I18nProvider, LanguageSwitcher } from '@/components/I18nProvider'
-import { LOCALE_COOKIE, pickLocale, translate, type MessageKey } from '@/lib/i18n'
+import { LOCALE_COOKIE, isLocale, pickLocale, translate, type MessageKey } from '@/lib/i18n'
 import ServiceWorker from '@/components/ServiceWorker'
 import SiteAnalytics from '@/components/SiteAnalytics'
 import { travelpayoutsDriveScript } from '@/lib/affiliate'
 import { BRAND, COMPANY } from '@/lib/brand'
 import { siteUrl } from '@/lib/site'
+import { seoHubFor } from '@/lib/seo-catalog'
 import { Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
 
@@ -35,7 +36,10 @@ export const metadata = {
 export const viewport: Viewport = { themeColor: '#050c1c' }
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const locale = pickLocale((await cookies()).get(LOCALE_COOKIE)?.value, (await headers()).get('accept-language'))
+  const requestHeaders = await headers()
+  // Route landing pages (/fluege, /fr/vols, …) set their language in middleware.ts.
+  const pageLocale = requestHeaders.get('x-page-locale')
+  const locale = isLocale(pageLocale) ? pageLocale : pickLocale((await cookies()).get(LOCALE_COOKIE)?.value, requestHeaders.get('accept-language'))
   const t = (key: MessageKey) => translate(locale, key)
   const drive = travelpayoutsDriveScript()
   return (
@@ -61,7 +65,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <footer className="site-footer">
           <div><Link href="/" className="wordmark">{BRAND.wordmark}.</Link><p>{t('footer.tagline')}</p><p>{t('footer.claim')}</p></div>
           <nav aria-label={t('footer.nav')}>
-            <Link href="/fluege">{t('footer.routes')}</Link>
+            <Link href={seoHubFor(locale)}>{t('footer.routes')}</Link>
             <Link href="/hilfe">{t('footer.help')}</Link>
             <Link href="/impressum">{t('footer.imprint')}</Link>
             <Link href="/datenschutz">{t('footer.privacy')}</Link>

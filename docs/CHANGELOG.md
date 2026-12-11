@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-11 – Zielseiten in vier Sprachen, 80 Strecken
+
+- Routenseiten auch auf Französisch (`/fr/vols/…`), Italienisch (`/it/voli/…`) und Englisch (`/en/flights/…`) mit `hreflang`; Seitensprache folgt der URL (`middleware.ts`), Sprachumschalter springt auf dieselbe Strecke.
+- 80 statt 32 Strecken (u. a. Nizza, Split, Dubrovnik, Valencia, Neapel, Malta, Gran Canaria, Marrakesch, Tokio, Malediven).
+- Startseite: Abschnitt «Beliebte Flugrouten» mit Links auf die Routenseiten.
+
 ## 2026-12-11 – Besucherstatistik mit Vercel Analytics
 
 - Vercel Web Analytics und Speed Insights im Root-Layout (`SiteAnalytics`), cookielos, nur Pfad ohne Suchangaben oder geteilte Reise (`analyticsUrl`).
