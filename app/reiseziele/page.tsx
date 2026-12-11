@@ -3,18 +3,14 @@ import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '@/components/I18nProvider'
 import { airports } from '@/lib/city-lookup'
 import { countryCode } from '@/lib/country-codes'
+import { localCityName } from '@/lib/city-names'
 import { partnerRedirect } from '@/lib/affiliate'
 import { requestJson } from '@/lib/search-client'
 import { EXPLORE_DEFAULT_NIGHTS, EXPLORE_NIGHTS, isExploreResult, searchLink, type ExploreResult } from '@/lib/explore'
 import { exploreText, type ExploreKey } from '@/lib/i18n-explore'
 
 const BUDGETS = [100, 150, 200, 300, 500, 800, 1200] as const
-const SWISS = ['ZRH', 'GVA', 'BSL']
-// Origins: Swiss airports first, then all other airports of our list by city name.
-const ORIGINS = [
-  ...SWISS.flatMap(code => airports.filter(item => item.code === code)),
-  ...airports.filter(item => !SWISS.includes(item.code)).sort((a, b) => a.city.localeCompare(b.city, 'de')),
-]
+const SWISS = ['ZRH', 'GVA', 'BSL', 'BRN', 'LUG']
 
 interface Choice { origin: string; budget: string; month: string; nights: number; people: number }
 
@@ -31,6 +27,12 @@ export default function ExplorePage() {
   useEffect(() => () => active.current?.abort(), [])
   useEffect(() => { setToday(new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Zurich' })) }, [])
 
+  const city = (code: string, fallback: string) => localCityName(code, fallback, locale)
+  // Origins: Swiss airports first, then all other airports of our list by city name.
+  const origins = [
+    ...SWISS.flatMap(code => airports.filter(item => item.code === code)),
+    ...airports.filter(item => !SWISS.includes(item.code)).sort((a, b) => city(a.code, a.city).localeCompare(city(b.code, b.city), format)),
+  ]
   const regions = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames([format], { type: 'region' }) : null
   const country = (name: string) => { const code = countryCode(name); return (code && regions?.of(code)) || name }
   const money = (amount: number, currency: string) => `${currency} ${Math.round(amount).toLocaleString(format)}`
@@ -60,7 +62,7 @@ export default function ExplorePage() {
     } finally { if (active.current === controller) setLoading(false) }
   }
 
-  const originName = (code: string) => airports.find(item => item.code === code)?.city ?? code
+  const originName = (code: string) => city(code, airports.find(item => item.code === code)?.city ?? code)
   return <section className="section-wrap" aria-labelledby="explore-title">
     <div className="section-heading"><div><p className="eyebrow">{x('eyebrow')}</p><h1 id="explore-title">{x('title')}</h1></div><p>{x('intro')}</p></div>
     <div className="planner-card">
@@ -68,7 +70,7 @@ export default function ExplorePage() {
         <div className="field-grid explore-fields">
           <label htmlFor="explore-origin"><span className="field-label">{x('from')}</span>
             <select id="explore-origin" className="travel-input" value={choice.origin} onChange={event => set({ origin: event.target.value })}>
-              {ORIGINS.map(item => <option key={item.code} value={item.code}>{item.city} ({item.code})</option>)}
+              {origins.map(item => <option key={item.code} value={item.code}>{city(item.code, item.city)} ({item.code})</option>)}
             </select></label>
           <label htmlFor="explore-budget"><span className="field-label">{x('budget')}</span>
             <select id="explore-budget" className="travel-input" value={choice.budget} onChange={event => set({ budget: event.target.value })}>
@@ -100,7 +102,7 @@ export default function ExplorePage() {
         <ul className="explore-grid">
           {result.destinations.map(item => <li key={item.code} className="explore-card">
             <div>
-              <h2>{item.city}</h2>
+              <h2>{city(item.code, item.city)}</h2>
               <p className="subtle-note">{country(item.country)} · {item.code}</p>
             </div>
             <p className="explore-price">{x('priceFrom', { amount: money(item.flight.price, item.flight.currency) })}</p>
@@ -108,7 +110,7 @@ export default function ExplorePage() {
             <p className="subtle-note">{x('stay', { from: day(item.date), to: day(item.returnDate), nights: nightsText(item.nights) })}</p>
             {item.nights !== result.nights && <p className="subtle-note">{x('otherLength', { n: result.nights })}</p>}
             <div className="watch-actions">
-              <a className="secondary-button" href={searchLink(result.origin, item, choice.people)} aria-label={x('searchLabel', { city: item.city })}>{x('search')}</a>
+              <a className="secondary-button" href={searchLink(result.origin, item, choice.people)} aria-label={x('searchLabel', { city: city(item.code, item.city) })}>{x('search')}</a>
               <a href={partnerRedirect(item.flight.link)} target="_blank" rel="sponsored noopener noreferrer" className="text-button">{x('view')}</a>
               <span className="partner-badge">{x('partner')}</span>
             </div>

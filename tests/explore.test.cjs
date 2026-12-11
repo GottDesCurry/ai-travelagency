@@ -56,3 +56,18 @@ test('explore texts: every language has every key and the same placeholders',()=
  }
  assert.equal(texts.exploreText('fr','count',{n:3,origin:'Zürich'}),'3 destinations au départ de Zürich')
 })
+
+test('city names: interface language, English fallback, unknown codes keep the stored name',()=>{
+ const names=load('src/lib/city-names.ts')
+ assert.equal(names.localCityName('ROM','Rome','de'),'Rom')
+ assert.equal(names.localCityName('ROM','Rome','it'),'Roma')
+ assert.equal(names.localCityName('ROM','Rome','en'),'Rome')
+ assert.equal(names.localCityName('GVA','Geneva','fr'),'Genève')
+ assert.equal(names.localCityName('ZRH','Zürich','en'),'Zurich')
+ assert.equal(names.localCityName('LIS','Lissabon','es'),'Lisboa')
+ assert.equal(names.localCityName('HAM','Hamburg','de'),'Hamburg')
+ assert.equal(names.localCityName('BER','Berlin','nl'),'Berlin')
+ const codes=new Set(require('../src/data/iata-codes.json').map(item=>item.code))
+ const source=fs.readFileSync('src/lib/city-names.ts','utf8')
+ for(const [,code] of source.matchAll(/^\s+([A-Z]{3}): \[/gm)) assert.ok(codes.has(code),code)
+})
