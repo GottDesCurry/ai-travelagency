@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-11 – Besucherstatistik mit Vercel Analytics
+
+- Vercel Web Analytics und Speed Insights im Root-Layout (`SiteAnalytics`), cookielos, nur Pfad ohne Suchangaben oder geteilte Reise (`analyticsUrl`).
+- Datenschutzerklärung (Ziffern 2, 3, 5, 6) und Datenschutz-Einstellungen ergänzt; Stand 11. Dezember 2026.
+- Muss einmal im Vercel-Dashboard eingeschaltet werden (siehe `docs/DEPLOYMENT.md`).
+
 ## 2026-12-10 – Flüge: Gepäck auf der Karte und als Filter
 
 - Jede Flugkarte zeigt ohne Klick Handgepäck und Aufgabegepäck (inkl. / nicht inkl., Stück und kg, wenn angegeben) neben den Stopps. Liefert die Quelle nichts, steht «Gepäck unbekannt», nie eine Annahme.

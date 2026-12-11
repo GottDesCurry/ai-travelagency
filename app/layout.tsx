@@ -6,6 +6,7 @@ import FlightExperience from '@/components/FlightExperience'
 import { I18nProvider, LanguageSwitcher } from '@/components/I18nProvider'
 import { LOCALE_COOKIE, pickLocale, translate, type MessageKey } from '@/lib/i18n'
 import ServiceWorker from '@/components/ServiceWorker'
+import SiteAnalytics from '@/components/SiteAnalytics'
 import { travelpayoutsDriveScript } from '@/lib/affiliate'
 import { BRAND, COMPANY } from '@/lib/brand'
 import { siteUrl } from '@/lib/site'
@@ -72,6 +73,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <p className="footer-note">© {new Date().getFullYear()} {BRAND.name} – {COMPANY.street}, {COMPANY.city}</p>
         </footer>
         </FlightExperience></I18nProvider>
+        <SiteAnalytics/>
       </body>
     </html>
   )

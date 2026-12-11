@@ -13,6 +13,12 @@ Vercel-Projekt `ai-travelagency`, Team `visnus-projects`. Production folgt `main
 
 `RAPIDAPI_KEY`, `OPENAI_API_KEY` für Production und Preview. Empfohlen: getrennte Schlüssel/Budgets für Preview und Production.
 
+## Besucherstatistik (Vercel Web Analytics + Speed Insights)
+
+Eingebaut über `src/components/SiteAnalytics.tsx` im Root-Layout (`@vercel/analytics`, `@vercel/speed-insights`). Cookielos, Skripte und Endpunkte unter `/_vercel/...` (gleiche Herkunft, CSP unverändert für Production). Gesendet wird nur Herkunft + Pfad (`src/lib/analytics-url.ts`), nie Query-String oder `#reise=`.
+
+Einmalig im Vercel-Dashboard einschalten (kein API-Schalter im Connector): Projekt `ai-travelagency` → «Analytics» → «Enable», dann «Speed Insights» → «Enable». Ohne diesen Schalter liefern `/_vercel/insights/*` 404 und es wird nichts gezählt. Hobby-Plan: im Gratiskontingent enthalten (Web Analytics ca. 50 000 Ereignisse/Monat, Speed Insights mit kleinem Kontingent); bei Überschreitung wird auf Hobby nicht verrechnet, sondern die Erfassung pausiert. Eigene Ereignisse (`track()`) gibt es erst ab Pro, deshalb misst die Statistik Abbrüche über Seitenaufrufe (z. B. `/` → `/meine-reise`).
+
 ## Status
 
 | Datum | Commit | Umgebung | Ergebnis |
