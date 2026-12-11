@@ -1,6 +1,8 @@
 'use client'
 import Image from 'next/image'
+import Link from 'next/link'
 import { useI18n } from '@/components/I18nProvider'
+import { exploreText } from '@/lib/i18n-explore'
 
 export default function TravelLanding() {
   const { t } = useI18n()
@@ -29,7 +31,7 @@ const IDEAS = [
 ] as const
 
 export function DestinationIdeas({ onChoose, disabled }: { onChoose: (code: string) => void; disabled: boolean }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   return <section id="entdecken" className="section-wrap" aria-labelledby="destinations-title">
     <div className="section-heading"><div><p className="eyebrow">{t('ideas.eyebrow')}</p><h2 id="destinations-title">{t('ideas.title')}</h2></div><p>{t('ideas.text')}</p></div>
     <div className="destinations">{IDEAS.map((idea, index) => {
@@ -38,5 +40,6 @@ export function DestinationIdeas({ onChoose, disabled }: { onChoose: (code: stri
         <span className="destination-icon" aria-hidden="true">{idea.icon}</span><small>0{index + 1} / {t(`ideas.${idea.code}.theme`)}</small><h3>{name}</h3><p>{t(`ideas.${idea.code}.copy`)}</p>
       </button>
     })}</div>
+    <p className="explore-teaser"><Link href="/reiseziele" className="text-link">{exploreText(locale, 'teaser')} <span aria-hidden="true">→</span></Link></p>
   </section>
 }

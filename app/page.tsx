@@ -35,7 +35,7 @@ import { cheapestCombination } from '@/lib/trip-total'
 import TravelLanding, { DestinationIdeas } from '@/components/TravelLanding'
 import PopularRoutes from '@/components/PopularRoutes'
 import type { HotelOffer } from '@/lib/hotel-offers'
-import { flightQuery, hotelQuery, validateTravelDates } from '@/lib/trip-search'
+import { flightQuery, hotelQuery, validateTravelDates, validTravelDate } from '@/lib/trip-search'
 import { record, type FlightOffer } from '@/lib/flight-offers'
 import { normalizeParsedTrip } from '@/lib/parsed-trip'
 
@@ -132,6 +132,16 @@ export default function Home() {
     const from = params.get('von') ?? '', to = params.get('nach') ?? ''
     if (/^[A-Z]{3}$/.test(from)) setOrigin(from)
     if (/^[A-Z]{3}$/.test(to)) { setDestination(to); destinationChosen.current = true }
+    // «Reiseziele für dein Budget» also passes dates and travellers and starts the search (suche=1).
+    const hin = params.get('hin'), zurueck = params.get('zurueck'), personen = Number(params.get('personen'))
+    const now = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Zurich' })
+    const dated = validTravelDate(hin) && hin >= now
+    if (dated) setDate(hin)
+    if (dated && validTravelDate(zurueck) && zurueck > hin) setReturnDate(zurueck)
+    if (Number.isInteger(personen) && personen >= 1 && personen <= 9) setPeople(personen)
+    if (params.get('suche') === '1' && dated && /^[A-Z]{3}$/.test(from) && /^[A-Z]{3}$/.test(to) && from !== to) {
+      setSearchFlights(true); setSearchHotels(true); setPendingSearch(true)
+    }
   }, [])
   // A wish without a destination goes to the AI trip planner, unless the visitor chose the
   // destination in the form (typed, from a link, an idea or a saved search): the form default is no choice.

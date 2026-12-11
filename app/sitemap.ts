@@ -9,6 +9,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     SEO_LANGS.map(lang => ({ url: `${base}${path(lang)}`, changeFrequency, priority, alternates: { languages: Object.fromEntries(SEO_LANGS.map(other => [other, `${base}${path(other)}`])) } }))
   const pages: MetadataRoute.Sitemap = [
     { url: `${base}/`, changeFrequency: 'weekly', priority: 1 },
+    { url: `${base}/reiseziele`, changeFrequency: 'daily', priority: 0.8 },
     ...localized(lang => SEO_BASE[lang], 'weekly', 0.8),
     ...SEO_ROUTES.flatMap(route => localized(lang => routePath(route, lang), 'daily', 0.7)),
   ]

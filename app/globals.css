@@ -435,3 +435,15 @@ main>section:not(.hero):not(.section-wrap),main>div.max-w-5xl { margin-top:30px;
 .hotel-fallback { display: grid; gap: 0.75rem; align-content: start; }
 .route-languages { font-size:12px; color:var(--muted); margin-top:18px; }
 .route-languages a { text-decoration:underline; text-underline-offset:3px; }
+/* Reiseziele für dein Budget */
+.explore-fields { grid-template-columns:repeat(5,minmax(0,1fr)); margin-bottom:16px; }
+.explore-results { margin-top:24px; }
+.explore-grid { list-style:none; padding:0; margin:16px 0; display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:16px; }
+.explore-card { display:flex; flex-direction:column; gap:4px; padding:18px; border-radius:14px; border:1px solid #8ec4ff33; background:#0b1d36aa; }
+.explore-card h2 { font-size:20px; margin:0; }
+.explore-card .subtle-note { margin:0; }
+.explore-card .watch-actions { margin-top:auto; padding-top:10px; display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; }
+.explore-price { margin:8px 0 0; font-size:22px; font-weight:700; color:#7fe3a0; }
+.explore-teaser { margin-top:16px; }
+@media(max-width:900px) { .explore-fields { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:600px) { .explore-fields { grid-template-columns:1fr; } }
