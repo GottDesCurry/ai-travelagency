@@ -1,6 +1,6 @@
 import axios from 'axios'
 import { httpsBookingLink, record } from './flight-offers'
-import type { HotelOffer } from './hotel-offers'
+import { hotelLocation, type HotelOffer } from './hotel-offers'
 
 // Nuitée (LiteAPI) hotel rates, sandbox only (see sandbox-providers.ts). Search only, no booking.
 // The response schema is taken from the docs and still needs a live sandbox check (npm run live-check).
@@ -46,10 +46,11 @@ export function normalizeLiteHotels(payload: unknown): HotelOffer[] {
     }
     const rating = typeof info.rating === 'number' && Number.isFinite(info.rating) ? `Bewertung ${info.rating}` : ''
     const photo = httpsBookingLink(info.main_photo)
+    const location = hotelLocation(info.latitude, info.longitude)
     result.push({
       id: entry.hotelId, name, address: typeof info.address === 'string' ? info.address : '', rating,
       price: best ? best.amount : null, currency: best ? best.currency : 'CHF',
-      ...(photo ? { photo } : {}), testData: true,
+      ...(photo ? { photo } : {}), ...(location ? { location } : {}), testData: true,
     })
   }
   return result.slice(0, MAX_HOTELS)

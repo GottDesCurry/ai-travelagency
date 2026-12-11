@@ -435,3 +435,17 @@ main>section:not(.hero):not(.section-wrap),main>div.max-w-5xl { margin-top:30px;
 .hotel-fallback { display: grid; gap: 0.75rem; align-content: start; }
 .route-languages { font-size:12px; color:var(--muted); margin-top:18px; }
 .route-languages a { text-decoration:underline; text-underline-offset:3px; }
+/* Hotel map (Leaflet + OpenStreetMap) */
+.view-toggle { display:flex; gap:8px; margin:0 0 16px; }
+.hotel-map-wrap { display:grid; gap:12px; }
+.hotel-map { height:min(62vh,540px); min-height:320px; border-radius:18px; overflow:hidden; border:1px solid var(--border); background:#dfe7ef; z-index:0; }
+.map-note { margin:0; }
+.map-loading { margin:0; }
+.map-pin-wrap { background:none; border:0; width:auto !important; height:auto !important; }
+.map-pin { display:inline-block; transform:translate(-50%,-100%); padding:5px 9px; border-radius:999px; background:#06213f; color:#fff; font:600 12px/1.2 var(--font-geist-sans),Arial,sans-serif; white-space:nowrap; box-shadow:0 2px 8px #0006; border:2px solid #fff; cursor:pointer; }
+.map-pin.is-selected { background:#2563eb; transform:translate(-50%,-100%) scale(1.12); }
+.leaflet-marker-icon:focus-visible .map-pin { outline:3px solid #2563eb; outline-offset:2px; }
+.map-selection { display:grid; gap:8px; max-width:560px; }
+.map-selection .text-button { justify-self:start; }
+@media(max-width:600px) { .hotel-map { height:58vh; border-radius:14px; } .map-selection { max-width:none; } }
+@media(forced-colors:active) { .map-pin { border-color:CanvasText; } .map-pin.is-selected { outline:2px solid Highlight; } }

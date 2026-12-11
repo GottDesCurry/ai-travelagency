@@ -19,3 +19,9 @@
 | 2026-12-08 | Stufe 1 Geld verdienen: Partnerprogramme (Travelpayouts, Viator) statt eigener Zahlung | Freigabe Betreiber; kein Haftungsrisiko als Reiseveranstalter, alles weiter auf einer Seite. Eigene Buchung (Nuitée-Marge, Duffel-Gebühr, Stripe) erst mit Firma und Rechtsprüfung |
 | 2026-12-08 | Partnerlinks serverseitig über `/api/go`, nur zu freigegebenen Seiten | Kennungen bleiben auf dem Server, kein offener Redirect, Rückfall auf normalen Link |
 | 2026-12-09 | Reise-Extras als Partnerlinks: Economybookings, Kiwitaxi, Airalo, Tiqets, Radical Storage, AirHelp (alle über Travelpayouts, vom Betreiber verbunden) | Freigabe Betreiber. Nur Links zur Startseite, keine Preise bei uns. Keine Reiseversicherung (EKTA nicht verbunden) |
+
+## 2026-12-11 – Hotelkarte mit Leaflet und OpenStreetMap
+
+- Leaflet (BSD-2) statt Google Maps oder Mapbox: keine Kosten, kein Konto, kein API-Schlüssel. Kacheln von `tile.openstreetmap.org` gemäss Tile Usage Policy (Quellenangabe sichtbar, normaler Browser-Referer, kein Vorladen). Bei viel Verkehr auf einen eigenen oder bezahlten Kachelanbieter wechseln – vorher den Betreiber fragen.
+- Standorte nur aus Anbieterdaten, nie geschätzt oder per Geocoding ergänzt.
+
