@@ -3,6 +3,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useI18n } from '@/components/I18nProvider'
 import { exploreText } from '@/lib/i18n-explore'
+import { weekendText } from '@/lib/i18n-weekend'
 
 export default function TravelLanding() {
   const { t } = useI18n()
@@ -41,5 +42,6 @@ export function DestinationIdeas({ onChoose, disabled }: { onChoose: (code: stri
       </button>
     })}</div>
     <p className="explore-teaser"><Link href="/reiseziele" className="text-link">{exploreText(locale, 'teaser')} <span aria-hidden="true">→</span></Link></p>
+    <p className="explore-teaser"><Link href="/wochenende" className="text-link">{weekendText(locale, 'teaser')} <span aria-hidden="true">→</span></Link></p>
   </section>
 }

@@ -12,6 +12,7 @@ import { BRAND, COMPANY } from '@/lib/brand'
 import { siteUrl } from '@/lib/site'
 import { seoHubFor } from '@/lib/seo-catalog'
 import { exploreText } from '@/lib/i18n-explore'
+import { weekendText } from '@/lib/i18n-weekend'
 import { Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
 
@@ -68,6 +69,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <nav aria-label={t('footer.nav')}>
             <Link href={seoHubFor(locale)}>{t('footer.routes')}</Link>
             <Link href="/reiseziele">{exploreText(locale, 'footer')}</Link>
+            <Link href="/wochenende">{weekendText(locale, 'footer')}</Link>
             <Link href="/hilfe">{t('footer.help')}</Link>
             <Link href="/impressum">{t('footer.imprint')}</Link>
             <Link href="/datenschutz">{t('footer.privacy')}</Link>

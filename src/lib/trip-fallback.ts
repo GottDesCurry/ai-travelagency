@@ -57,6 +57,34 @@ export function originPricesUrl(origin: string, month: string, currency = 'chf')
 
 export interface CheapDestination { code: string; city: string; country: string; date: string; returnDate: string; flight: IdeaFlight }
 
+/** Currency of an origin price list (Aviasales sends it lower case), CHF when missing. */
+export function payloadCurrency(body: Record<string, unknown>): string {
+  return typeof body.currency === 'string' && /^[a-z]{3}$/i.test(body.currency) ? body.currency.toUpperCase() : 'CHF'
+}
+
+export interface OriginPrice { code: string; place: Destination; date: string; returnDate: string; departureAt: string; returnAt: string; price: number; link: string }
+
+/**
+ * One checked round trip from an origin price list: a destination of our airport list, a real
+ * price, both days after today and an Aviasales link (with the partner marker). Else null.
+ */
+export function readOriginPrice(raw: unknown, origin: string, today: string, marker: string, known: Map<string, Destination>): OriginPrice | null {
+  const item = record(raw)
+  const price = item.price
+  const departureAt = typeof item.departure_at === 'string' ? item.departure_at : '', returnAt = typeof item.return_at === 'string' ? item.return_at : ''
+  const date = departureAt.slice(0, 10), returnDate = returnAt.slice(0, 10)
+  const code = typeof item.destination === 'string' ? item.destination : ''
+  const place = known.get(code)
+  if (!place || code === origin || (item.origin !== origin && item.origin_airport !== origin)) return null
+  if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{4}-\d{2}-\d{2}$/.test(returnDate) || date <= today) return null
+  if (typeof item.link !== 'string' || !item.link.startsWith('/') || item.link.startsWith('//')) return null
+  try {
+    const url = new URL(item.link, 'https://www.aviasales.com')
+    if (url.origin !== 'https://www.aviasales.com') return null
+    return { code, place, date, returnDate, departureAt, returnAt, price, link: withMarker(url.href, marker) }
+  } catch { return null }
+}
+
 /**
  * Cheapest round trip of the wanted length (else one night off) per destination in our airport
  * list, leaving after today. Destinations within the budget (flight per person) come first.
@@ -64,23 +92,16 @@ export interface CheapDestination { code: string; city: string; country: string;
 export function cheapestDestinations(payload: unknown, origin: string, nights: number, today: string, marker: string, destinations: Destination[], budget: number | null, max = 4): CheapDestination[] {
   const body = record(payload)
   if (body.success !== true || !Array.isArray(body.data)) throw new Error('Unexpected Travelpayouts response')
-  const currency = typeof body.currency === 'string' && /^[a-z]{3}$/i.test(body.currency) ? body.currency.toUpperCase() : 'CHF'
+  const currency = payloadCurrency(body)
   const known = new Map(destinations.map(item => [item.code, item]))
   const best = new Map<string, { item: CheapDestination; exact: boolean }>()
   for (const raw of body.data) {
-    const item = record(raw)
-    const price = item.price
-    const date = typeof item.departure_at === 'string' ? item.departure_at.slice(0, 10) : '', returnDate = typeof item.return_at === 'string' ? item.return_at.slice(0, 10) : ''
-    const code = typeof item.destination === 'string' ? item.destination : ''
-    const place = known.get(code)
-    if (!place || code === origin || (item.origin !== origin && item.origin_airport !== origin)) continue
-    if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{4}-\d{2}-\d{2}$/.test(returnDate) || date <= today) continue
+    const entry = readOriginPrice(raw, origin, today, marker, known)
+    if (!entry) continue
+    const { code, place, date, returnDate, price, link } = entry
     const stay = nightsBetween(date, returnDate)
     const exact = stay === nights
     if (!exact && Math.abs(stay - nights) !== 1) continue
-    if (typeof item.link !== 'string' || !item.link.startsWith('/') || item.link.startsWith('//')) continue
-    let link: string
-    try { const url = new URL(item.link, 'https://www.aviasales.com'); if (url.origin !== 'https://www.aviasales.com') continue; link = withMarker(url.href, marker) } catch { continue }
     const found = { item: { code, city: place.city, country: place.country, date, returnDate, flight: { price, currency, link } }, exact }
     const current = best.get(code)
     if (!current || (exact && !current.exact) || (exact === current.exact && price < current.item.flight.price)) best.set(code, found)
