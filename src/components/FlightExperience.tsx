@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useI18n } from './I18nProvider'
 
 const SESSION_KEY = 'bookrepeat-flight-intro-v4'
 type Phase = 'checking' | 'loading' | 'playing' | 'exiting' | 'done'
@@ -19,6 +20,7 @@ const PORTRAIT: Scene = { viewBox: '0 0 900 1600', route: 'M 110 1180 C 240 900,
 const FLIGHT = { begin: '1.9s', dur: '4.3s', spline: '.45 0 .25 1' }
 
 export default function FlightExperience({ children }: { children: React.ReactNode }) {
+  const { t } = useI18n()
   const pathname = usePathname()
   const [phase, setPhase] = useState<Phase>('checking')
   const [planeReady, setPlaneReady] = useState(false)
@@ -97,15 +99,15 @@ export default function FlightExperience({ children }: { children: React.ReactNo
 
   return <>
     <div className="site-content" inert={active} aria-hidden={active ? true : undefined}>{children}</div>
-    {active && <div role="dialog" aria-modal="true" aria-label="Flugintro" aria-describedby="flight-intro-description" className={`flight-experience flight-experience-${phase}`}>
+    {active && <div role="dialog" aria-modal="true" aria-label={t('intro.label')} aria-describedby="flight-intro-description" className={`flight-experience flight-experience-${phase}`}>
       <div className="intro-night" aria-hidden="true"><span className="intro-stars"/></div>
       <div className="intro-dawn" aria-hidden="true"/>
       <div className="intro-sun" aria-hidden="true"/>
       <div className="intro-clouds" aria-hidden="true"><Image src="/visuals/cloudscape-blue.webp" alt="" fill priority sizes="100vw" onLoad={() => setSkyReady(true)} onError={finish}/></div>
 
       <div className="intro-wish" aria-hidden="true">
-        <span className="intro-wish-label">DEIN REISEWUNSCH</span>
-        <span className="intro-wish-text">Zürich → Malaga · 10.–14. August · 4 Personen</span>
+        <span className="intro-wish-label">{t('intro.wishLabel')}</span>
+        <span className="intro-wish-text">{t('intro.wish')}</span>
       </div>
 
       {animating && <svg ref={stage} className="intro-stage" viewBox={scene.viewBox} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -141,8 +143,8 @@ export default function FlightExperience({ children }: { children: React.ReactNo
       </svg>}
 
       <div className="intro-vignette" aria-hidden="true"/>
-      <div className="intro-heading"><span className="intro-kicker">BOOK REPEAT · DEINE REISE, VON DER KI GEPLANT</span><p id="flight-intro-description">Deine nächste Reise beginnt.</p><span className="intro-line" aria-hidden="true"/></div>
-      <button ref={skipButton} onClick={finish} className="intro-skip" type="button">Intro überspringen <span aria-hidden="true">↗</span></button>
+      <div className="intro-heading"><span className="intro-kicker">BOOK REPEAT · {t('intro.kicker')}</span><p id="flight-intro-description">{t('intro.text')}</p><span className="intro-line" aria-hidden="true"/></div>
+      <button ref={skipButton} onClick={finish} className="intro-skip" type="button">{t('intro.skip')} <span aria-hidden="true">↗</span></button>
     </div>}
   </>
 }
