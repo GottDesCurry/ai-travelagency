@@ -32,3 +32,7 @@ Stand 11.12.2026.
 
 - Zielseiten pro Stadt (Hotels + Aktivitäten).
 - Eigene Domain: Vercel-Adressen gelten bei Google als schwächer; Kauf nur nach Freigabe.
+
+## Search Console (eingerichtet 11.12.2026)
+
+- Bestätigung per HTML-Datei: `public/google5a51d5fe0b3a2259.html`. **Nicht löschen oder ändern**, sonst verliert Google die Bestätigung (der Smoke-Test prüft die Datei).

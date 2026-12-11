@@ -29,6 +29,7 @@ async function run() {
   assert.equal((await fetch(base+'/fr/vols/zuerich-berlin')).status,404)
   assert.equal((await fetch(base+'/fluege')).status,200)
   const sitemap=await (await fetch(base+'/sitemap.xml')).text();assert.ok(sitemap.includes('/fluege/zuerich-berlin'));assert.ok(sitemap.includes('/it/voli/zurigo-berlino'))
+  const gsc=await fetch(base+'/google5a51d5fe0b3a2259.html');assert.equal(gsc.status,200);assert.equal(await gsc.text(),'google-site-verification: google5a51d5fe0b3a2259.html','Search Console file must stay unchanged')
   const robots=await (await fetch(base+'/robots.txt')).text();assert.ok(robots.includes('Disallow: /api/'));assert.ok(robots.includes('Sitemap:'))
   const contact=await (await fetch(base+'/kontakt')).text();assert.ok(!contact.includes('<form'));assert.ok(contact.includes('mailto:info@book-repeat.ch'))
   const home=await (await fetch(base)).text();for(const path of ['/partner','/firmeninfo'])assert.ok(!home.includes('href="'+path+'"'))
