@@ -8,15 +8,17 @@ import { plannerDe, plannerEn, plannerNl } from './i18n-planner'
 import { fr } from './locales/fr'
 import { it } from './locales/it'
 import { es } from './locales/es'
+import { sq } from './locales/sq'
+import { ta } from './locales/ta'
 
 // To add a language: add its code here, a name, a format locale, a dictionary in ./locales and the AI language in ai-language.ts.
-export const LOCALES = ['de', 'en', 'fr', 'it', 'es', 'nl'] as const
+export const LOCALES = ['de', 'en', 'fr', 'it', 'es', 'nl', 'sq', 'ta'] as const
 export type Locale = typeof LOCALES[number]
 export const DEFAULT_LOCALE: Locale = 'de'
 export const LOCALE_COOKIE = 'lang'
-export const LOCALE_NAMES: Record<Locale, string> = { de: 'Deutsch', en: 'English', fr: 'Français', it: 'Italiano', es: 'Español', nl: 'Nederlands' }
+export const LOCALE_NAMES: Record<Locale, string> = { de: 'Deutsch', en: 'English', fr: 'Français', it: 'Italiano', es: 'Español', nl: 'Nederlands', sq: 'Shqip', ta: 'தமிழ்' }
 /** Locale for number and date formatting. */
-export const FORMAT_LOCALE: Record<Locale, string> = { de: 'de-CH', en: 'en-GB', fr: 'fr-CH', it: 'it-CH', es: 'es-ES', nl: 'nl-NL' }
+export const FORMAT_LOCALE: Record<Locale, string> = { de: 'de-CH', en: 'en-GB', fr: 'fr-CH', it: 'it-CH', es: 'es-ES', nl: 'nl-NL', sq: 'sq-AL', ta: 'ta-IN' }
 
 const de = {
   'nav.plan': 'Reise planen',
@@ -528,7 +530,7 @@ const nl: Messages = {
   ...plannerNl,
 }
 
-const MESSAGES: Record<Locale, Messages> = { de, en, fr, it, es, nl }
+const MESSAGES: Record<Locale, Messages> = { de, en, fr, it, es, nl, sq, ta }
 
 export function isLocale(value: unknown): value is Locale {
   return typeof value === 'string' && (LOCALES as readonly string[]).includes(value)

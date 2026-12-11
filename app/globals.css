@@ -1,10 +1,10 @@
 @import "tailwindcss";
 
 :root { --ink:#edf6ff; --muted:#abc0d8; --paper:#050c1c; --border:#a7c9ff29; --cyan:#79e6ff; --blue:#4276ff; --panel:#0c1a32; }
-@theme inline { --font-sans:var(--font-geist-sans); --font-mono:var(--font-geist-mono); }
+@theme inline { --font-sans:var(--font-geist-sans),var(--font-tamil); --font-mono:var(--font-geist-mono); }
 * { box-sizing:border-box; }
 html { scroll-behavior:smooth; scroll-padding-top:28px; scroll-padding-bottom:120px; }
-body { margin:0; background:radial-gradient(ellipse at 85% 8%,#12397666,transparent 42%),radial-gradient(ellipse at 0 50%,#07295255,transparent 45%),var(--paper); color:var(--ink); font-family:var(--font-geist-sans),Arial,sans-serif; }
+body { margin:0; background:radial-gradient(ellipse at 85% 8%,#12397666,transparent 42%),radial-gradient(ellipse at 0 50%,#07295255,transparent 45%),var(--paper); color:var(--ink); font-family:var(--font-geist-sans),var(--font-tamil),Arial,sans-serif; }
 a { text-decoration:none; }
 button,a,input,textarea,select { touch-action:manipulation; }
 button { cursor:pointer; }
@@ -32,7 +32,7 @@ main,.site-content { min-width:0; }
 .hero-copy { font-size:16px; line-height:1.85; max-width:450px; color:var(--muted); margin-bottom:28px; }
 .hero-cta { display:inline-flex; align-items:center; gap:36px; padding:17px 25px; background:linear-gradient(115deg,#77ddff,#6293ff); border:1px solid #b3e9ff77; color:#03142d; border-radius:12px; font-size:14px; font-weight:600; box-shadow:0 8px 40px #3274ff33; }
 .hero-cta:hover { filter:brightness(1.1); }
-.hero-meta { display:flex; flex-wrap:wrap; gap:20px; margin-top:30px; color:#89a4c0; font-family:var(--font-geist-mono),monospace; font-size:9px; letter-spacing:.8px; }
+.hero-meta { display:flex; flex-wrap:wrap; gap:20px; margin-top:30px; color:#89a4c0; font-family:var(--font-geist-mono),var(--font-tamil),monospace; font-size:9px; letter-spacing:.8px; }
 .sky-card { position:relative; min-height:450px; border-radius:26px; isolation:isolate; }
 .hero-cloudscape { position:absolute; inset:0; overflow:hidden; border-radius:26px; -webkit-mask-image:linear-gradient(90deg,transparent,#000 15%,#000 90%,transparent); mask-image:linear-gradient(90deg,transparent,#000 15%,#000 90%,transparent); }
 .hero-cloudscape img { object-fit:cover; opacity:.64; }
@@ -44,7 +44,7 @@ main,.site-content { min-width:0; }
 .orbit-b { width:65%; height:65%; left:16%; top:12%; border-style:dashed; opacity:.4; }
 .sky-ticket { position:absolute; left:5%; bottom:50px; background:linear-gradient(120deg,#e8f8ff19,#263e7133); border:1px solid #c3e8ff3d; backdrop-filter:blur(18px); padding:18px 22px; border-radius:14px; min-width:250px; box-shadow:0 18px 40px #0004; }
 .sky-ticket small { display:block; font-size:8px; color:#b0d4f4; letter-spacing:2px; margin-bottom:12px; }
-.sky-ticket strong { font-family:var(--font-geist-mono),monospace; font-size:15px; font-weight:500; display:flex; align-items:center; gap:15px; }
+.sky-ticket strong { font-family:var(--font-geist-mono),var(--font-tamil),monospace; font-size:15px; font-weight:500; display:flex; align-items:center; gap:15px; }
 .sky-ticket strong span { font-size:10px; color:var(--cyan); }
 .ticket-note { display:block; font-size:11px; color:var(--muted); margin-top:10px; }
 .sky-caption { position:absolute; bottom:12px; left:5%; right:5%; display:flex; justify-content:space-between; color:#88a8ce; font-size:8px; letter-spacing:1.6px; }
@@ -141,12 +141,12 @@ main>section:not(.hero):not(.section-wrap),main>div.max-w-5xl { margin-top:30px;
 .intro-stage { width:100%; height:100%; overflow:visible; z-index:2; }
 .intro-route { fill:none; stroke:#bfe6ff; stroke-width:3; stroke-dasharray:.006 .014; opacity:0; }
 .intro-city circle { fill:#94eaff; }
-.intro-city text { fill:#d9f1ff; font:600 30px var(--font-geist-mono),monospace; letter-spacing:4px; }
+.intro-city text { fill:#d9f1ff; font:600 30px var(--font-geist-mono),var(--font-tamil),monospace; letter-spacing:4px; }
 .intro-city { opacity:0; }
 .intro-ping { fill:none !important; stroke:#94eaff; stroke-width:3; transform-box:fill-box; transform-origin:center; }
 .intro-aircraft image { filter:drop-shadow(0 14px 18px #02081866); }
 .intro-wish { position:absolute; left:50%; top:42%; transform:translate(-50%,-50%); display:flex; flex-direction:column; align-items:center; gap:14px; z-index:3; width:min(92vw,760px); text-align:center; }
-.intro-wish-label { font-family:var(--font-geist-mono),monospace; font-size:11px; letter-spacing:4px; color:#94eaff; opacity:0; }
+.intro-wish-label { font-family:var(--font-geist-mono),var(--font-tamil),monospace; font-size:11px; letter-spacing:4px; color:#94eaff; opacity:0; }
 .intro-wish-text { display:inline-block; white-space:nowrap; overflow:hidden; max-width:0; border-right:2px solid #94eaff; padding-right:4px; font-size:clamp(17px,2.6vw,30px); color:#f2f9ff; letter-spacing:-.3px; }
 .flight-experience-playing .intro-dawn, .flight-experience-exiting .intro-dawn { animation:intro-dawn var(--intro-ms) ease-in-out both; }
 .flight-experience-playing .intro-sun, .flight-experience-exiting .intro-sun { animation:intro-sun var(--intro-ms) ease-out both; }
@@ -176,7 +176,7 @@ main>section:not(.hero):not(.section-wrap),main>div.max-w-5xl { margin-top:30px;
 @keyframes camera-caption { 0%,70% { opacity:0; transform:translateY(10px); } 85%,100% { opacity:1; transform:translateY(0); } }
 .intro-vignette { position:absolute; inset:0; background:linear-gradient(0deg,#020a1ce6,transparent 62%),radial-gradient(ellipse at center,transparent 45%,#01081733); }
 .intro-heading { position:absolute; bottom:12%; left:7%; right:7%; z-index:4; }
-.intro-kicker { font-family:var(--font-geist-mono),monospace; letter-spacing:3px; font-size:10px; color:#b9e8ff; }
+.intro-kicker { font-family:var(--font-geist-mono),var(--font-tamil),monospace; letter-spacing:3px; font-size:10px; color:#b9e8ff; }
 .intro-heading p { font-size:clamp(25px,3vw,46px); font-weight:400; letter-spacing:-1px; margin:16px 0 22px; text-shadow:0 2px 15px #0008; }
 .intro-line { display:block; width:180px; height:1px; background:#b5dfff44; position:relative; overflow:hidden; }
 .intro-line:after { content:''; position:absolute; inset:0; transform:translateX(-100%); background:#94eaff; }
@@ -433,3 +433,19 @@ main>section:not(.hero):not(.section-wrap),main>div.max-w-5xl { margin-top:30px;
 .recommend-badge { display:inline-block; margin-left:8px; padding:2px 9px; border-radius:99px; background:#1f7a4d55; border:1px solid #6be3a266; color:#a8f0c8; font-size:11px; font-weight:600; vertical-align:middle; }
 
 .hotel-fallback { display: grid; gap: 0.75rem; align-content: start; }
+
+/* Tamil: the script has tall vowel signs and long words. Tight letter-spacing and line-height
+   made by and for Latin text would clip or overlap it, so Tamil gets its own rhythm. */
+html[lang="ta"] body { line-height:1.75; overflow-wrap:break-word; }
+html[lang="ta"] body * { letter-spacing:normal !important; text-transform:none; }
+html[lang="ta"] :is(h1,h2,h3,h4) { line-height:1.5; overflow-wrap:anywhere; }
+html[lang="ta"] .hero .hero-title { font-size:clamp(30px,3.4vw,50px); line-height:1.4; }
+html[lang="ta"] :is(p,li,label,button,a,span,.subtle-note,.form-note) { line-height:1.75; }
+html[lang="ta"] :is(button,.primary-button,.secondary-button) { white-space:normal; height:auto; }
+/* Tamil glyphs read smaller than Latin at the same size: lift the smallest texts a little. */
+html[lang="ta"] :is(.form-note,.subtle-note,.field-label,.site-footer p,.planner-sidebar p,.loading-state) { font-size:13px; }
+@media (max-width:640px) {
+  html[lang="ta"] h1 { font-size:26px; }
+  html[lang="ta"] h2 { font-size:22px; }
+  html[lang="ta"] .hero .hero-title { font-size:28px; }
+}
