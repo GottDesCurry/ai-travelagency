@@ -23,6 +23,7 @@ import HotelResultsControls from '@/components/HotelResultsControls'
 import { filterHotels, NO_HOTEL_FILTERS, type HotelFilters } from '@/lib/hotel-filters'
 import { filterFlights, sortFlights, NO_FLIGHT_FILTERS, type FlightFilters, type FlightSort } from '@/lib/flight-filters'
 import HotelCard from '@/components/HotelCard'
+import dynamic from 'next/dynamic'
 import SavedSearches from '@/components/SavedSearches'
 import ServiceNotice from '@/components/ServiceNotice'
 import DayPlan from '@/components/DayPlan'
@@ -79,6 +80,8 @@ const resolveCityInput = async (t: Translate, label: string, input: string, need
 }
 const cityKeyChanged = (a: string, b: string) => a.trim().toLowerCase() !== b.trim().toLowerCase()
 const HOTEL_PAGE = 6
+// Leaflet and its CSS load only when someone opens the map.
+const HotelMap = dynamic(() => import('@/components/HotelMap'), { ssr: false })
 
 function nightsBetween(start: string, end: string): number {
   const nights = Math.round((Date.parse(`${end}T12:00:00Z`) - Date.parse(`${start}T12:00:00Z`)) / 86400000)
@@ -102,6 +105,7 @@ export default function Home() {
   const [hotelResults, setHotelResults] = useState<HotelOffer[]>([])
   const [hotelSort, setHotelSort] = useState<'price' | 'rating'>('price')
   const [hotelLimit, setHotelLimit] = useState(HOTEL_PAGE)
+  const [hotelView, setHotelView] = useState<'list' | 'map'>('list')
   const [searched, setSearched] = useState<{ nights: number; adults: number } | null>(null)
   const [hotelFilters, setHotelFilters] = useState<HotelFilters>(NO_HOTEL_FILTERS)
   const [loading, setLoading] = useState(false)
@@ -324,6 +328,8 @@ export default function Home() {
     ? (b.reviewScore ?? 0) - (a.reviewScore ?? 0) || (a.price ?? Infinity) - (b.price ?? Infinity)
     : (a.price ?? Infinity) - (b.price ?? Infinity)), [hotelResults, hotelSort, hotelFilters])
   const combination = useMemo(() => cheapestCombination(flightResults, hotelResults), [flightResults, hotelResults])
+  const hotelsWithLocation = hotelResults.some(hotel => hotel.location !== undefined)
+  const hotelCard = (hotel: HotelOffer) => <HotelCard key={hotel.id} hotel={hotel} stay={searched ?? undefined} favorite={{ saved: favorites.has(favoriteKey('hotel', hotel.id || hotel.name)), disabled: !favorites.ready, onToggle: () => favorites.toggle(favoriteFromHotel(hotel)) }} tripChoice={{ selected: tripMatches && myTrip.trip?.hotel?.key === favoriteKey('hotel', hotel.id || hotel.name), disabled: !myTrip.ready, onSelect: () => myTrip.add(tripContext, { hotel: favoriteFromHotel(hotel) }, 'hotel') }}/>
   const fieldAccessibility = (id: string) => ({
     'aria-invalid': invalidFields.includes(id) || undefined,
     'aria-describedby': invalidFields.includes(id) ? 'search-error' : undefined,
@@ -428,8 +434,14 @@ export default function Home() {
       <div className="section-heading"><h2 id="hotels-title">{hotelResults.length === 1 ? t('hotels.titleOne') : t('hotels.title', { count: hotelResults.length })}</h2><p>{t('hotels.subtitle')}</p></div>
       <HotelResultsControls hotels={hotelResults} filters={hotelFilters} onFilters={value => { setHotelFilters(value); setHotelLimit(HOTEL_PAGE) }} sort={hotelSort} onSort={setHotelSort} shown={Math.min(hotelLimit, sortedHotels.length)} filtered={sortedHotels.length}/>
       {sortedHotels.length === 0 && <div className="empty-results"><p>{t('hotels.noneFiltered')}</p><button type="button" onClick={() => setHotelFilters(NO_HOTEL_FILTERS)} className="secondary-button">{t('hotels.showAll')}</button></div>}
-      <div className="offer-grid">{sortedHotels.slice(0, hotelLimit).map(hotel => <HotelCard key={hotel.id} hotel={hotel} stay={searched ?? undefined} favorite={{ saved: favorites.has(favoriteKey('hotel', hotel.id || hotel.name)), disabled: !favorites.ready, onToggle: () => favorites.toggle(favoriteFromHotel(hotel)) }} tripChoice={{ selected: tripMatches && myTrip.trip?.hotel?.key === favoriteKey('hotel', hotel.id || hotel.name), disabled: !myTrip.ready, onSelect: () => myTrip.add(tripContext, { hotel: favoriteFromHotel(hotel) }, 'hotel') }}/>)}</div>
-      {sortedHotels.length > hotelLimit && <div className="more-results"><button type="button" className="secondary-button" onClick={() => setHotelLimit(limit => limit + HOTEL_PAGE)}>{t('hotels.more')}</button></div>}
+      {hotelsWithLocation && <div className="view-toggle" role="group" aria-label={t('hotels.viewGroup')}>
+        <button type="button" className="filter-chip" aria-pressed={hotelView === 'list'} onClick={() => setHotelView('list')}>{t('hotels.viewList')}</button>
+        <button type="button" className="filter-chip" aria-pressed={hotelView === 'map'} onClick={() => setHotelView('map')}>{t('hotels.viewMap')}</button>
+      </div>}
+      {hotelView === 'map' && hotelsWithLocation ? sortedHotels.length > 0 && <HotelMap hotels={sortedHotels} total={sortedHotels.length} renderCard={hotelCard}/> : <>
+        <div className="offer-grid">{sortedHotels.slice(0, hotelLimit).map(hotelCard)}</div>
+        {sortedHotels.length > hotelLimit && <div className="more-results"><button type="button" className="secondary-button" onClick={() => setHotelLimit(limit => limit + HOTEL_PAGE)}>{t('hotels.more')}</button></div>}
+      </>}
     </section>}
     {toursQuery && <Tours query={toursQuery}/>}
     {toursQuery && <TripExtras city={toursQuery.city} iata={toursQuery.iata}/>}

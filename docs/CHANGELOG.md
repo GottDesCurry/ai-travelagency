@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-11 – Hotels auf der Karte
+
+- Hotelergebnisse mit Umschalter «Liste / Karte». Die Karte (Leaflet 1.9.4 + OpenStreetMap-Kacheln, kostenlos, ohne Konto, mit Quellenangabe) zeigt jedes Hotel als Preis-Pin; ein Pin öffnet die normale Hotelkarte mit Merken, «Meine Reise» und Buchungslink.
+- Koordinaten nur aus den Anbieterantworten: Booking.com `property.latitude/longitude`, Google Hotels `gps_coordinates` (kein zusätzlicher SerpApi-Aufruf), LiteAPI-Sandbox `latitude/longitude`. Ungültige Werte und 0,0 werden verworfen; Hotels ohne Standort bleiben in der Liste und werden gezählt. Beim Zusammenführen derselben Hotels bleibt ein vorhandener Standort erhalten.
+- Leaflet und die Kartenbilder laden erst beim Öffnen der Karte. Datenschutzerklärung Ziffer 5 ergänzt (OpenStreetMap Foundation).
+- Offen: Live-Abgleich, ob Booking.com `latitude/longitude` in `searchHotels` liefert (Feldnamen laut Anbieterbeispielen, noch nicht live bestätigt).
+
 ## 2026-12-11 – Zielseiten in vier Sprachen, 80 Strecken
 
 - Routenseiten auch auf Französisch (`/fr/vols/…`), Italienisch (`/it/voli/…`) und Englisch (`/en/flights/…`) mit `hreflang`; Seitensprache folgt der URL (`middleware.ts`), Sprachumschalter springt auf dieselbe Strecke.

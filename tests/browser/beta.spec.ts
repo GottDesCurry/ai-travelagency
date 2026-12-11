@@ -375,6 +375,37 @@ test('hotel filters for stars, guest score and maximum price narrow the list and
  await expect(page.locator('.HotelCard')).toHaveCount(3)
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy()
 })
+test('hotels with a provider position appear as price pins on the map; a pin opens the hotel card',async({page})=>{
+ const tiles:string[]=[]
+ await page.route('https://tile.openstreetmap.org/**',route=>{tiles.push(route.request().url());return route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=','base64')})})
+ const hotel=(id:string,price:number,location?:{lat:number;lng:number})=>({id,name:`Hotel ${id}`,address:'Berlin',rating:'',price,currency:'CHF',bookingLink:`https://example.com/${id}`,...(location?{location}:{})})
+ await page.route('**/api/hotels?*',route=>route.fulfill({json:{city:'Berlin',results:[hotel('Mitte',320,{lat:52.52,lng:13.405}),hotel('Spree',480,{lat:52.51,lng:13.39}),hotel('Ohne Ort',150)]}}))
+ await page.goto('/');await fillTrip(page);await page.getByLabel('Flüge suchen').uncheck()
+ await page.getByRole('button',{name:'Suche starten'}).click()
+ await expect(page.locator('.HotelCard')).toHaveCount(3)
+ await page.getByRole('button',{name:'Karte',exact:true}).click()
+ await expect(page.getByRole('region',{name:'Karte der Hotels'})).toBeVisible()
+ await expect(page.locator('.map-pin')).toHaveCount(2)
+ await expect(page.getByText('2 von 3 Hotels auf der Karte. 1 ohne Standortangabe des Anbieters stehen nur in der Liste.')).toBeVisible()
+ await expect(page.locator('.leaflet-control-attribution')).toContainText('OpenStreetMap')
+ expect(tiles.length).toBeGreaterThan(0)
+ await expect(page.locator('.HotelCard')).toHaveCount(0)
+ await page.locator('.map-pin',{hasText:'CHF 480'}).click()
+ await expect(page.locator('.map-selection .HotelCard h3')).toContainText('Hotel Spree')
+ await expect(page.locator('.map-pin.is-selected')).toHaveText('CHF 480')
+ await page.getByRole('button',{name:'Auswahl schliessen'}).click()
+ await expect(page.locator('.HotelCard')).toHaveCount(0)
+ await page.getByRole('button',{name:'Liste',exact:true}).click()
+ await expect(page.locator('.HotelCard')).toHaveCount(3)
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy()
+})
+test('without any provider position the map switch is not offered',async({page})=>{
+ await page.route('**/api/hotels?*',route=>route.fulfill({json:{city:'Berlin',results:[{id:'h1',name:'Hotel Mitte',address:'Berlin',rating:'',price:320,currency:'CHF'}]}}))
+ await page.goto('/');await fillTrip(page);await page.getByLabel('Flüge suchen').uncheck()
+ await page.getByRole('button',{name:'Suche starten'}).click()
+ await expect(page.locator('.HotelCard')).toHaveCount(1)
+ await expect(page.getByRole('button',{name:'Karte',exact:true})).toHaveCount(0)
+})
 test('my trip exports a calendar file and a share link that another browser can take over',async({page,browser})=>{
  const saved='2099-01-01T10:00:00.000Z'
  const trip={destination:'Lissabon',date:'2099-05-01',returnDate:'2099-05-04',people:2,updatedAt:saved,

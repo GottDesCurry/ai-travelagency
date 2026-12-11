@@ -1,5 +1,5 @@
 import { isoDuration, record, type BagAllowance, type FlightBaggage, type FlightLeg, type FlightOffer, type FlightSegment } from './flight-offers'
-import { MAX_HOTELS, type HotelOffer } from './hotel-offers'
+import { hotelLocation, MAX_HOTELS, type HotelOffer } from './hotel-offers'
 
 // Google Flights through SerpApi (operator approval 2026-12-09, free plan: 250 searches a month,
 // no costs). Google Flights compares airlines and booking sites live. Search only: the link
@@ -231,10 +231,12 @@ export function readGoogleHotels(payload: unknown): HotelOffer[] {
     const images: unknown[] = Array.isArray(item.images) ? item.images : []
     const photo = httpsUrl(record(images[0]).original_image) ?? httpsUrl(record(images[0]).thumbnail)
     const link = httpsUrl(item.link)
+    const gps = record(item.gps_coordinates)
+    const location = hotelLocation(gps.latitude, gps.longitude)
     const token = typeof item.property_token === 'string' && item.property_token ? item.property_token : item.name.trim()
     hotels.push({
       id: `google:${token}`, name: item.name.trim(), address: '', rating: score !== undefined ? `Google ${score.toFixed(1)}/5` : '', price, currency: 'CHF',
-      ...(photo ? { photo } : {}), ...(link ? { bookingLink: link } : {}),
+      ...(photo ? { photo } : {}), ...(link ? { bookingLink: link } : {}), ...(location ? { location } : {}),
       ...(typeof stars === 'number' && Number.isInteger(stars) && stars >= 1 && stars <= 5 ? { stars } : {}),
       ...(typeof reviews === 'number' && Number.isInteger(reviews) && reviews >= 0 ? { reviewCount: reviews } : {}),
       provider: 'google',
