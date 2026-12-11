@@ -102,7 +102,7 @@ export default function FlightCard({ flight, recommended = false, favorite, trip
         })}
       </div>
       <div className="flight-actions">
-        {flight.testData ? <p className="text-sm text-gray-500">Testangebot aus der Duffel-Sandbox. Eine Buchung ist hier nicht möglich.</p> : <BookingLink url={flight.bookingLink} label={t('card.toFlight')} />}
+        {flight.testData ? <p className="text-sm text-gray-500">{t('card.testFlight')}</p> : <BookingLink url={flight.bookingLink} label={t('card.toFlight')} />}
         {tripChoice && <TripChoiceButton choice={tripChoice} label={flightLabel}/>}
       </div>
     </div>

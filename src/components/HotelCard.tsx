@@ -47,7 +47,7 @@ export default function HotelCard({ hotel, favorite, tripChoice, stay }: { hotel
         {hotel.alsoAt?.map(other => <p key={other.provider} className="price-note price-elsewhere">{t('price.sameHotel', { provider: HOTEL_PROVIDER_LABELS[other.provider], amount: `${other.price.toLocaleString(format, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${other.currency}` })}</p>)}
       </div>
       <div className="flight-actions">
-        {hotel.testData ? <p className="text-sm text-gray-500">Testangebot aus der Nuitée-Sandbox. Eine Buchung ist hier nicht möglich.</p> : <BookingLink url={hotel.bookingLink} label={t('card.toHotel')} />}
+        {hotel.testData ? <p className="text-sm text-gray-500">{t('card.testHotel')}</p> : <BookingLink url={hotel.bookingLink} label={t('card.toHotel')} />}
         {tripChoice && <TripChoiceButton choice={tripChoice} label={`Hotel ${hotel.name}`}/>}
       </div>
     </div>

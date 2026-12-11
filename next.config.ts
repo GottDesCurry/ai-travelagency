@@ -7,7 +7,9 @@ const isDev = process.env.NODE_ENV !== "production";
 const contentSecurityPolicy = [
   "default-src 'self'",
   // tpembars.com: Travelpayouts «Drive» script, only rendered with TRAVELPAYOUTS_DRIVE=on.
-  `script-src 'self' 'unsafe-inline' https://tpembars.com${isDev ? " 'unsafe-eval'" : ""}`,
+  // Vercel Analytics / Speed Insights load from /_vercel/... in production; only `next dev`
+  // pulls their debug scripts from va.vercel-scripts.com.
+  `script-src 'self' 'unsafe-inline' https://tpembars.com${isDev ? " 'unsafe-eval' https://va.vercel-scripts.com" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' https: data: blob:",
   "font-src 'self' data:",

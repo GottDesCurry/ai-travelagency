@@ -121,7 +121,8 @@ export default function Home() {
   const [today, setToday] = useState('')
   const favorites = useFavorites()
   const priceWatch = usePriceWatch()
-  const { t, locale } = useI18n()
+  const { t, locale, format } = useI18n()
+  const comboMoney = (value: number) => value.toLocaleString(format, { minimumFractionDigits: 2 })
   const myTrip = useMyTrip()
   // Set after mount so server and client render the same markup.
   useEffect(() => { setToday(new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Zurich' })) }, [])
@@ -394,11 +395,11 @@ export default function Home() {
     <TripPlanner origin={advisorOrigin} people={people} disabled={loading} request={plannerRequest} onSave={myTrip.replace} onOpenSearch={search => { setSearchFlights(true); setSearchHotels(true); searchAlternative(search) }}/>
     {combination && <section className="section-wrap" aria-labelledby="combination-title">
       <div className="combination-card">
-        <p className="eyebrow">GÜNSTIGSTE KOMBINATION</p>
-        <h2 id="combination-title">Flug + Hotel ab {combination.total.toLocaleString('de-CH', { minimumFractionDigits: 2 })} {combination.currency}</h2>
-        <p>{combination.flight.departure.iataCode} → {combination.flight.arrival.iataCode} mit {combination.flight.airline} ({combination.flight.price.toLocaleString('de-CH', { minimumFractionDigits: 2 })} {combination.currency}) und {combination.hotel.name} ({(combination.hotel.price ?? 0).toLocaleString('de-CH', { minimumFractionDigits: 2 })} {combination.currency}).</p>
-        {(combination.flight.testData || combination.hotel.testData) && <p className="test-badge">Testdaten · nicht buchbar</p>}
-        <p className="subtle-note">Summe der Anbieterpreise in derselben Währung, ohne Umrechnung. Ob ein Preis pro Person oder für alle Reisenden gilt, beim Anbieter prüfen. Beide Angebote werden separat gebucht.</p>
+        <p className="eyebrow">{t('combo.eyebrow')}</p>
+        <h2 id="combination-title">{t('combo.title', { amount: comboMoney(combination.total), currency: combination.currency })}</h2>
+        <p>{t('combo.text', { from: combination.flight.departure.iataCode, to: combination.flight.arrival.iataCode, airline: combination.flight.airline, flight: comboMoney(combination.flight.price), hotel: combination.hotel.name, hotelPrice: comboMoney(combination.hotel.price ?? 0), currency: combination.currency })}</p>
+        {(combination.flight.testData || combination.hotel.testData) && <p className="test-badge">{t('card.testData')}</p>}
+        <p className="subtle-note">{t('combo.note')}</p>
       </div>
     </section>}
     {searchedTrip && flightDone && <div className="section-wrap"><FlexibleDates trip={searchedTrip} disabled={loading} onSearch={searchAlternative}/></div>}

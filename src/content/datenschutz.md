@@ -13,11 +13,13 @@ E-Mail: {email}
 - {site} ist eine Such- und Vergleichsseite. Wir verkaufen keine Reisen, nehmen kein Geld entgegen und speichern keine Zahlungsdaten.
 - Sie brauchen kein Konto. Ihre Merkliste, «Meine Reise», gespeicherte Suchen und Preiswachen bleiben nur in Ihrem Browser.
 - Für Suchergebnisse geben wir Ihre Suchangaben (Orte, Daten, Anzahl Personen) an Reise-Datenanbieter weiter. Gebucht wird immer auf der Seite des jeweiligen Anbieters.
-- Wir setzen keine Analyse- oder Werbe-Cookies. Partnerlinks und das Partnerskript von Travelpayouts können Cookies des Partnernetzwerks setzen (Ziffer 6).
+- Wir setzen keine Analyse- oder Werbe-Cookies. Für Besucherzahlen und Ladezeiten nutzen wir die cookielose Statistik von Vercel ohne Profile (Ziffer 3). Partnerlinks und das Partnerskript von Travelpayouts können Cookies des Partnernetzwerks setzen (Ziffer 6).
 
 ## 3. Welche Daten wir bearbeiten
 
 **Zugriffsdaten.** Beim Aufruf der Seite verarbeitet unser Hosting-Anbieter technisch notwendige Daten wie IP-Adresse, Zeitpunkt, aufgerufene Adresse, Browser und Fehlermeldungen. Zweck: Betrieb, Sicherheit und Schutz vor Missbrauch (zum Beispiel Begrenzung zu vieler Anfragen). Diese Protokolle werden nur kurz aufbewahrt (in der Regel wenige Tage) und nicht für Profile genutzt.
+
+**Besucherstatistik und Ladezeiten.** Wir nutzen Vercel Web Analytics und Vercel Speed Insights, um zu sehen, wie viele Personen die Seite besuchen, welche Seiten aufgerufen werden, wo Besucher abbrechen und wie schnell die Seite lädt. Erfasst werden die aufgerufene Seite (nur der Pfad, ohne Suchangaben und ohne geteilte Reisen im Link), die verweisende Seite, Land, Gerätetyp, Browser und Betriebssystem sowie Messwerte zur Ladezeit. Es werden keine Cookies gesetzt und nichts im Browser gespeichert. Um Besuche zu zählen, bildet Vercel aus IP-Adresse und Browserdaten einen Prüfwert, der nach 24 Stunden verworfen wird; die IP-Adresse selbst wird nicht gespeichert. Ein Wiedererkennen über Tage oder Websites hinweg findet nicht statt, und wir können die Daten keiner Person zuordnen. Zweck: Seite verbessern und Fehler finden (berechtigtes Interesse). Ein Werbe- oder Skriptblocker verhindert die Erfassung; die Seite funktioniert trotzdem.
 
 **Suchangaben.** Abflugort, Reiseziel, Reisedaten und Anzahl Erwachsene. Zweck: Flüge, Hotels, Aktivitäten und Reise-Extras bei den Anbietern in Ziffer 5 abfragen. Wir speichern Suchanfragen nicht dauerhaft; Ergebnisse werden höchstens einige Stunden zwischengespeichert, damit gleiche Suchen nicht erneut abgefragt werden.
 
@@ -35,7 +37,7 @@ Soweit die DSGVO gilt, stützen wir uns auf unser berechtigtes Interesse an eine
 
 Wir arbeiten mit diesen Dienstleistern. Sie erhalten nur die Daten, die für ihre Aufgabe nötig sind:
 
-- **Vercel Inc.** (USA): Hosting der Website, Zugriffsprotokolle.
+- **Vercel Inc.** (USA): Hosting der Website, Zugriffsprotokolle, cookielose Besucherstatistik (Web Analytics) und Ladezeit-Messung (Speed Insights).
 - **RapidAPI** (USA) mit der Schnittstelle «Booking COM»: Flug- und Hotelsuche (Suchangaben).
 - **SerpApi, LLC** (USA): Abfrage von Google Flights und Google Hotels (Suchangaben).
 - **Travelpayouts** (Partnernetzwerk, unter anderem für Aviasales, Economybookings, Kiwitaxi, Airalo, Tiqets, Radical Storage und AirHelp): zwischengespeicherte Flugpreise, Partnerlinks und das Skript «Drive» (Suchangaben, beim Skript auch IP-Adresse und Browserdaten).
@@ -48,7 +50,7 @@ Einige Empfänger sitzen in den USA oder anderen Ländern ohne gleichwertigen Da
 
 ## 6. Cookies, Partnerlinks und Partnerskript
 
-{site} selbst setzt nur das Cookie «lang» für Ihre Sprachwahl. Wir nutzen keine Analyse-, Tracking- oder Werbe-Cookies.
+{site} selbst setzt nur das Cookie «lang» für Ihre Sprachwahl. Wir nutzen keine Analyse-, Tracking- oder Werbe-Cookies. Die Besucherstatistik von Vercel (Ziffer 3) kommt ohne Cookies und ohne lokalen Speicher aus.
 
 Einige Links sind Partnerlinks. Wenn Sie darüber bei einem Anbieter buchen, erhalten wir eventuell eine Provision. Ihr Preis ändert sich dadurch nicht. Beim Klick öffnet sich die Seite des Anbieters oder des Partnernetzwerks; dort können Cookies gesetzt werden, um die Buchung uns zuzuordnen.
 
@@ -70,4 +72,4 @@ Die Seite ist nur verschlüsselt (HTTPS) erreichbar. Schlüssel zu Anbietern lie
 
 Wir passen diese Erklärung an, wenn sich unser Angebot ändert. Es gilt die auf dieser Seite veröffentlichte Fassung.
 
-Stand: 9. Dezember 2026
+Stand: 11. Dezember 2026
