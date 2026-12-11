@@ -1,0 +1,6 @@
+import { RouteLanding, routeMetadata, routeParams, type RouteParams } from '@/components/seo/RoutePages'
+
+export const dynamicParams = false
+export const generateStaticParams = () => routeParams('it')
+export const generateMetadata = (props: RouteParams) => routeMetadata('it', props)
+export default function Page(props: RouteParams) { return <RouteLanding lang="it" {...props}/> }

@@ -1,13 +1,16 @@
 import type { MetadataRoute } from 'next'
-import { SEO_ROUTES } from '@/lib/seo-routes'
+import { routePath, SEO_BASE, SEO_LANGS, SEO_ROUTES, type SeoLang } from '@/lib/seo-catalog'
 import { siteUrl } from '@/lib/site'
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = siteUrl()
+  // Each route page lists its versions in the other languages (hreflang), as Google recommends.
+  const localized = (path: (lang: SeoLang) => string, changeFrequency: 'daily' | 'weekly', priority: number): MetadataRoute.Sitemap =>
+    SEO_LANGS.map(lang => ({ url: `${base}${path(lang)}`, changeFrequency, priority, alternates: { languages: Object.fromEntries(SEO_LANGS.map(other => [other, `${base}${path(other)}`])) } }))
   const pages: MetadataRoute.Sitemap = [
     { url: `${base}/`, changeFrequency: 'weekly', priority: 1 },
-    { url: `${base}/fluege`, changeFrequency: 'weekly', priority: 0.8 },
-    ...SEO_ROUTES.map(route => ({ url: `${base}/fluege/${route.slug}`, changeFrequency: 'daily' as const, priority: 0.7 })),
+    ...localized(lang => SEO_BASE[lang], 'weekly', 0.8),
+    ...SEO_ROUTES.flatMap(route => localized(lang => routePath(route, lang), 'daily', 0.7)),
   ]
   for (const path of ['/hilfe', '/impressum', '/datenschutz', '/agb', '/kontakt']) pages.push({ url: `${base}${path}`, changeFrequency: 'yearly', priority: 0.2 })
   return pages

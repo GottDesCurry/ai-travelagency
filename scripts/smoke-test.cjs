@@ -24,8 +24,11 @@ async function run() {
   for(const path of ['/meine-reise','/hilfe','/kontakt','/impressum','/datenschutz','/agb']) {const response=await fetch(base+path);assert.equal(response.status,200,path)}
   const route=await fetch(base+'/fluege/zuerich-berlin');assert.equal(route.status,200);const routeHtml=await route.text();assert.ok(routeHtml.includes('Günstige Flüge Zürich–Berlin'));assert.ok(routeHtml.includes('keine zwischengespeicherten Preise'),'no invented prices without Travelpayouts');assert.ok(routeHtml.includes('rel="canonical"'))
   assert.equal((await fetch(base+'/fluege/zuerich-atlantis')).status,404)
+  const fr=await fetch(base+'/fr/vols/zurich-barcelone',{headers:{cookie:'lang=de'}});assert.equal(fr.status,200);const frHtml=await fr.text();assert.ok(frHtml.includes('<html lang="fr"'),'page language wins over the saved language');assert.ok(frHtml.includes('Vols pas chers Zurich–Barcelone'));assert.ok(frHtml.includes('hrefLang="it"')||frHtml.includes('hreflang="it"'))
+  for(const path of ['/it/voli/zurigo-barcellona','/en/flights/zurich-barcelona','/fr/vols','/it/voli','/en/flights'])assert.equal((await fetch(base+path)).status,200,path)
+  assert.equal((await fetch(base+'/fr/vols/zuerich-berlin')).status,404)
   assert.equal((await fetch(base+'/fluege')).status,200)
-  const sitemap=await (await fetch(base+'/sitemap.xml')).text();assert.ok(sitemap.includes('/fluege/zuerich-berlin'))
+  const sitemap=await (await fetch(base+'/sitemap.xml')).text();assert.ok(sitemap.includes('/fluege/zuerich-berlin'));assert.ok(sitemap.includes('/it/voli/zurigo-berlino'))
   const robots=await (await fetch(base+'/robots.txt')).text();assert.ok(robots.includes('Disallow: /api/'));assert.ok(robots.includes('Sitemap:'))
   const contact=await (await fetch(base+'/kontakt')).text();assert.ok(!contact.includes('<form'));assert.ok(contact.includes('mailto:info@book-repeat.ch'))
   const home=await (await fetch(base)).text();for(const path of ['/partner','/firmeninfo'])assert.ok(!home.includes('href="'+path+'"'))

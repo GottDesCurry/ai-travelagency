@@ -33,6 +33,7 @@ import { useFavorites } from '@/components/useFavorites'
 import { favoriteFromFlight, favoriteFromHotel, favoriteKey } from '@/lib/favorites'
 import { cheapestCombination } from '@/lib/trip-total'
 import TravelLanding, { DestinationIdeas } from '@/components/TravelLanding'
+import PopularRoutes from '@/components/PopularRoutes'
 import type { HotelOffer } from '@/lib/hotel-offers'
 import { flightQuery, hotelQuery, validateTravelDates } from '@/lib/trip-search'
 import { record, type FlightOffer } from '@/lib/flight-offers'
@@ -427,5 +428,6 @@ export default function Home() {
     <TripBar trip={myTrip.trip} message={myTrip.message}/>
     <TravelLanding />
     <DestinationIdeas onChoose={chooseDestination} disabled={loading}/>
+    <PopularRoutes/>
   </>
 }

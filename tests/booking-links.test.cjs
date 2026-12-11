@@ -8,7 +8,7 @@ function load(path, dependencies = {}) {
 }
 const offers = load('src/lib/flight-offers.ts')
 const i18n = load('src/lib/i18n.ts', {'./brand':load('src/lib/brand.ts'),'./i18n-site':load('src/lib/i18n-site.ts'),'./i18n-trip':load('src/lib/i18n-trip.ts'),'./i18n-tools':load('src/lib/i18n-tools.ts'),'./i18n-planner':load('src/lib/i18n-planner.ts'),'./locales/fr':load('src/lib/locales/fr.ts',{'../i18n-site':load('src/lib/i18n-site.ts'),'../i18n-planner':load('src/lib/i18n-planner.ts')}),'./locales/it':load('src/lib/locales/it.ts',{'../i18n-site':load('src/lib/i18n-site.ts'),'../i18n-planner':load('src/lib/i18n-planner.ts')}),'./locales/es':load('src/lib/locales/es.ts',{'../i18n-site':load('src/lib/i18n-site.ts'),'../i18n-planner':load('src/lib/i18n-planner.ts')})})
-const I18n = load('src/components/I18nProvider.tsx', {'@/lib/i18n':i18n,'next/navigation':{useRouter:()=>({refresh(){}})}})
+const I18n = load('src/components/I18nProvider.tsx', {'@/lib/i18n':i18n,'@/lib/seo-catalog':load('src/lib/seo-catalog.ts'),'next/navigation':{useRouter:()=>({refresh(){},push(){}}),usePathname:()=>'/'}})
 const affiliate = load('src/lib/affiliate.ts')
 const partnerLinks = load('src/components/usePartnerLinks.ts', {'@/lib/affiliate':affiliate,'@/lib/flight-offers':offers})
 const BookingLink = load('src/components/BookingLink.tsx', {'@/lib/flight-offers':offers,'./I18nProvider':I18n,'./usePartnerLinks':partnerLinks}).default

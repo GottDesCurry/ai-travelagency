@@ -3,25 +3,64 @@ function load(p,deps={}){const m=new Module(p);m.require=name=>deps[name]||requi
 const offers=load('src/lib/flight-offers.ts')
 const aff=load('src/lib/affiliate.ts')
 const seo=load('src/lib/seo-routes.ts',{'./flight-offers':offers,'./affiliate':aff})
+const cat=load('src/lib/seo-catalog.ts')
+const texts=load('src/lib/seo-texts.ts')
 const site=load('src/lib/site.ts')
 const cities=require('../src/data/iata-codes.json')
 
-test('route catalogue: unique URL-safe slugs, known airport codes, no self-routes',()=>{
- const slugs=new Set()
- for(const route of seo.SEO_ROUTES){
-  assert.match(route.slug,/^[a-z]+(?:-[a-z]+)+$/)
-  assert.ok(!slugs.has(route.slug),route.slug);slugs.add(route.slug)
-  assert.notEqual(route.origin.code,route.destination.code)
-  for(const code of [route.origin.code,route.destination.code])assert.ok(cities.some(entry=>entry.code===code),code)
-  assert.equal(seo.routeBySlug(route.slug),route)
+test('route catalogue: unique slugs in every language, known airport codes, old German URLs kept',()=>{
+ assert.ok(cat.SEO_ROUTES.length>=80)
+ for(const lang of cat.SEO_LANGS){
+  const slugs=new Set()
+  for(const route of cat.SEO_ROUTES){
+   const slug=cat.routeSlug(route,lang)
+   assert.match(slug,/^[a-z0-9]+(?:-[a-z0-9]+)+$/,slug)
+   assert.ok(!slugs.has(slug),lang+' '+slug);slugs.add(slug)
+   assert.equal(cat.routeBySlug(slug,lang),route)
+  }
  }
- assert.ok(seo.SEO_ROUTES.length>=30)
- assert.equal(seo.routeBySlug('zuerich-atlantis'),null)
- const route=seo.routeBySlug('zuerich-berlin')
- assert.equal(seo.searchHref(route),'/?von=ZRH&nach=BER#reise-suche')
- const related=seo.relatedRoutes(route)
+ const keys=new Set()
+ for(const route of cat.SEO_ROUTES){
+  assert.notEqual(route.origin.code,route.destination.code)
+  assert.ok(!keys.has(route.key),route.key);keys.add(route.key)
+  for(const code of [route.origin.code,route.destination.code])assert.ok(cities.some(entry=>entry.code===code),code)
+  for(const lang of cat.SEO_LANGS){assert.ok(cat.cityName(route.destination,lang));assert.ok(cat.countryName(route.destination,lang))}
+ }
+ // URLs from the first release (already submitted to Google) must keep working.
+ for(const slug of ['zuerich-berlin','zuerich-mallorca','zuerich-malaga','zuerich-new-york','zuerich-kopenhagen','genf-lissabon','basel-london'])assert.ok(cat.routeBySlug(slug,'de'),slug)
+ assert.equal(cat.routeBySlug('zuerich-atlantis'),null)
+ const route=cat.routeBySlug('zuerich-barcelona','de')
+ assert.equal(cat.routePath(route,'fr'),'/fr/vols/zurich-barcelone')
+ assert.equal(cat.routePath(route,'it'),'/it/voli/zurigo-barcellona')
+ assert.equal(cat.routePath(route,'en'),'/en/flights/zurich-barcelona')
+ assert.equal(cat.searchHref(route),'/?von=ZRH&nach=BCN#reise-suche')
+ const related=cat.relatedRoutes(route)
  assert.ok(related.length>0&&!related.includes(route))
- assert.equal(related[0].destination.code,'BER')
+ assert.equal(related[0].destination.code,'BCN')
+})
+
+test('language switch on route pages goes to the same route; other paths are left alone',()=>{
+ assert.equal(cat.seoPageLang('/fr/vols/geneve-londres'),'fr')
+ assert.equal(cat.seoPageLang('/fluege'),'de')
+ assert.equal(cat.seoPageLang('/fluegex'),null)
+ assert.equal(cat.seoPageLang('/hilfe'),null)
+ assert.equal(cat.seoPathFor('/fluege/genf-london','fr'),'/fr/vols/geneve-londres')
+ assert.equal(cat.seoPathFor('/fr/vols/geneve-londres','it'),'/it/voli/ginevra-londra')
+ assert.equal(cat.seoPathFor('/it/voli/ginevra-londra','es'),'/en/flights/geneva-london','Spanish and Dutch get English')
+ assert.equal(cat.seoPathFor('/en/flights','de'),'/fluege')
+ assert.equal(cat.seoPathFor('/meine-reise','fr'),null)
+ assert.equal(cat.seoHubFor('nl'),'/en/flights')
+ assert.equal(cat.slugify('Zürich'),'zuerich');assert.equal(cat.slugify('Genève'),'geneve');assert.equal(cat.slugify('New York'),'new-york')
+})
+
+test('route texts: every language has every text and never a number of its own',()=>{
+ const keys=Object.keys(texts.ROUTE_TEXTS.de).sort()
+ for(const lang of cat.SEO_LANGS){
+  const text=texts.ROUTE_TEXTS[lang]
+  assert.deepEqual(Object.keys(text).sort(),keys,lang)
+  assert.ok(!/\d{2,}/.test(text.title('A','B')+text.intro('A','AAA','B','C','BBB',true,'site')+text.noPrices),lang)
+  assert.equal(text.tips('B').length,4)
+ }
 })
 
 test('month helpers and Aviasales month URL',()=>{
