@@ -507,6 +507,31 @@ test('flexible dates show cached prices for ±3 days and the cheapest months, al
  expect(flightQueries[1]).toContain('date=2099-02-10');expect(flightQueries[1]).toContain('returnDate=2099-02-14')
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy()
 })
+test('best travel time compares weekdays from cached prices on request and searches a cheap day',async({page},testInfo)=>{
+ const flightQueries:string[]=[];const bestQueries:string[]=[]
+ await page.route('**/api/flights-aggregated?*',route=>{flightQueries.push(new URL(route.request().url()).search);return route.fulfill({json:[]})})
+ await page.route('**/api/flex-dates?*',route=>route.fulfill({json:{configured:true,days:[],months:[],roundTripMonths:true}}))
+ const link='https://www.aviasales.com/search/x?marker=1'
+ const days=Array.from({length:28},(_,i)=>{const d=new Date(Date.UTC(2099,0,1+i));const date=d.toISOString().slice(0,10);const back=new Date(Date.UTC(2099,0,5+i)).toISOString().slice(0,10);return {date,returnDate:back,price:d.getUTCDay()===2?40+i:100,currency:'CHF',transfers:0,airline:'VY',link}})
+ await page.route('**/api/best-time?*',route=>{bestQueries.push(new URL(route.request().url()).search);return route.fulfill({json:{configured:true,from:'2099-01-01',to:'2099-04-30',nights:4,days}})})
+ await page.goto('/')
+ await fillTrip(page);await page.getByLabel('Hotels suchen').uncheck()
+ await page.getByRole('button',{name:/Suche starten/}).click()
+ const best=page.getByRole('region',{name:'Wann fliegst du am günstigsten?'})
+ await expect(best).toContainText('ZRH–BER')
+ expect(bestQueries.length).toBe(0)
+ await best.getByRole('button',{name:'Reisezeit auswerten'}).click()
+ await expect(best.getByRole('status').first()).toContainText('Am günstigsten startest du an einem Dienstag')
+ await expect(best).toContainText('günstigster Wochentag')
+ await expect(best).toContainText('Preise für 28 von 120 Tagen')
+ await expect(best).toContainText('keine Prognose')
+ expect(bestQueries).toEqual(['?origin=ZRH&destination=BER&nights=4'])
+ await best.screenshot({path:testInfo.outputPath('best-time.png')})
+ await best.getByRole('group',{name:'Günstigste Abflugtage'}).getByRole('button').first().click()
+ await expect.poll(()=>flightQueries.length).toBe(2)
+ expect(flightQueries[1]).toContain('date=2099-01-06');expect(flightQueries[1]).toContain('returnDate=2099-01-10')
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy()
+})
 test('prices say how many people and nights they cover',async({page})=>{
  const at='2099-01-01T10:00:00'
  await page.route('**/api/flights-aggregated?*',route=>route.fulfill({json:[{id:'f',price:301,currency:'CHF',duration:'PT2H',stops:0,departure:{iataCode:'ZRH',at},arrival:{iataCode:'BER',at},airline:'LX',airlineCode:'LX',bookingLink:'https://example.com/f'}]}))
