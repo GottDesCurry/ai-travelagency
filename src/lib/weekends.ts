@@ -11,8 +11,11 @@ import type { Destination } from './advisor'
 // Nothing is estimated: a destination without a cached weekend price is not shown.
 
 export const WEEKEND_COUNT = 8
-/** At most this many months are looked up (one Aviasales call each). */
-export const WEEKEND_MAX_MONTHS = 3
+/**
+ * At most this many month lists are looked up (one Aviasales call each): up to three months
+ * plus the month ends in between, where a weekend leaves in one month and comes back in the next.
+ */
+export const WEEKEND_MAX_MONTHS = 5
 export const MAX_WEEKEND_RESULTS = 40
 const CODE = /^[A-Z]{3}$/
 const DAY = /^\d{4}-\d{2}-\d{2}$/
@@ -56,11 +59,23 @@ export function upcomingWeekends(today: string, count = WEEKEND_COUNT): string[]
   return result
 }
 
-/** Months to look up: the months of the weekends' Fridays and Saturdays, at most three. */
+/**
+ * Month lists to look up: «YYYY-MM» when out (Fri/Sat) and back (Sun/Mon) lie in the same month,
+ * «YYYY-MM>YYYY-MM» when a weekend goes over a month end (e.g. out Sat 30th, back Mon 1st).
+ * Aviasales only returns trips whose return lies in the asked return month, so a month end needs
+ * its own list. Sorted by date, at most WEEKEND_MAX_MONTHS.
+ */
 export function weekendMonths(weekends: string[]): string[] {
-  const months = new Set<string>()
-  for (const friday of weekends) { months.add(friday.slice(0, 7)); months.add(addDays(friday, 1).slice(0, 7)) }
-  return Array.from(months).sort().slice(0, WEEKEND_MAX_MONTHS)
+  const spans = new Set<string>()
+  for (const friday of weekends) {
+    for (const out of [friday, addDays(friday, 1)]) {
+      for (const back of [addDays(friday, 2), addDays(friday, 3)]) {
+        const month = out.slice(0, 7), returnMonth = back.slice(0, 7)
+        spans.add(month === returnMonth ? month : `${month}>${returnMonth}`)
+      }
+    }
+  }
+  return Array.from(spans).sort().slice(0, WEEKEND_MAX_MONTHS)
 }
 
 /** Reads and checks the query: origin code, «all» or one upcoming weekend (its Friday), budget in CHF. */
