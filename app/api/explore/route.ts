@@ -2,14 +2,13 @@ import { NextRequest, NextResponse } from 'next/server'
 import { travelpayoutsConfig } from '@/lib/affiliate'
 import { airports } from '@/lib/city-lookup'
 import { exploreDestinations, exploreMonths, readExploreRequest, type ExploreResult } from '@/lib/explore'
-import { originPricesUrl } from '@/lib/trip-fallback'
+import { loadOriginPrices } from '@/lib/origin-prices'
 import { safeReason } from '@/lib/provider-errors'
-import { cacheKey, readCache, writeCache, PROVIDER_CACHE_HEADER } from '@/lib/provider-cache'
-import { allowRequest, routeClient, RATE_LIMIT_MESSAGE } from '@/lib/rate-limit'
+import { PROVIDER_CACHE_HEADER } from '@/lib/provider-cache'
+import { routeClient, RATE_LIMIT_MESSAGE } from '@/lib/rate-limit'
 
 export const dynamic = 'force-dynamic'
 const DESTINATIONS = airports.map(({ code, city, country }) => ({ code, city, country }))
-const isPayload = (value: unknown): value is object => !!value && typeof value === 'object'
 
 // «Reiseziele für dein Budget»: cheapest cached round trips from one origin (Aviasales, free).
 // One request per month (at most three), each cached for the provider cache time.
@@ -22,23 +21,8 @@ export async function GET(req: NextRequest) {
   const empty: ExploreResult = { configured: false, origin, months, nights, budget, destinations: [], aboveBudget: 0 }
   const config = travelpayoutsConfig()
   if (!config?.token) return NextResponse.json(empty, { headers: { 'Cache-Control': 'no-store' } })
-  const client = routeClient(req)
-  const payloads: unknown[] = []
-  let failed = 0
-  for (const month of months) {
-    const key = cacheKey('explore-origin', { origin, month })
-    let payload = readCache(key, isPayload)
-    if (!payload) {
-      if (!allowRequest('provider', client)) return NextResponse.json({ error: RATE_LIMIT_MESSAGE }, { status: 429 })
-      try {
-        const response = await fetch(originPricesUrl(origin, month), { headers: { 'X-Access-Token': config.token, Accept: 'application/json' }, signal: AbortSignal.timeout(8000) })
-        if (!response.ok) throw new Error(`Travelpayouts HTTP ${response.status}`)
-        payload = await response.json() as object
-        writeCache(key, payload)
-      } catch (error) { failed++; console.warn(`[explore] prices failed for ${origin} ${month}: ${safeReason(error)}`); continue }
-    }
-    payloads.push(payload)
-  }
+  const { payloads, failed, limited } = await loadOriginPrices(origin, months, config.token, routeClient(req), 'explore')
+  if (limited) return NextResponse.json({ error: RATE_LIMIT_MESSAGE }, { status: 429 })
   if (!payloads.length) return NextResponse.json({ error: 'Die Preise sind gerade nicht erreichbar. Bitte später nochmals versuchen.' }, { status: 503 })
   let found
   try { found = exploreDestinations(payloads, origin, nights, today, config.marker, DESTINATIONS, budget) }

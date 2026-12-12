@@ -445,7 +445,9 @@ main>section:not(.hero):not(.section-wrap),main>div.max-w-5xl { margin-top:30px;
 .explore-card .watch-actions { margin-top:auto; padding-top:10px; display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; }
 .explore-price { margin:8px 0 0; font-size:22px; font-weight:700; color:#7fe3a0; }
 .explore-teaser { margin-top:16px; }
-@media(max-width:900px) { .explore-fields { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+.weekend-fields { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.weekend-dates { margin:6px 0 0; font-weight:600; }
+@media(max-width:900px) { .explore-fields, .weekend-fields { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:600px) { .explore-fields { grid-template-columns:1fr; } }
 /* Hotel map (Leaflet + OpenStreetMap) */
 .view-toggle { display:flex; gap:8px; margin:0 0 16px; }

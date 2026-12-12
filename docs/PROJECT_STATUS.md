@@ -51,6 +51,8 @@ Live: Workflow «Live check (manual)» (Repository-Secret `RAPIDAPI_KEY`, option
 | KI-Reiseberater (Ziele aus eigener Liste, Preise vom Anbieter) | umgesetzt, braucht OpenAI-Guthaben |
 | Mehrquellen-Vergleich Booking + Duffel | umgesetzt, aktiv sobald Duffel-Testschlüssel gesetzt |
 | Merkliste, gespeicherte Suchen, günstigste Kombination | live (lokal im Browser) |
+| Reiseziele für dein Budget (`/reiseziele`) | live (Aviasales-Zwischenspeicher, gratis) |
+| Wochenend-Trips (`/wochenende`, Fr/Sa hin, So/Mo zurück, nächste 8 Wochenenden) | umgesetzt, gleicher Aviasales-Zwischenspeicher, Live-Prüfung nach dem Merge |
 | «Meine Reise» (Flug, Hotel, Tagesplan) | live (lokal im Browser) |
 | Aktivitäten (Touren, Tickets) inkl. «Meine Reise» | fertig, Entwurf PR #20, Live-Prüfung offen |
 | KI-Tagesplan | umgesetzt, braucht OpenAI-Guthaben |

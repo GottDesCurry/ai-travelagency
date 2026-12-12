@@ -21,7 +21,7 @@ async function run() {
   }
   assert.ok(ready,'Server did not become ready')
   const html=await (await fetch(base)).text();assert.ok(html.includes('Erwachsene (1'));assert.ok(html.includes('Buchung und Zahlung erfolgen beim Anbieter.'));assert.ok(!html.includes('tpembars.com'),'Drive script must stay off without TRAVELPAYOUTS_DRIVE')
-  for(const path of ['/meine-reise','/hilfe','/kontakt','/impressum','/datenschutz','/agb']) {const response=await fetch(base+path);assert.equal(response.status,200,path)}
+  for(const path of ['/meine-reise','/wochenende','/reiseziele','/hilfe','/kontakt','/impressum','/datenschutz','/agb']) {const response=await fetch(base+path);assert.equal(response.status,200,path)}
   const route=await fetch(base+'/fluege/zuerich-berlin');assert.equal(route.status,200);const routeHtml=await route.text();assert.ok(routeHtml.includes('Günstige Flüge Zürich–Berlin'));assert.ok(routeHtml.includes('keine zwischengespeicherten Preise'),'no invented prices without Travelpayouts');assert.ok(routeHtml.includes('rel="canonical"'))
   assert.equal((await fetch(base+'/fluege/zuerich-atlantis')).status,404)
   const fr=await fetch(base+'/fr/vols/zurich-barcelone',{headers:{cookie:'lang=de'}});assert.equal(fr.status,200);const frHtml=await fr.text();assert.ok(frHtml.includes('<html lang="fr"'),'page language wins over the saved language');assert.ok(frHtml.includes('Vols pas chers Zurich–Barcelone'));assert.ok(frHtml.includes('hrefLang="it"')||frHtml.includes('hreflang="it"'))
@@ -39,6 +39,8 @@ async function run() {
   const extraGo=await fetch(base+'/api/go?u='+encodeURIComponent('https://www.economybookings.com/'),{redirect:'manual'});assert.equal(extraGo.status,302);assert.equal(extraGo.headers.get('location'),'https://www.economybookings.com/')
   const plan=await fetch(base+'/api/itinerary',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({destination:'Berlin',date:'2099-01-01',returnDate:'2099-01-03',people:1,interests:[]})});assert.equal(plan.status,503)
   const badPlan=await fetch(base+'/api/itinerary',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});assert.equal(badPlan.status,400)
+  const weekend=await (await fetch(base+'/api/weekends?origin=ZRH&budget=200')).json();assert.equal(weekend.configured,false,'no weekend prices without Travelpayouts');assert.deepEqual(weekend.trips,[]);assert.equal(weekend.weekends.length,8)
+  assert.equal((await fetch(base+'/api/weekends?origin=Z')).status,400)
   const cases=[
    ['/api/flights?origin=ZRH&destination=BER&date=2099-01-01',503],
    ['/api/flights?origin=invalid&destination=BER&date=2099-01-01',400],
