@@ -11,20 +11,32 @@ type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
 
 export interface OriginPrices { payloads: unknown[]; failed: number; limited: boolean }
 
-export async function loadOriginPrices(origin: string, months: string[], token: string, client: string, scope: string, fetchImpl: FetchLike = fetch): Promise<OriginPrices> {
+/**
+ * A month to look up: «YYYY-MM» (out and back in that month, the list /reiseziele uses), or
+ * «YYYY-MM>YYYY-MM» (out in the first, back in the second month, for weekends over a month end).
+ */
+export type MonthSpan = string
+const splitSpan = (span: MonthSpan): [string, string] => {
+  const [month, returnMonth = month] = span.split('>')
+  return [month, returnMonth]
+}
+
+export async function loadOriginPrices(origin: string, months: MonthSpan[], token: string, client: string, scope: string, fetchImpl: FetchLike = fetch): Promise<OriginPrices> {
   const payloads: unknown[] = []
   let failed = 0
-  for (const month of months) {
-    const key = cacheKey('explore-origin', { origin, month })
+  for (const span of months) {
+    const [month, returnMonth] = splitSpan(span)
+    // Same key as before for one month, so the cache stays shared with /reiseziele.
+    const key = cacheKey('explore-origin', returnMonth === month ? { origin, month } : { origin, month, returnMonth })
     let payload = readCache(key, isPayload)
     if (!payload) {
       if (!allowRequest('provider', client)) return { payloads, failed, limited: true }
       try {
-        const response = await fetchImpl(originPricesUrl(origin, month), { headers: { 'X-Access-Token': token, Accept: 'application/json' }, signal: AbortSignal.timeout(8000) })
+        const response = await fetchImpl(originPricesUrl(origin, month, 'chf', returnMonth), { headers: { 'X-Access-Token': token, Accept: 'application/json' }, signal: AbortSignal.timeout(8000) })
         if (!response.ok) throw new Error(`Travelpayouts HTTP ${response.status}`)
         payload = await response.json() as object
         writeCache(key, payload)
-      } catch (error) { failed++; console.warn(`[${scope}] prices failed for ${origin} ${month}: ${safeReason(error)}`); continue }
+      } catch (error) { failed++; console.warn(`[${scope}] prices failed for ${origin} ${span}: ${safeReason(error)}`); continue }
     }
     payloads.push(payload)
   }

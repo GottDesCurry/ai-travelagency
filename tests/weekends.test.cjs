@@ -20,10 +20,35 @@ test('upcoming weekends: Fridays, this weekend while a departure is still possib
  assert.equal(weekends.upcomingWeekends(TODAY).length,8)
 })
 
-test('weekend months: Friday and Saturday months, at most three',()=>{
- assert.deepEqual(weekends.weekendMonths(weekends.upcomingWeekends(TODAY)),['2026-12','2027-01'])
- assert.deepEqual(weekends.weekendMonths(['2027-01-29']),['2027-01'])
- assert.deepEqual(weekends.weekendMonths(['2027-04-30']),['2027-04','2027-05'])
+test('weekend months: one list per month, plus month ends where the return lies in the next month',()=>{
+ // Dec 11 … Jan 29: the last weekend (Fri 29 Jan – Mon 1 Feb) goes over the month end.
+ assert.deepEqual(weekends.weekendMonths(weekends.upcomingWeekends(TODAY)),['2026-12','2027-01','2027-01>2027-02'])
+ assert.deepEqual(weekends.weekendMonths(['2027-01-29']),['2027-01','2027-01>2027-02']) // back Sun 31 or Mon 1 Feb
+ assert.deepEqual(weekends.weekendMonths(['2027-04-30']),['2027-04>2027-05','2027-05']) // out Fri 30 Apr or Sat 1 May
+ assert.deepEqual(weekends.weekendMonths(['2027-02-26']),['2027-02','2027-02>2027-03']) // back Sun 28 or Mon 1 Mar
+ assert.deepEqual(weekends.weekendMonths(['2027-01-15']),['2027-01'])
+ assert.ok(weekends.weekendMonths(weekends.upcomingWeekends('2027-01-20')).length<=weekends.WEEKEND_MAX_MONTHS)
+})
+
+test('weekend over a month end: trip from the month-end list is found',()=>{
+ const today='2027-01-20'
+ const jan=payload([entry('LIS',90,'2027-01-22','2027-01-24')])
+ const janFeb=payload([entry('BCN',70,'2027-01-30','2027-02-01'),entry('LIS',60,'2027-01-29','2027-02-12')]) // second: two weeks, not a weekend
+ const found=weekends.weekendTrips([jan,janFeb],'ZRH',weekends.upcomingWeekends(today),today,'819144',places,null)
+ assert.deepEqual(found.trips.map(t=>[t.code,t.weekend,t.date,t.returnDate]),[['BCN','2027-01-29','2027-01-30','2027-02-01'],['LIS','2027-01-22','2027-01-22','2027-01-24']])
+})
+
+test('origin price lists: month-end span asks Aviasales for the next return month, own cache key',async()=>{
+ const cache=load('src/lib/provider-cache.ts'),errors=load('src/lib/provider-errors.ts'),limits=load('src/lib/rate-limit.ts')
+ const prices=load('src/lib/origin-prices.ts',{'./trip-fallback':fallback,'./provider-cache':cache,'./provider-errors':errors,'./rate-limit':limits})
+ const urls=[]
+ const fetchImpl=async url=>{urls.push(url);return new Response(JSON.stringify(payload([])),{status:200})}
+ const first=await prices.loadOriginPrices('BSL',['2027-01','2027-01>2027-02'],'t','test-client','test',fetchImpl)
+ assert.equal(first.payloads.length,2); assert.equal(first.failed,0)
+ assert.ok(urls[0].includes('departure_at=2027-01&return_at=2027-01&'),urls[0])
+ assert.ok(urls[1].includes('departure_at=2027-01&return_at=2027-02&'),urls[1])
+ await prices.loadOriginPrices('BSL',['2027-01','2027-01>2027-02'],'t','test-client','test',fetchImpl)
+ assert.equal(urls.length,2) // both from the cache
 })
 
 test('weekend of a trip: out Fri/Sat, back Sun/Mon of the same weekend',()=>{

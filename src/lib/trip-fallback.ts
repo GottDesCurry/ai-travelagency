@@ -50,8 +50,8 @@ export function readWishLocally(wish: string): LocalWish {
   return { budget, month, nights, people, originText: from ? from[1].trim() : null }
 }
 
-export function originPricesUrl(origin: string, month: string, currency = 'chf'): string {
-  const params = new URLSearchParams({ origin, departure_at: month, return_at: month, one_way: 'false', direct: 'false', currency, sorting: 'price', limit: '1000' })
+export function originPricesUrl(origin: string, month: string, currency = 'chf', returnMonth = month): string {
+  const params = new URLSearchParams({ origin, departure_at: month, return_at: returnMonth, one_way: 'false', direct: 'false', currency, sorting: 'price', limit: '1000' })
   return `https://api.travelpayouts.com/aviasales/v3/prices_for_dates?${params}`
 }
 
