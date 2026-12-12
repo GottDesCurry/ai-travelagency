@@ -40,7 +40,8 @@ export default function BestTime({ trip, disabled, onSearch }: { trip: SearchedT
 
   const analysis = data?.configured ? { ...analyseBestTime(data), from: data.from, to: data.to } : null
   const currency = data?.days[0]?.currency ?? 'CHF'
-  const highest = analysis ? Math.max(...analysis.weekdays.map(stat => stat.median), 1) : 1
+  const widest = analysis ? Math.max(...analysis.weekdays.map(stat => Math.abs(stat.relative)), 1) : 1
+  const signed = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : '±'}${Math.abs(value)}%`
   const route = `${trip.origin}–${trip.destination}`
 
   return <section className="price-check best-time" aria-labelledby="best-time-title">
@@ -56,21 +57,21 @@ export default function BestTime({ trip, disabled, onSearch }: { trip: SearchedT
     {analysis && analysis.covered === 0 && <p role="status" className="subtle-note">{t('bt.none')}</p>}
     {analysis && analysis.covered > 0 && <>
       <p className="best-time-verdict" role="status">{analysis.verdict === 'clear' && analysis.cheapestWeekday
-        ? t('bt.clear', { weekday: weekdayName(analysis.cheapestWeekday.weekday, format, 'long'), amount: amount(analysis.cheapestWeekday.median, currency, format), percent: analysis.belowPercent, median: amount(analysis.overallMedian, currency, format) })
+        ? t('bt.clear', { weekday: weekdayName(analysis.cheapestWeekday.weekday, format, 'long'), percent: analysis.belowPercent })
         : analysis.verdict === 'even' ? t('bt.even', { percent: Math.max(analysis.belowPercent, 0) }) : t('bt.sparse', { n: analysis.covered })}</p>
 
       <div className="price-levers">
         <div>
-          <p className="lever-title" id="best-time-weekdays">{t('bt.weekdayTitle')} ({currency})</p>
+          <p className="lever-title" id="best-time-weekdays">{t('bt.weekdayTitle')}</p>
           <ul className="weekday-bars" aria-labelledby="best-time-weekdays">
             {analysis.weekdays.map(stat => {
               const best = analysis.cheapestWeekday?.weekday === stat.weekday
               const name = weekdayName(stat.weekday, format, 'short')
-              const detail = stat.count ? t('bt.barDetail', { day: weekdayName(stat.weekday, format, 'long'), median: amount(stat.median, currency, format), min: amount(stat.min, currency, format), n: stat.count }) : t('bt.barEmpty', { day: weekdayName(stat.weekday, format, 'long') })
+              const detail = stat.count ? t('bt.barDetail', { day: weekdayName(stat.weekday, format, 'long'), relative: signed(stat.relative), min: amount(stat.min, currency, format), n: stat.count }) : t('bt.barEmpty', { day: weekdayName(stat.weekday, format, 'long') })
               return <li key={stat.weekday} className={best ? 'is-cheapest' : undefined} title={detail}>
-                <span className="weekday-bar-track" aria-hidden="true"><span className="weekday-bar" style={{ height: stat.count ? `${Math.max(Math.round(stat.median / highest * 100), 4)}%` : '0' }}/></span>
+                <span className="weekday-bar-track" aria-hidden="true"><span className={`weekday-bar${stat.relative < 0 ? ' is-below' : ''}`} style={{ height: stat.count ? `${Math.max(Math.round(Math.abs(stat.relative) / widest * 50), 2)}%` : '0' }}/></span>
                 <span className="weekday-name">{name}</span>
-                <strong>{stat.count ? Math.round(stat.median).toLocaleString(format) : '–'}</strong>
+                <strong>{stat.count ? signed(stat.relative) : '–'}</strong>
                 <small>{stat.count === 1 ? t('bt.countOne') : t('bt.count', { n: stat.count })}</small>
                 {best && <small className="weekday-best">{t('bt.cheapestWeekday')}</small>}
                 <span className="sr-only">{detail}</span>
@@ -91,7 +92,7 @@ export default function BestTime({ trip, disabled, onSearch }: { trip: SearchedT
         </div>
       </div>
       <p className="subtle-note">{t('bt.coverage', { covered: analysis.covered, total: analysis.total, from: dayLabel(analysis.from, format), to: dayLabel(analysis.to, format) })} {nights ? t('bt.roundTrip', { n: nights }) : t('bt.oneWay')}</p>
-      <p className="subtle-note">{t('bt.note')}</p>
+      <p className="subtle-note">{t('bt.method')} {t('bt.note')}</p>
     </>}
   </section>
 }
