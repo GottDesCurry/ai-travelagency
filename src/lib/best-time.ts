@@ -9,8 +9,10 @@ import { daysBetween } from './flight-calendar'
 // and when it holds too few days the answer says so instead of naming a «best» weekday.
 const API = 'https://api.travelpayouts.com'
 export const BEST_TIME_MONTHS = 4
-/** At least this many days with a price before we compare weekdays at all. */
+/** At least this many comparable days with a price before we compare weekdays at all. */
 export const MIN_DAYS = 14
+/** A month needs this many priced days before its days are compared with its median. */
+export const MIN_PER_MONTH = 3
 /** A weekday needs this many priced days before it can be called the cheapest. */
 export const MIN_PER_WEEKDAY = 3
 /** Below this difference to the median of all days, weekdays count as «about the same». */
@@ -26,14 +28,17 @@ export interface BestTimeResult {
   nights: number | null
   days: FlexPrice[]
 }
-export interface WeekdayStat { weekday: number; count: number; median: number; min: number }
+/**
+ * One departure weekday. `relative` is the median of «price of the day ÷ median of its month − 1»
+ * in percent, so expensive holiday weeks in one month do not make a weekday look dear or cheap.
+ */
+export interface WeekdayStat { weekday: number; count: number; relative: number; min: number }
 export interface BestTimeAnalysis {
   /** Monday = 0 … Sunday = 6; weekdays without any price have count 0. */
   weekdays: WeekdayStat[]
-  overallMedian: number
   verdict: 'clear' | 'even' | 'sparse'
   cheapestWeekday: WeekdayStat | null
-  /** Percent the cheapest weekday's median lies below the median of all days. */
+  /** Percent the cheapest weekday lies below the median of its months (positive = cheaper). */
   belowPercent: number
   cheapestDays: FlexPrice[]
   covered: number
@@ -114,27 +119,30 @@ function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b), mid = Math.floor(sorted.length / 2)
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
 }
-const round = (value: number) => Math.round(value * 100) / 100
 /** Monday = 0 … Sunday = 6. */
 export const weekdayOf = (date: string) => (new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7
 
-/** Weekday medians and the cheapest days, from real cached prices only. */
+/** Weekday comparison (each day against the median of its month) and the cheapest days, from real cached prices only. */
 export function analyseBestTime(result: BestTimeResult): BestTimeAnalysis {
   const days = result.days
   const total = Math.max(daysBetween(result.from, result.to) + 1, 0)
-  const weekdays: WeekdayStat[] = Array.from({ length: 7 }, (_, weekday) => {
-    const prices = days.filter(day => weekdayOf(day.date) === weekday).map(day => day.price)
-    return { weekday, count: prices.length, median: prices.length ? round(median(prices)) : 0, min: prices.length ? Math.min(...prices) : 0 }
+  const byMonth = new Map<string, number[]>()
+  for (const day of days) byMonth.set(day.date.slice(0, 7), [...(byMonth.get(day.date.slice(0, 7)) ?? []), day.price])
+  const monthMedian = new Map(Array.from(byMonth).filter(([, prices]) => prices.length >= MIN_PER_MONTH).map(([month, prices]) => [month, median(prices)]))
+  const comparable = days.flatMap(day => {
+    const base = monthMedian.get(day.date.slice(0, 7))
+    return base ? [{ day, ratio: day.price / base }] : []
   })
-  const overallMedian = days.length ? round(median(days.map(day => day.price))) : 0
+  const weekdays: WeekdayStat[] = Array.from({ length: 7 }, (_, weekday) => {
+    const items = comparable.filter(item => weekdayOf(item.day.date) === weekday)
+    return { weekday, count: items.length, relative: items.length ? Math.round((median(items.map(item => item.ratio)) - 1) * 100) : 0, min: items.length ? Math.min(...items.map(item => item.day.price)) : 0 }
+  })
   const cheapestDays = [...days].sort((a, b) => a.price - b.price || a.date.localeCompare(b.date)).slice(0, 5)
   const candidates = weekdays.filter(stat => stat.count >= MIN_PER_WEEKDAY)
-  const enough = days.length >= MIN_DAYS && candidates.length >= 2
-  if (!enough) return { weekdays, overallMedian, verdict: 'sparse', cheapestWeekday: null, belowPercent: 0, cheapestDays, covered: days.length, total }
-  const cheapest = candidates.reduce((best, stat) => stat.median < best.median ? stat : best)
-  const belowPercent = overallMedian > 0 ? Math.round((1 - cheapest.median / overallMedian) * 100) : 0
-  return {
-    weekdays, overallMedian, verdict: belowPercent >= CLEAR_PERCENT ? 'clear' : 'even',
-    cheapestWeekday: belowPercent >= CLEAR_PERCENT ? cheapest : null, belowPercent, cheapestDays, covered: days.length, total,
-  }
+  const enough = comparable.length >= MIN_DAYS && candidates.length >= 2
+  if (!enough) return { weekdays, verdict: 'sparse', cheapestWeekday: null, belowPercent: 0, cheapestDays, covered: days.length, total }
+  const cheapest = candidates.reduce((best, stat) => stat.relative < best.relative ? stat : best)
+  const belowPercent = -cheapest.relative
+  const clear = belowPercent >= CLEAR_PERCENT
+  return { weekdays, verdict: clear ? 'clear' : 'even', cheapestWeekday: clear ? cheapest : null, belowPercent, cheapestDays, covered: days.length, total }
 }

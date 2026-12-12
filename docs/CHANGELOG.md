@@ -3,8 +3,9 @@
 ## 2026-12-12 – Beste Reisezeit pro Strecke
 
 - Nach jeder Flugsuche neuer Bereich «Wann fliegst du am günstigsten?» (`src/components/BestTime.tsx`). Auf Knopfdruck lädt `/api/best-time` die günstigsten gespeicherten Aviasales-Preise pro Abflugtag für diesen und die nächsten drei Monate (4 Aufrufe `grouped_prices?group_by=departure_at`, gleiche Reisedauer wie die Suche; ohne Treffer Rückfall auf die Monatsliste `prices_for_dates`). Gratis, kein SerpApi-/RapidAPI-Kontingent, 1 Stunde zwischengespeichert.
-- Anzeige: mittlerer Preis pro Abflug-Wochentag (Balken, Anzahl Tage), günstigste fünf Tage (Klick sucht die aktuellen Flüge). Ein «günstigster Wochentag» wird nur genannt, wenn mindestens 14 Tage Preise haben, der Wochentag mindestens 3 Tage hat und sein Mittel mindestens 5 % unter dem Mittel aller Tage liegt; sonst steht «kein klarer Unterschied» oder «zu wenige Preise». Abdeckung (x von y Tagen) und Hinweis «keine Prognose» stehen immer dabei.
-- Texte in allen 6 Sprachen. `grouped_prices` mit `group_by=departure_at` war vor dem Merge nicht live bestätigt.
+- Anzeige: Abflug-Wochentag im Vergleich zum Monatsmittel (Balken, Anzahl Tage), günstigste fünf Tage (Klick sucht die aktuellen Flüge). Ein «günstigster Wochentag» wird nur genannt, wenn mindestens 14 Tage Preise haben, der Wochentag mindestens 3 Tage hat und er im Schnitt mindestens 5 % unter dem Monatsmittel liegt; sonst steht «kein klarer Unterschied» oder «zu wenige Preise». Abdeckung (x von y Tagen) und Hinweis «keine Prognose» stehen immer dabei.
+- Wochentag-Vergleich: Jeder Tag wird mit dem Median seines Monats verglichen (nur Monate mit mindestens 3 Preisen), Balken zeigen ± % zum Monatsmittel. Grund: Live-Daten ZRH–BCN zeigten teure Feiertagspreise im Dezember, die rohe Mittelwerte pro Wochentag verzerrten (Mittwoch CHF 119 statt ca. CHF 60).
+- Texte in allen 6 Sprachen. LIVE BESTÄTIGT 12.12.2026: `/api/best-time` liefert echte Tagespreise (ZRH–BCN einfach 46 Tage, ZRH–LON einfach 26 Tage, ZRH–BCN hin/zurück 4 Nächte nur 5 Tage).
 
 ## 2026-12-11 – Hotels auf der Karte
 

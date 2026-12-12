@@ -36,7 +36,7 @@ test('analysis: weekday medians, clear cheapest weekday only with enough data',(
  assert.equal(bt.weekdayOf('2099-12-01'),1)
  const a=bt.analyseBestTime({configured:true,from:'2099-12-01',to:'2099-12-31',nights:null,days})
  assert.equal(a.verdict,'clear');assert.equal(a.cheapestWeekday.weekday,1);assert.equal(a.cheapestWeekday.count,4)
- assert.equal(a.overallMedian,100);assert.equal(a.belowPercent,60);assert.equal(a.total,31);assert.equal(a.covered,28)
+ assert.equal(a.cheapestWeekday.relative,-60);assert.equal(a.belowPercent,60);assert.equal(a.total,31);assert.equal(a.covered,28)
  assert.equal(a.cheapestDays.length,5);assert.equal(a.cheapestDays[0].price,40)
  const even=bt.analyseBestTime({configured:true,from:'2099-12-01',to:'2099-12-31',nights:null,days:days.map(d=>({...d,price:100}))})
  assert.equal(even.verdict,'even');assert.equal(even.cheapestWeekday,null)
@@ -44,6 +44,17 @@ test('analysis: weekday medians, clear cheapest weekday only with enough data',(
  assert.equal(sparse.verdict,'sparse');assert.equal(sparse.cheapestWeekday,null);assert.equal(sparse.cheapestDays.length,5)
  const none=bt.analyseBestTime({configured:true,from:'2099-12-01',to:'2099-12-31',nights:null,days:[]})
  assert.equal(none.covered,0);assert.equal(none.verdict,'sparse')
+})
+
+test('analysis compares each day with its month, so an expensive month does not decide the weekday',()=>{
+ // December: every day 300 (holiday prices), January: 100, Mondays 80. Raw medians would favour no weekday cleanly.
+ const days=[];for(let i=0;i<31;i++){const d=calendar.shiftDate('2099-12-01',i);if(bt.weekdayOf(d)===2)days.push(day(d,300))}
+ for(let i=0;i<31;i++){const d=calendar.shiftDate('2100-01-01',i);days.push(day(d,bt.weekdayOf(d)===0?80:100))}
+ days.push(day('2100-02-03',10))
+ const a=bt.analyseBestTime({configured:true,from:'2099-12-01',to:'2100-02-28',nights:null,days})
+ assert.equal(a.cheapestWeekday.weekday,0);assert.equal(a.belowPercent,20)
+ assert.equal(a.weekdays[2].relative,0,'Wednesdays in the dear month count as normal for that month')
+ assert.equal(a.cheapestDays[0].date,'2100-02-03','a month with one price still shows in the cheapest days');assert.equal(a.covered,days.length)
 })
 
 test('result guard rejects foreign links and bad trip lengths',()=>{
