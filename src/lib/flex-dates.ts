@@ -70,10 +70,10 @@ function partnerLink(value: unknown, marker: string): string | null {
   } catch { return null }
 }
 const sameCode = (item: Record<string, unknown>, field: 'origin' | 'destination', code: string) => item[field] === code || item[`${field}_airport`] === code
-const currencyOf = (body: Record<string, unknown>, fallback: string) => typeof body.currency === 'string' && /^[a-z]{3}$/i.test(body.currency) ? body.currency.toUpperCase() : fallback
+export const currencyOf = (body: Record<string, unknown>, fallback: string) => typeof body.currency === 'string' && /^[a-z]{3}$/i.test(body.currency) ? body.currency.toUpperCase() : fallback
 
 /** One price entry, kept only when route, dates and trip length match the search exactly. */
-function flexEntry(raw: unknown, origin: string, destination: string, nights: number | null, currency: string, marker: string): FlexPrice | null {
+export function flexEntry(raw: unknown, origin: string, destination: string, nights: number | null, currency: string, marker: string): FlexPrice | null {
   const item = record(raw)
   const price = item.price, transfers = count(item.transfers), date = day(item.departure_at)
   if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0 || transfers === null || !date) return null

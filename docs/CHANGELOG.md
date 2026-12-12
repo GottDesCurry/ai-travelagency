@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-12 – Beste Reisezeit pro Strecke
+
+- Nach jeder Flugsuche neuer Bereich «Wann fliegst du am günstigsten?» (`src/components/BestTime.tsx`). Auf Knopfdruck lädt `/api/best-time` die günstigsten gespeicherten Aviasales-Preise pro Abflugtag für diesen und die nächsten drei Monate (4 Aufrufe `grouped_prices?group_by=departure_at`, gleiche Reisedauer wie die Suche; ohne Treffer Rückfall auf die Monatsliste `prices_for_dates`). Gratis, kein SerpApi-/RapidAPI-Kontingent, 1 Stunde zwischengespeichert.
+- Anzeige: mittlerer Preis pro Abflug-Wochentag (Balken, Anzahl Tage), günstigste fünf Tage (Klick sucht die aktuellen Flüge). Ein «günstigster Wochentag» wird nur genannt, wenn mindestens 14 Tage Preise haben, der Wochentag mindestens 3 Tage hat und sein Mittel mindestens 5 % unter dem Mittel aller Tage liegt; sonst steht «kein klarer Unterschied» oder «zu wenige Preise». Abdeckung (x von y Tagen) und Hinweis «keine Prognose» stehen immer dabei.
+- Texte in allen 6 Sprachen. `grouped_prices` mit `group_by=departure_at` war vor dem Merge nicht live bestätigt.
+
 ## 2026-12-11 – Hotels auf der Karte
 
 - Hotelergebnisse mit Umschalter «Liste / Karte». Die Karte (Leaflet 1.9.4 + OpenStreetMap-Kacheln, kostenlos, ohne Konto, mit Quellenangabe) zeigt jedes Hotel als Preis-Pin; ein Pin öffnet die normale Hotelkarte mit Merken, «Meine Reise» und Buchungslink.
