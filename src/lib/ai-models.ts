@@ -5,7 +5,7 @@
 // gpt-6-luna is a reasoning model. With reasoning switched off ('none') it answers like the
 // old chat models: fast, accepts temperature, and hidden reasoning tokens cannot use up the
 // answer length (max_completion_tokens) and leave an empty reply.
-// Before the switch, every feature was compared live against gpt-4o (docs/COSTS.md).
+// Live comparison of all features against gpt-4o on 14.12.2026: docs/COSTS.md.
 export const AI_MODELS = {
   /** Travel wish → form fields (relative dates, «ich und drei Freunde»). */
   extract: 'gpt-6-luna',
