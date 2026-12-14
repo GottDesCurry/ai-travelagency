@@ -13,7 +13,7 @@ Stand 14.12.2026. Preise laut Anbieterseiten, ohne MWST.
 ## Sparen ohne schlechtere Ergebnisse
 
 - Gleiche Anfragen kosten nur einmal: Tagesplan und KI-Reiseberater 6 Std., KI-Auswahl der Flüge und Anbietersuchen 15 Min. pro Server-Instanz. SerpApi berechnet identische Suchen innerhalb 1 Std. ohnehin nicht.
-- Alle KI-Funktionen laufen auf gpt-6-luna mit abgeschaltetem Reasoning. OpenAI schaltet gpt-4o und gpt-4o-mini am 14.01.2027 ab. Vor der Umstellung wurden alle Funktionen live mit denselben Anfragen gegen gpt-4o verglichen (PR «KI auf gpt-6-luna»).
+- Alle KI-Funktionen laufen auf gpt-6-luna mit abgeschaltetem Reasoning. OpenAI schaltet gpt-4o und gpt-4o-mini am 14.01.2027 ab. Live-Vergleich am 14.12.2026 mit denselben 13 Anfragen auf der Produktion, vorher gpt-4o, nachher gpt-6-luna: alle Antworten gültig; der KI-Reiseplaner (Reiseideen) lieferte mit gpt-4o einen Fehler (502), mit gpt-6-luna 4 Ziele; bei «im Mai, eine Woche» rät gpt-6-luna kein Datum mehr (wie im Prompt verlangt); Antwortzeiten ähnlich (1–5 s). Die Paket-Auswahl wählte einmal ein schwach bewertetes Hotel, darum gewichtet der Prompt die Hotelbewertung jetzt ausdrücklich.
 - SerpApi kostet im Starter-Plan 2.5 Cent pro Suche, ein Hin- und Rückflug 3 Suchen. Das ist mehr, als ein Besucher über Partnerlinks einbringt (ca. 2 Rappen). Darum bleibt SerpApi rationiert (`serpapi-budget.ts`) und zwischengespeichert.
 - Das Travelpayouts-«Drive»-Skript (`TRAVELPAYOUTS_DRIVE`) wird nur für die Bestätigung der Website gebraucht. Auf `off` spart es eine fremde Anfrage pro Seitenaufruf und einen Cookie-Hinweis.
 - Tägliche Live-Prüfung (`.github/workflows/daily-check.yml`): kein RapidAPI- oder SerpApi-Kontingent, eine winzige OpenAI-Anfrage.
