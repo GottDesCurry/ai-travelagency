@@ -1,11 +1,11 @@
 # Laufende Kosten und Sparmassnahmen
 
-Stand 09.12.2026. Preise laut Anbieterseiten, ohne MWST.
+Stand 14.12.2026. Preise laut Anbieterseiten, ohne MWST.
 
 | Posten | Heute | Bei echtem Betrieb |
 |---|---|---|
 | Hosting Vercel | Hobby, gratis – nur für nicht-kommerzielle Nutzung. Sobald Partnerlinks Geld bringen, gilt die Seite als kommerziell. | Pro 20 $/Monat |
-| OpenAI | nach Verbrauch; ein Reisewunsch, ein Ranking oder ein Tagesplan kostet Bruchteile eines Rappens bis ca. 4 Rappen (gpt-4o) | wächst mit Besuchern |
+| OpenAI | nach Verbrauch; seit 14.12.2026 gpt-6-luna (0.10 $/0.50 $ pro 1 Mio. Token), etwa ein 25stel von gpt-4o: ein Tagesplan kostet weniger als 0.2 Rappen | wächst mit Besuchern, bleibt klein |
 | SerpApi (Google Flights/Hotels) | Gratis, 250 Suchen/Monat (≈ 8/Tag), verteilt durch `serpapi-budget.ts` | Starter 25 $ (1000) oder Developer 75 $ (5000) |
 | RapidAPI Booking COM | Basic, Kontingent bis zur Erneuerung aufgebraucht | grösserer Plan nach Freigabe |
 | Travelpayouts, Viator | gratis (Provision) | gratis |
@@ -13,7 +13,10 @@ Stand 09.12.2026. Preise laut Anbieterseiten, ohne MWST.
 ## Sparen ohne schlechtere Ergebnisse
 
 - Gleiche Anfragen kosten nur einmal: Tagesplan und KI-Reiseberater 6 Std., KI-Auswahl der Flüge und Anbietersuchen 15 Min. pro Server-Instanz. SerpApi berechnet identische Suchen innerhalb 1 Std. ohnehin nicht.
-- Kleines Modell (gpt-4o-mini) nur für die Korrektur eines Städtenamens. Alles, was Besucher sehen, bleibt auf gpt-4o, bis ein Live-Vergleich zeigt, dass das kleine Modell gleich gut ist.
+- Alle KI-Funktionen laufen auf gpt-6-luna mit abgeschaltetem Reasoning. OpenAI schaltet gpt-4o und gpt-4o-mini am 14.01.2027 ab. Vor der Umstellung wurden alle Funktionen live mit denselben Anfragen gegen gpt-4o verglichen (PR «KI auf gpt-6-luna»).
+- SerpApi kostet im Starter-Plan 2.5 Cent pro Suche, ein Hin- und Rückflug 3 Suchen. Das ist mehr, als ein Besucher über Partnerlinks einbringt (ca. 2 Rappen). Darum bleibt SerpApi rationiert (`serpapi-budget.ts`) und zwischengespeichert.
+- Das Travelpayouts-«Drive»-Skript (`TRAVELPAYOUTS_DRIVE`) wird nur für die Bestätigung der Website gebraucht. Auf `off` spart es eine fremde Anfrage pro Seitenaufruf und einen Cookie-Hinweis.
+- Tägliche Live-Prüfung (`.github/workflows/daily-check.yml`): kein RapidAPI- oder SerpApi-Kontingent, eine winzige OpenAI-Anfrage.
 - Verworfen: Google Hotels nur fragen, wenn Booking.com wenig findet. Das hätte den Preisvergleich «Gleiches Hotel bei …» verschlechtert.
 
 ## Hosting-Alternativen (nur geprüft, nicht umgezogen)
