@@ -1,0 +1,17 @@
+name: AI compare (temporary)
+on:
+  push:
+    branches: ['claude/ai-compare-*']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: curl -s https://ai-travelagency.vercel.app/api/status; echo
+      - run: node .github/ai-compare.cjs https://ai-travelagency.vercel.app
+        env: { LABEL: production }
