@@ -14,4 +14,4 @@ jobs:
         with: { node-version: '22' }
       - run: curl -s https://ai-travelagency.vercel.app/api/status; echo
       - run: node .github/ai-compare.cjs https://ai-travelagency.vercel.app
-        env: { LABEL: production }
+        env: { LABEL: production-luna }
