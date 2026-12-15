@@ -79,6 +79,8 @@ input[type=checkbox] { accent-color:#66cfff; }
 .saved-searches h2 { font-size:15px; }
 .notice { padding:15px 18px; border-radius:10px; background:#842c3b33; border:1px solid #ff859b44; color:#ffbdcc; font-size:13px; line-height:1.7; }
 .notice-warning { background:#85602422; border-color:#e8c57644; color:#ffe0a9; }
+.weekend-choice { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin-top:.5rem; }
+.weekend-choice p { flex-basis:100%; margin:0; font-weight:600; }
 .loading-state,.subtle-note { font-size:12px; line-height:1.8; color:var(--muted); }
 .empty-results { border:1px dashed var(--border); padding:24px; background:#0c1930; border-radius:14px; color:var(--muted); }
 .result-toolbar { display:flex; flex-wrap:wrap; align-items:end; gap:22px; margin:22px 0; }
