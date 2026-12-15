@@ -10,7 +10,7 @@ import SiteAnalytics from '@/components/SiteAnalytics'
 import { travelpayoutsDriveScript } from '@/lib/affiliate'
 import { BRAND, COMPANY } from '@/lib/brand'
 import { siteUrl } from '@/lib/site'
-import { seoHubFor } from '@/lib/seo-catalog'
+import { destinationHubFor, seoHubFor } from '@/lib/seo-catalog'
 import { exploreText } from '@/lib/i18n-explore'
 import { weekendText } from '@/lib/i18n-weekend'
 import { Geist, Geist_Mono } from 'next/font/google'
@@ -68,6 +68,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <div><Link href="/" className="wordmark">{BRAND.wordmark}.</Link><p>{t('footer.tagline')}</p><p>{t('footer.claim')}</p></div>
           <nav aria-label={t('footer.nav')}>
             <Link href={seoHubFor(locale)}>{t('footer.routes')}</Link>
+            <Link href={destinationHubFor(locale)}>{t('footer.destinations')}</Link>
             <Link href="/reiseziele">{exploreText(locale, 'footer')}</Link>
             <Link href="/wochenende">{weekendText(locale, 'footer')}</Link>
             <Link href="/hilfe">{t('footer.help')}</Link>

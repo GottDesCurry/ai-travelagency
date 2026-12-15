@@ -3,8 +3,9 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { BRAND } from '@/lib/brand'
-import { cityName, countryName, relatedRoutes, routeBySlug, routePath, searchHref, SEO_BASE, SEO_LANGS, SEO_ORIGINS, SEO_ROUTES, slugify, type SeoLang, type SeoRoute } from '@/lib/seo-catalog'
+import { cityName, countryName, DEST_BASE, destinationPath, relatedRoutes, routeBySlug, routePath, searchHref, SEO_BASE, SEO_LANGS, SEO_ORIGINS, SEO_ROUTES, slugify, type SeoLang, type SeoRoute } from '@/lib/seo-catalog'
 import { cheapestDays, cheapestPerMonth, type RoutePrice } from '@/lib/seo-routes'
+import { DESTINATION_TEXTS } from '@/lib/seo-destination-texts'
 import { ROUTE_TEXTS } from '@/lib/seo-texts'
 import { routePrices, routeTours } from '@/lib/route-data'
 import { siteUrl } from '@/lib/site'
@@ -18,14 +19,14 @@ export const routeParams = (lang: SeoLang) => SEO_ROUTES.map(route => ({ route: 
 const routeSlugFor = (route: SeoRoute, lang: SeoLang) => routePath(route, lang).slice(SEO_BASE[lang].length + 1)
 
 /** hreflang links: the same page in every language, German as the default. */
-function languages(path: (lang: SeoLang) => string): Record<string, string> {
+export function languages(path: (lang: SeoLang) => string): Record<string, string> {
   const base = siteUrl()
   return { ...Object.fromEntries(SEO_LANGS.map(lang => [lang, `${base}${path(lang)}`])), 'x-default': `${base}${path('de')}` }
 }
 
-const money = (price: RoutePrice | Tour, format: string) => `${price.currency} ${price.price.toLocaleString(format, { maximumFractionDigits: 0 })}`
-const dayLabel = (date: string, format: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString(format, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
-const monthLabel = (month: string, format: string) => new Date(`${month}-15T12:00:00Z`).toLocaleDateString(format, { month: 'long', year: 'numeric', timeZone: 'UTC' })
+export const money = (price: RoutePrice | Tour, format: string) => `${price.currency} ${price.price.toLocaleString(format, { maximumFractionDigits: 0 })}`
+export const dayLabel = (date: string, format: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString(format, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+export const monthLabel = (month: string, format: string) => new Date(`${month}-15T12:00:00Z`).toLocaleDateString(format, { month: 'long', year: 'numeric', timeZone: 'UTC' })
 
 export async function routeMetadata(lang: SeoLang, { params }: RouteParams): Promise<Metadata> {
   const route = routeBySlug((await params).route, lang)
@@ -45,7 +46,7 @@ export async function routeMetadata(lang: SeoLang, { params }: RouteParams): Pro
 }
 
 // Plain links: a full page load renders the menu and <html lang> in the new language.
-function OtherLanguages({ lang, path }: { lang: SeoLang; path: (lang: SeoLang) => string }) {
+export function OtherLanguages({ lang, path }: { lang: SeoLang; path: (lang: SeoLang) => string }) {
   return <p className="route-languages">{ROUTE_TEXTS[lang].otherLanguages}: {SEO_LANGS.filter(other => other !== lang).map((other, index) => <span key={other}>{index > 0 && ' · '}<a href={path(other)} hrefLang={other} lang={other}>{ROUTE_TEXTS[other].languageName}</a></span>)}</p>
 }
 
@@ -75,6 +76,7 @@ export async function RouteLanding({ lang, params }: { lang: SeoLang } & RoutePa
       <h1>{text.title(from, to)}</h1>
       <p className="route-intro">{text.intro(from, route.origin.code, to, countryName(route.destination, lang), route.destination.code, prices.length > 0, BRAND.wordmark)}</p>
       <p><Link href={searchHref(route)} className="primary-button">{text.searchButton(from, to)}</Link></p>
+      <p className="route-destination-link"><Link href={destinationPath(route.destination, lang)} className="text-link">{DESTINATION_TEXTS[lang].routePageLink(to)}</Link></p>
       <OtherLanguages lang={lang} path={other => routePath(route, other)}/>
     </section>
 
@@ -119,7 +121,7 @@ export async function RouteLanding({ lang, params }: { lang: SeoLang } & RoutePa
     <section className="section-wrap" aria-labelledby="route-more">
       <div className="route-heading"><p className="eyebrow">{text.moreEyebrow}</p><h2 id="route-more">{text.moreTitle}</h2></div>
       <ul className="route-links">{relatedRoutes(route).map(other => <li key={other.key}><Link href={routePath(other, lang)}>{text.flightsLink(cityName(other.origin, lang), cityName(other.destination, lang))}</Link></li>)}</ul>
-      <p><Link href={SEO_BASE[lang]} className="text-link">{text.allRoutes}</Link></p>
+      <p><Link href={SEO_BASE[lang]} className="text-link">{text.allRoutes}</Link> · <Link href={DEST_BASE[lang]} className="text-link">{DESTINATION_TEXTS[lang].allDestinations}</Link></p>
     </section>
   </div>
 }
@@ -140,6 +142,7 @@ export function RoutesHub({ lang }: { lang: SeoLang }) {
       <p className="eyebrow">{text.hubEyebrow}</p>
       <h1>{text.hubTitle}</h1>
       <p className="route-intro">{text.hubIntro} <Link href="/#reise-suche" className="text-link">{text.hubSearch}</Link>.</p>
+      <p><Link href={DEST_BASE[lang]} className="text-link">{DESTINATION_TEXTS[lang].hubTitle}</Link></p>
       <OtherLanguages lang={lang} path={other => SEO_BASE[other]}/>
     </section>
     {SEO_ORIGINS.map(origin => {

@@ -89,3 +89,8 @@ export function isRoutePrice(value: unknown): value is RoutePrice {
   const item = record(value)
   return typeof item.date === 'string' && typeof item.price === 'number' && typeof item.currency === 'string' && typeof item.airline === 'string' && typeof item.transfers === 'number' && typeof item.link === 'string' && item.link.startsWith(`${AVIASALES}/`)
 }
+
+/** Cheapest Friday and Saturday departures (for weekend ideas), cheapest first. */
+export function weekendDepartures(prices: readonly RoutePrice[], limit = 4): RoutePrice[] {
+  return cheapestDays(prices.filter(price => [5, 6].includes(new Date(`${price.date}T12:00:00Z`).getUTCDay())), limit)
+}

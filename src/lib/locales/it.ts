@@ -17,6 +17,7 @@ export const it: Messages = {
   'footer.nav': 'Informazioni e note legali',
   'footer.help': 'Aiuto e supporto',
   'footer.routes': 'Rotte aeree popolari',
+  'footer.destinations': 'Destinazioni dalla A alla Z',
   'footer.imprint': 'Colophon',
   'footer.privacy': 'Protezione dei dati',
   'footer.privacySettings': 'Impostazioni privacy',
