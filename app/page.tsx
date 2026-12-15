@@ -38,6 +38,7 @@ import TravelLanding, { DestinationIdeas } from '@/components/TravelLanding'
 import PopularRoutes from '@/components/PopularRoutes'
 import type { HotelOffer } from '@/lib/hotel-offers'
 import { flightQuery, hotelQuery, validateTravelDates, validTravelDate } from '@/lib/trip-search'
+import { weekendFromWish, type WeekendDates } from '@/lib/weekend-dates'
 import { record, type FlightOffer } from '@/lib/flight-offers'
 import { normalizeParsedTrip } from '@/lib/parsed-trip'
 
@@ -117,6 +118,9 @@ export default function Home() {
   const [searchedTrip, setSearchedTrip] = useState<SearchedTrip | null>(null)
   const [toursQuery, setToursQuery] = useState<ToursQuery | null>(null)
   const [pendingSearch, setPendingSearch] = useState(false)
+  // «nächstes Wochenende» on a weekday: the visitor picks which weekend; the pick is kept for this wish.
+  const [weekendChoice, setWeekendChoice] = useState<{ thisWeekend: WeekendDates; nextWeekend: WeekendDates } | null>(null)
+  const chosenWeekend = useRef<{ prompt: string; dates: WeekendDates } | null>(null)
   const [flightError, setFlightError] = useState('')
   const [hotelError, setHotelError] = useState('')
   // When the hotel search fails, a plain Booking.com search for the same stay is offered instead.
@@ -175,6 +179,7 @@ export default function Home() {
     setFlightFilters(NO_FLIGHT_FILTERS)
     setRecommendedFlightIds([])
     setPromptWarning('')
+    setWeekendChoice(null)
     setHotelResults([]); setHotelLimit(HOTEL_PAGE); setHotelFilters(NO_HOTEL_FILTERS)
 
     let newOrigin = origin.trim()
@@ -200,15 +205,29 @@ export default function Home() {
         if (parsed.destination) { newDestination = parsed.destination; setDestination(parsed.destination); destinationChosen.current = true }
         else if (!destinationChosen.current) toPlanner = true
         else notes.push(t('prompt.noDestination', { value: newDestination }))
-        if (!parsed.date) notes.push(newDate ? t('prompt.noDateUsed', { value: newDate }) : t('prompt.noDate'))
+        // The AI leaves «nächstes Wochenende» empty because it is ambiguous; fixed rules decide
+        // it, and on a weekday the visitor picks one of both weekends.
+        const picked = chosenWeekend.current?.prompt === prompt ? chosenWeekend.current.dates : null
+        const weekend = parsed.date ? null : picked ? { kind: 'dates' as const, dates: picked } : weekendFromWish(prompt, new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Zurich' }))
+        if (weekend?.kind === 'choice') {
+          if (!parsed.people) notes.push(t('prompt.noPeople', { n: newPeople }))
+          if (typeof parsed.people === 'number' && parsed.people > 0) setPeople(parsed.people)
+          setPromptWarning(notes.join(' '))
+          setWeekendChoice({ thisWeekend: weekend.thisWeekend, nextWeekend: weekend.nextWeekend })
+          return
+        }
+        const weekendDates = weekend?.kind === 'dates' ? weekend.dates : null
+        if (!parsed.date && !weekendDates) notes.push(newDate ? t('prompt.noDateUsed', { value: newDate }) : t('prompt.noDate'))
         if (!parsed.people) notes.push(t('prompt.noPeople', { n: newPeople }))
 
-        if (typeof parsed?.date === 'string' && parsed.date) {
-          newDate = parsed.date
+        const wishDate = parsed.date ?? weekendDates?.date ?? null
+        const wishReturn = parsed.date ? parsed.returnDate : weekendDates?.returnDate ?? null
+        if (wishDate) {
+          newDate = wishDate
           setDate(newDate)
         }
-        if (typeof parsed?.returnDate === 'string' && parsed.returnDate) {
-          newReturnDate = parsed.returnDate
+        if (wishReturn) {
+          newReturnDate = wishReturn
           setReturnDate(newReturnDate)
         }
 
@@ -309,6 +328,13 @@ export default function Home() {
     setPendingSearch(false)
     void latestSearch.current()
   }, [pendingSearch, loading])
+  const pickWeekend = (dates: WeekendDates) => {
+    chosenWeekend.current = { prompt, dates }
+    setDate(dates.date); setReturnDate(dates.returnDate)
+    setWeekendChoice(null)
+    setPendingSearch(true)
+  }
+  const weekendLabel = (dates: WeekendDates) => [dates.date, dates.returnDate].map(day => new Date(`${day}T12:00:00Z`).toLocaleDateString(format, { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'UTC' })).join(' – ')
   const searchAlternative = (change: AlternativeSearch) => {
     if (loading) return
     if (change.origin) setOrigin(change.origin)
@@ -385,6 +411,11 @@ export default function Home() {
             </fieldset>
             {loading && <button type="button" onClick={() => activeSearch.current?.abort()} className="secondary-button">{t('search.cancel')}</button>}
             {promptWarning && <p role="status" className="notice notice-warning">{promptWarning}</p>}
+            {weekendChoice && <div role="group" aria-labelledby="weekend-question" className="weekend-choice">
+              <p id="weekend-question">{t('weekend.question')}</p>
+              <button type="button" className="secondary-button" onClick={() => pickWeekend(weekendChoice.thisWeekend)}>{t('weekend.this', { range: weekendLabel(weekendChoice.thisWeekend) })}</button>
+              <button type="button" className="secondary-button" onClick={() => pickWeekend(weekendChoice.nextWeekend)}>{t('weekend.next', { range: weekendLabel(weekendChoice.nextWeekend) })}</button>
+            </div>}
             {error && <p id="search-error" ref={errorSummary} tabIndex={-1} role="alert" className="notice">{localizeError(error, locale, t)}</p>}
             <p role="status" aria-atomic="true" className="loading-state">{loading ? t(searchFlights && searchHotels ? 'search.searchingBoth' : searchFlights ? 'search.searchingFlights' : 'search.searchingHotels') : flightDone || hotelDone ? [t('search.done'), ...(flightDone ? [t('search.doneFlights', { n: flightResults.length })] : []), ...(hotelDone ? [t('search.doneHotels', { n: hotelResults.length })] : [])].join(' ') : ''}</p>
             {flightError && <p role="alert" className="notice">{t('search.flightsLabel')}: {localizeError(flightError, locale, t)}</p>}
