@@ -15,7 +15,6 @@ import FlexibleDates from '@/components/FlexibleDates'
 import BestTime from '@/components/BestTime'
 import PriceWatchList from '@/components/PriceWatchList'
 import TripPlanner from '@/components/TripPlanner'
-import FlightDeals from '@/components/FlightDeals'
 import Tours, { type ToursQuery } from '@/components/Tours'
 import TripExtras from '@/components/TripExtras'
 import { usePriceWatch } from '@/components/usePriceWatch'
@@ -462,7 +461,6 @@ export default function Home() {
       </div>)}</div>}
     </section>}
     {/* For one traveller Aviasales prices are part of the flight list; for more, per person here. */}
-    {searchedTrip && flightDone && searchedTrip.people > 1 && <FlightDeals trip={searchedTrip}/>}
     {hotelResults.length > 0 && <section className="section-wrap" aria-labelledby="hotels-title">
       <div className="section-heading"><h2 id="hotels-title">{hotelResults.length === 1 ? t('hotels.titleOne') : t('hotels.title', { count: hotelResults.length })}</h2><p>{t('hotels.subtitle')}</p></div>
       <HotelResultsControls hotels={hotelResults} filters={hotelFilters} onFilters={value => { setHotelFilters(value); setHotelLimit(HOTEL_PAGE) }} sort={hotelSort} onSort={setHotelSort} shown={Math.min(hotelLimit, sortedHotels.length)} filtered={sortedHotels.length}/>

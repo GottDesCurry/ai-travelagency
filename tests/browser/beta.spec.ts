@@ -484,7 +484,7 @@ test('price check explains the cheapest offer and searches another airport; with
  await expect.poll(()=>flightQueries.length).toBe(3)
  expect(flightQueries[2]).toContain('origin=BSL')
 })
-test('flexible dates show cached prices for ±3 days and the cheapest months, also without flights on the searched day',async({page},testInfo)=>{
+test('flexible dates compare cached prices in % (no unbookable amount) for ±3 days and the cheapest months, also without flights on the searched day',async({page},testInfo)=>{
  const flightQueries:string[]=[];const flexQueries:string[]=[]
  await page.route('**/api/flights-aggregated?*',route=>{flightQueries.push(new URL(route.request().url()).search);return route.fulfill({json:[]})})
  const link='https://www.aviasales.com/search/x?marker=1'
@@ -496,13 +496,14 @@ test('flexible dates show cached prices for ±3 days and the cheapest months, al
  await fillTrip(page);await page.getByLabel('Hotels suchen').uncheck()
  await page.getByRole('button',{name:/Suche starten/}).click()
  const flexible=page.getByRole('region',{name:'Günstiger an einem anderen Tag?'})
- await expect(flexible.getByRole('group',{name:'Tiefstpreise pro Abflugtag'})).toContainText('CHF 61')
+ const days=flexible.getByRole('group',{name:'Tiefstpreise pro Abflugtag'})
+ await expect(days).toContainText('+56 %');await expect(days).toContainText('günstigster Tag');await expect(days).not.toContainText('CHF')
  await expect(flexible.getByRole('group',{name:'Tiefstpreise pro Monat'})).toContainText('günstigster Monat')
  await expect(flexible).toContainText('Hin und zurück, 4 Nächte')
- await expect(flexible).toContainText('pro Person')
+ await expect(flexible).toContainText('Vergleich in % zum günstigsten Tag')
  expect(flexQueries.length).toBe(1);expect(flexQueries[0]).toContain('date=2099-01-01')
  await flexible.screenshot({path:testInfo.outputPath('flexible-dates.png')})
- await flexible.getByRole('button',{name:/CHF 44/}).click()
+ await flexible.getByRole('button',{name:/Feb. 2099/}).click()
  await expect.poll(()=>flightQueries.length).toBe(2)
  expect(flightQueries[1]).toContain('date=2099-02-10');expect(flightQueries[1]).toContain('returnDate=2099-02-14')
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy()
@@ -585,7 +586,8 @@ test('one sentence becomes a whole trip from real offers and goes into «Meine R
  await planner.getByRole('button',{name:'Reise planen'}).click()
  await expect(planner).toContainText('Lissabon')
  expect(ideasBody).toEqual({wish:'4 Tage Sonne im März, unter 600 CHF ab Zürich',origin:'ZRH',people:1,language:'de'})
- await expect(planner).toContainText('Hin- und Rückflug ab CHF 180 pro Person · Flug passt ins Budget')
+ // Cached prices only choose the ideas: no amount, a live check instead.
+ await expect(planner.getByRole('button',{name:'Live-Preis prüfen'}).first()).toBeVisible();await expect(planner).not.toContainText('ab CHF 180')
  await expect(planner).toContainText('Nicht im Wunsch genannt, deshalb angenommen: Anzahl Reisende.')
  await planner.screenshot({path:testInfo.outputPath('trip-planner-ideas.png')})
  await planner.getByRole('button',{name:'Reise zusammenstellen'}).first().click()
@@ -626,7 +628,7 @@ test('when the AI is down the planner shows the cheapest real trips and says so'
  await planner.getByRole('button',{name:'Reise planen'}).click()
  await expect(planner).toContainText('Die KI ist gerade nicht erreichbar. Hier sind die günstigsten echten Hin- und Rückflüge ab ZRH im Reisemonat.')
  await expect(planner).toContainText('Einer der günstigsten Hin- und Rückflüge in diesem Monat.')
- await expect(planner).toContainText('Hin- und Rückflug ab CHF 150 pro Person · Flug passt ins Budget')
+ await expect(planner.getByRole('button',{name:'Live-Preis prüfen'}).first()).toBeVisible();await expect(planner).not.toContainText('ab CHF 150')
  await expect(planner.getByRole('button',{name:'Reise zusammenstellen'})).toBeEnabled()
 })
 test('without the AI choice the planner still builds a package by fixed rules',async({page})=>{
@@ -802,7 +804,8 @@ test('weekend trips: Fri/Sat out, Sun/Mon back, real cached prices and prefilled
  const params=new URL(requests[0]).searchParams
  expect(params.get('budget')).toBe('200'); expect(params.get('weekend')).toBe('all'); expect(params.get('origin')).toBe('ZRH')
  await expect(page.locator('.weekend-card')).toHaveCount(2)
- await expect(page.locator('.weekend-card').first()).toContainText('CHF 89')
+ await expect(page.locator('.weekend-card').first()).not.toContainText('CHF 89')
+ await expect(page.locator('.weekend-card').first().getByRole('button',{name:'Live-Preis prüfen'})).toBeVisible()
  await expect(page.locator('.weekend-card').first()).toContainText('18:05')
  await expect(page.getByText('4 weitere Ziele liegen über deinem Budget.')).toBeVisible()
  await expect(page.getByText(/in den letzten 7 Tagen bei Aviasales/)).toBeVisible()
@@ -829,7 +832,16 @@ test('destinations for a budget: real prices only, budget filter and prefilled s
  await expect(page.getByText('2 Ziele ab Zürich')).toBeVisible()
  expect(new URL(requests[0]).searchParams.get('budget')).toBe('150')
  await expect(page.locator('.explore-card')).toHaveCount(2)
- await expect(page.locator('.explore-card').first()).toContainText('CHF 79')
+ // The cached CHF 79 only picks the destination; the number shown comes from a live check.
+ await expect(page.locator('.explore-card').first()).not.toContainText('CHF 79')
+ let liveQuery=''
+ await page.route('**/api/live-price?*',route=>{liveQuery=route.request().url();return route.fulfill({json:{status:'live',price:112,currency:'CHF',roundTrip:true,airline:'Vueling',stops:0,checkedAt:new Date().toISOString(),link:'https://www.google.com/travel/flights?hl=de&tfs=abc'}})})
+ await page.locator('.explore-card').first().getByRole('button',{name:'Live-Preis prüfen'}).click()
+ await expect(page.locator('.explore-card').first()).toContainText('CHF 112 pro Person, hin und zurück')
+ await expect(page.locator('.explore-card').first()).toContainText('Live bei Google Flights, Vueling, Direktflug')
+ await expect(page.locator('.explore-card').first().getByRole('link',{name:'Bei Google Flights buchen'})).toHaveAttribute('href','https://www.google.com/travel/flights?hl=de&tfs=abc')
+ const asked=new URL(liveQuery).searchParams
+ expect([asked.get('origin'),asked.get('destination'),asked.get('date'),asked.get('returnDate')]).toEqual(['ZRH','BCN','2099-01-10','2099-01-14'])
  await expect(page.getByText('3 weitere Ziele liegen über deinem Budget.')).toBeVisible()
  await expect(page.getByText(/in den letzten 7 Tagen bei Aviasales/)).toBeVisible()
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy()
