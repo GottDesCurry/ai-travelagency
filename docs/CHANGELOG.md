@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-15 – Reiseziel-Seiten für Google
+
+- Neue Seiten «Reisen nach Barcelona» für alle 50 Ziele der Routenseiten in Deutsch, Französisch, Italienisch und Englisch (`/reisen/…`, `/fr/voyages/…`, `/it/viaggi/…`, `/en/travel/…`) plus Übersicht nach Land. Flugpreise ab Zürich/Genf/Basel, günstigster Monat, Wochenend-Ideen, Viator-Aktivitäten, Hotel-Suche. Nur Daten aus dem Aviasales-Zwischenspeicher und von Viator (gleicher Cache wie die Routenseiten), nie RapidAPI/SerpApi, ohne Daten keine Preise.
+- hreflang, Canonical, Sitemap, Brotkrumen; Sprachumschalter springt aufs gleiche Ziel. Links von Routenseiten, Footer und Startseite. Routen-URLs unverändert.
+
 ## 2026-12-12 – Beste Reisezeit pro Strecke
 
 - Nach jeder Flugsuche neuer Bereich «Wann fliegst du am günstigsten?» (`src/components/BestTime.tsx`). Auf Knopfdruck lädt `/api/best-time` die günstigsten gespeicherten Aviasales-Preise pro Abflugtag für diesen und die nächsten drei Monate (4 Aufrufe `grouped_prices?group_by=departure_at`, gleiche Reisedauer wie die Suche; ohne Treffer Rückfall auf die Monatsliste `prices_for_dates`). Gratis, kein SerpApi-/RapidAPI-Kontingent, 1 Stunde zwischengespeichert.

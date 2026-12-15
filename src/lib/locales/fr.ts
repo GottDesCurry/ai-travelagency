@@ -17,6 +17,7 @@ export const fr: Messages = {
   'footer.nav': 'Informations et mentions légales',
   'footer.help': 'Aide et support',
   'footer.routes': 'Routes aériennes populaires',
+  'footer.destinations': 'Destinations de A à Z',
   'footer.imprint': 'Mentions légales',
   'footer.privacy': 'Protection des données',
   'footer.privacySettings': 'Paramètres de confidentialité',

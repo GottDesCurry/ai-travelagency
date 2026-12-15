@@ -111,23 +111,72 @@ export function searchHref(route: SeoRoute): string {
   return `/?von=${route.origin.code}&nach=${route.destination.code}#reise-suche`
 }
 
-/** Page language of a route page or route overview, or null for every other path. */
-export function seoPageLang(pathname: string): SeoLang | null {
-  for (const lang of SEO_LANGS) if (pathname === SEO_BASE[lang] || pathname.startsWith(`${SEO_BASE[lang]}/`)) return lang
+// ---- Destination pages («Reisen nach Barcelona»): every destination of a route ----
+
+/** Where the destination pages of each language live. */
+export const DEST_BASE: Record<SeoLang, string> = { de: '/reisen', fr: '/fr/voyages', it: '/it/viaggi', en: '/en/travel' }
+
+/** Destinations with at least one route page, in catalogue order. */
+export const SEO_DESTINATIONS: readonly SeoCity[] = Array.from(new Map(SEO_ROUTES.map(route => [route.destination.code, route.destination])).values())
+
+export const destinationSlug = (place: SeoCity, lang: SeoLang): string => slugify(cityName(place, lang))
+export const destinationPath = (place: SeoCity, lang: SeoLang): string => `${DEST_BASE[lang]}/${destinationSlug(place, lang)}`
+
+const destinationsBySlug: Record<SeoLang, Map<string, SeoCity>> = { de: new Map(), fr: new Map(), it: new Map(), en: new Map() }
+for (const lang of SEO_LANGS) for (const place of SEO_DESTINATIONS) destinationsBySlug[lang].set(destinationSlug(place, lang), place)
+
+export function destinationBySlug(slug: string, lang: SeoLang = 'de'): SeoCity | null {
+  return destinationsBySlug[lang].get(slug) ?? null
+}
+/** Route pages to a destination, in the order of the origins (Zurich, Geneva, Basel). */
+export const routesTo = (place: SeoCity): SeoRoute[] => SEO_ROUTES.filter(route => route.destination.code === place.code)
+/** Destination page of a route's destination. */
+export const destinationOf = (route: SeoRoute): SeoCity => route.destination
+/** Other destinations: same country first, then the next ones in the catalogue. */
+export function relatedDestinations(place: SeoCity, limit = 8): SeoCity[] {
+  const others = SEO_DESTINATIONS.filter(other => other.code !== place.code)
+  const index = SEO_DESTINATIONS.indexOf(place)
+  const next = [...SEO_DESTINATIONS.slice(index + 1), ...SEO_DESTINATIONS.slice(0, Math.max(index, 0))].filter(other => other.code !== place.code)
+  const sameCountry = others.filter(other => other.country === place.country)
+  return [...sameCountry, ...next.filter(other => !sameCountry.includes(other))].slice(0, limit)
+}
+/** The normal search with only the destination filled in (origin and dates are the visitor's). */
+export const destinationSearchHref = (place: SeoCity): string => `/?nach=${place.code}#reise-suche`
+
+type SeoSection = 'routes' | 'destinations'
+const SECTION_BASE: Record<SeoSection, Record<SeoLang, string>> = { routes: SEO_BASE, destinations: DEST_BASE }
+function seoPage(pathname: string): { lang: SeoLang; section: SeoSection } | null {
+  for (const section of ['routes', 'destinations'] as const) for (const lang of SEO_LANGS) {
+    const base = SECTION_BASE[section][lang]
+    if (pathname === base || pathname.startsWith(`${base}/`)) return { lang, section }
+  }
   return null
 }
+
+/** Page language of a route or destination page (or their overviews), or null for every other path. */
+export function seoPageLang(pathname: string): SeoLang | null {
+  return seoPage(pathname)?.lang ?? null
+}
 /**
- * The same route page (or overview) in another interface language; Spanish and Dutch get the
- * English page. Null when the path is not a route page.
+ * The same route or destination page (or overview) in another interface language; Spanish and
+ * Dutch get the English page. Null when the path is not such a page.
  */
 export function seoPathFor(pathname: string, locale: string): string | null {
-  const from = seoPageLang(pathname)
-  if (!from) return null
+  const page = seoPage(pathname)
+  if (!page) return null
+  const { lang: from, section } = page
   const to: SeoLang = isSeoLang(locale) ? locale : 'en'
-  const slug = pathname.slice(SEO_BASE[from].length + 1)
-  if (!slug) return SEO_BASE[to]
+  const base = SECTION_BASE[section]
+  const slug = pathname.slice(base[from].length + 1)
+  if (!slug) return base[to]
+  if (section === 'destinations') {
+    const place = destinationBySlug(slug, from)
+    return place ? destinationPath(place, to) : base[to]
+  }
   const route = routeBySlug(slug, from)
-  return route ? routePath(route, to) : SEO_BASE[to]
+  return route ? routePath(route, to) : base[to]
 }
 /** Overview page for an interface language (Spanish and Dutch: English). */
 export const seoHubFor = (locale: string): string => SEO_BASE[isSeoLang(locale) ? locale : 'en']
+/** Destination overview for an interface language (Spanish and Dutch: English). */
+export const destinationHubFor = (locale: string): string => DEST_BASE[isSeoLang(locale) ? locale : 'en']
