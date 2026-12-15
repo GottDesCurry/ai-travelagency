@@ -1,5 +1,5 @@
 import { record } from './flight-offers'
-import { withMarker } from './affiliate'
+import { cachedAviasalesLink } from './affiliate'
 
 // Prices for the route landing pages (routes and names: seo-catalog.ts). Every price comes from
 // the Aviasales cache (Travelpayouts Data API); without data the page says so and shows none.
@@ -56,13 +56,8 @@ export function normalizeMonthPrices(payload: unknown, origin: string, destinati
     if (typeof item.departure_at !== 'string' || !DAY.test(item.departure_at) || !Number.isFinite(Date.parse(item.departure_at))) continue
     const date = item.departure_at.slice(0, 10)
     if (date < today) continue
-    if (typeof item.link !== 'string' || !item.link.startsWith('/') || item.link.startsWith('//')) continue
-    let link: string
-    try {
-      const url = new URL(item.link, AVIASALES)
-      if (url.origin !== AVIASALES) continue
-      link = withMarker(url.href, marker)
-    } catch { continue }
+    const link = cachedAviasalesLink(item.link, marker, today)
+    if (!link) continue
     const airline = typeof item.airline === 'string' && /^[A-Z0-9]{2}$/.test(item.airline) ? item.airline : ''
     const known = byDay.get(date)
     if (!known || price < known.price) byDay.set(date, { date, price, currency, airline, transfers, link })

@@ -5,7 +5,7 @@ import type { Destination } from './advisor'
 
 // «Reiseziele für dein Budget»: from one origin, the cheapest cached round trips (Aviasales
 // Data API, free) to every destination in our airport list, for one month or the next few
-// months. Prices are what Aviasales users found in the last 48 hours, per adult, flight only.
+// months. Prices are what Aviasales users found in the last 7 days, per adult, flight only.
 // Nothing is estimated: a destination without a cached price is simply not shown.
 
 export const EXPLORE_NIGHTS = [2, 3, 4, 5, 7, 10, 14] as const

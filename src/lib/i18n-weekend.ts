@@ -20,13 +20,14 @@ const weekendDe = {
   loading: 'Suche die günstigsten Wochenend-Trips …',
   error: 'Die Preise sind gerade nicht erreichbar. Bitte später nochmals versuchen.',
   notConfigured: 'Die Preisquelle ist noch nicht eingerichtet.',
-  empty: 'Für diese Wochenenden haben Reisende in den letzten 48 Stunden keine Preise gefunden. Versuche «Alle Wochenenden» oder einen anderen Abflugort.',
+  empty: 'Für diese Wochenenden haben Reisende in den letzten 7 Tagen keine Preise gefunden. Versuche «Alle Wochenenden» oder einen anderen Abflugort.',
   emptyBudget: 'Kein Trip liegt in deinem Budget. {n} Ziele sind teurer: Erhöhe das Budget oder wähle «Ohne Limit».',
   countOne: '1 Wochenend-Ziel ab {origin}',
   count: '{n} Wochenend-Ziele ab {origin}',
   above: '{n} weitere Ziele liegen über deinem Budget.',
   rule: 'Hinflug am Freitag oder Samstag, Rückflug am Sonntag oder Montag.',
   priceFrom: 'ab {amount}',
+  found: 'Preis gefunden am {date}',
   priceNote: 'Flug hin und zurück, pro Person',
   stay: '{from} → {to} · {nights}',
   night: '1 Nacht',
@@ -35,7 +36,7 @@ const weekendDe = {
   searchLabel: 'Flüge und Hotels nach {city} suchen',
   view: 'Preis bei Aviasales ansehen',
   partner: 'Partnerlink',
-  cachedNote: 'Preise, die Reisende in den letzten 48 Stunden bei Aviasales gefunden haben. Nur Flug, ohne Hotel. Sie können sich geändert haben: Den aktuellen Preis siehst du in der Suche oder beim Anbieter.',
+  cachedNote: 'Preise, die Reisende in den letzten 7 Tagen bei Aviasales gefunden haben. Nur Flug, ohne Hotel. Sie können sich geändert haben: Den aktuellen Preis siehst du in der Suche oder beim Anbieter.',
 } as const
 
 export type WeekendKey = keyof typeof weekendDe
@@ -59,13 +60,14 @@ const weekendEn: WeekendMessages = {
   loading: 'Finding the cheapest weekend trips …',
   error: 'Prices are unavailable right now. Please try again later.',
   notConfigured: 'The price source is not set up yet.',
-  empty: 'Travellers found no prices for these weekends in the last 48 hours. Try «All weekends» or another departure airport.',
+  empty: 'Travellers found no prices for these weekends in the last 7 days. Try «All weekends» or another departure airport.',
   emptyBudget: 'No trip fits your budget. {n} destinations cost more: raise the budget or choose «No limit».',
   countOne: '1 weekend destination from {origin}',
   count: '{n} weekend destinations from {origin}',
   above: '{n} more destinations are above your budget.',
   rule: 'Outbound on Friday or Saturday, return on Sunday or Monday.',
   priceFrom: 'from {amount}',
+  found: 'Price found on {date}',
   priceNote: 'Return flight, per person',
   stay: '{from} → {to} · {nights}',
   night: '1 night',
@@ -74,7 +76,7 @@ const weekendEn: WeekendMessages = {
   searchLabel: 'Search flights and hotels to {city}',
   view: 'See price on Aviasales',
   partner: 'Partner link',
-  cachedNote: 'Prices travellers found on Aviasales in the last 48 hours. Flight only, no hotel. They may have changed: you see the current price in the search or at the provider.',
+  cachedNote: 'Prices travellers found on Aviasales in the last 7 days. Flight only, no hotel. They may have changed: you see the current price in the search or at the provider.',
 }
 
 const weekendNl: WeekendMessages = {
@@ -95,13 +97,14 @@ const weekendNl: WeekendMessages = {
   loading: 'De goedkoopste weekendtrips zoeken …',
   error: 'De prijzen zijn nu niet bereikbaar. Probeer het later opnieuw.',
   notConfigured: 'De prijsbron is nog niet ingesteld.',
-  empty: 'Reizigers vonden de afgelopen 48 uur geen prijzen voor deze weekenden. Probeer «Alle weekenden» of een andere vertrekluchthaven.',
+  empty: 'Reizigers vonden de afgelopen 7 dagen geen prijzen voor deze weekenden. Probeer «Alle weekenden» of een andere vertrekluchthaven.',
   emptyBudget: 'Geen trip past in je budget. {n} bestemmingen zijn duurder: verhoog het budget of kies «Geen limiet».',
   countOne: '1 weekendbestemming vanaf {origin}',
   count: '{n} weekendbestemmingen vanaf {origin}',
   above: 'Nog {n} bestemmingen liggen boven je budget.',
   rule: 'Heenvlucht op vrijdag of zaterdag, terugvlucht op zondag of maandag.',
   priceFrom: 'vanaf {amount}',
+  found: 'Prijs gevonden op {date}',
   priceNote: 'Vlucht heen en terug, per persoon',
   stay: '{from} → {to} · {nights}',
   night: '1 nacht',
@@ -110,7 +113,7 @@ const weekendNl: WeekendMessages = {
   searchLabel: 'Vluchten en hotels naar {city} zoeken',
   view: 'Prijs bekijken bij Aviasales',
   partner: 'Partnerlink',
-  cachedNote: 'Prijzen die reizigers de afgelopen 48 uur bij Aviasales vonden. Alleen vlucht, zonder hotel. Ze kunnen veranderd zijn: de actuele prijs zie je in de zoekopdracht of bij de aanbieder.',
+  cachedNote: 'Prijzen die reizigers de afgelopen 7 dagen bij Aviasales vonden. Alleen vlucht, zonder hotel. Ze kunnen veranderd zijn: de actuele prijs zie je in de zoekopdracht of bij de aanbieder.',
 }
 
 const weekendFr: WeekendMessages = {
@@ -131,13 +134,14 @@ const weekendFr: WeekendMessages = {
   loading: 'Recherche des escapades les moins chères …',
   error: 'Les prix ne sont pas disponibles pour le moment. Réessaie plus tard.',
   notConfigured: 'La source des prix n’est pas encore configurée.',
-  empty: 'Les voyageurs n’ont trouvé aucun prix pour ces week-ends ces 48 dernières heures. Essaie « Tous les week-ends » ou un autre aéroport de départ.',
+  empty: 'Les voyageurs n’ont trouvé aucun prix pour ces week-ends ces 7 derniers jours. Essaie « Tous les week-ends » ou un autre aéroport de départ.',
   emptyBudget: 'Aucune escapade ne rentre dans ton budget. {n} destinations coûtent plus : augmente le budget ou choisis « Sans limite ».',
   countOne: '1 destination week-end au départ de {origin}',
   count: '{n} destinations week-end au départ de {origin}',
   above: '{n} autres destinations dépassent ton budget.',
   rule: 'Aller le vendredi ou le samedi, retour le dimanche ou le lundi.',
   priceFrom: 'dès {amount}',
+  found: 'Prix trouvé le {date}',
   priceNote: 'Vol aller-retour, par personne',
   stay: '{from} → {to} · {nights}',
   night: '1 nuit',
@@ -146,7 +150,7 @@ const weekendFr: WeekendMessages = {
   searchLabel: 'Chercher vols et hôtels pour {city}',
   view: 'Voir le prix sur Aviasales',
   partner: 'Lien partenaire',
-  cachedNote: 'Prix trouvés par des voyageurs sur Aviasales ces 48 dernières heures. Vol seulement, sans hôtel. Ils peuvent avoir changé : le prix actuel s’affiche dans la recherche ou chez le prestataire.',
+  cachedNote: 'Prix trouvés par des voyageurs sur Aviasales ces 7 derniers jours. Vol seulement, sans hôtel. Ils peuvent avoir changé : le prix actuel s’affiche dans la recherche ou chez le prestataire.',
 }
 
 const weekendIt: WeekendMessages = {
@@ -167,13 +171,14 @@ const weekendIt: WeekendMessages = {
   loading: 'Cerco i viaggi nel weekend più economici …',
   error: 'I prezzi non sono disponibili al momento. Riprova più tardi.',
   notConfigured: 'La fonte dei prezzi non è ancora configurata.',
-  empty: 'Nelle ultime 48 ore i viaggiatori non hanno trovato prezzi per questi weekend. Prova «Tutti i weekend» o un altro aeroporto di partenza.',
+  empty: 'Negli ultimi 7 giorni i viaggiatori non hanno trovato prezzi per questi weekend. Prova «Tutti i weekend» o un altro aeroporto di partenza.',
   emptyBudget: 'Nessun viaggio rientra nel tuo budget. {n} mete costano di più: aumenta il budget o scegli «Senza limite».',
   countOne: '1 meta per il weekend da {origin}',
   count: '{n} mete per il weekend da {origin}',
   above: 'Altre {n} mete superano il tuo budget.',
   rule: 'Andata venerdì o sabato, ritorno domenica o lunedì.',
   priceFrom: 'da {amount}',
+  found: 'Prezzo trovato il {date}',
   priceNote: 'Volo andata e ritorno, a persona',
   stay: '{from} → {to} · {nights}',
   night: '1 notte',
@@ -182,7 +187,7 @@ const weekendIt: WeekendMessages = {
   searchLabel: 'Cerca voli e hotel per {city}',
   view: 'Vedi il prezzo su Aviasales',
   partner: 'Link partner',
-  cachedNote: 'Prezzi trovati dai viaggiatori su Aviasales nelle ultime 48 ore. Solo volo, senza hotel. Potrebbero essere cambiati: il prezzo attuale lo vedi nella ricerca o presso il fornitore.',
+  cachedNote: 'Prezzi trovati dai viaggiatori su Aviasales negli ultimi 7 giorni. Solo volo, senza hotel. Potrebbero essere cambiati: il prezzo attuale lo vedi nella ricerca o presso il fornitore.',
 }
 
 const weekendEs: WeekendMessages = {
@@ -203,13 +208,14 @@ const weekendEs: WeekendMessages = {
   loading: 'Buscando las escapadas más baratas …',
   error: 'Los precios no están disponibles ahora. Inténtalo más tarde.',
   notConfigured: 'La fuente de precios aún no está configurada.',
-  empty: 'En las últimas 48 horas los viajeros no encontraron precios para estos fines de semana. Prueba «Todos los fines de semana» u otro aeropuerto de salida.',
+  empty: 'En los últimos 7 días los viajeros no encontraron precios para estos fines de semana. Prueba «Todos los fines de semana» u otro aeropuerto de salida.',
   emptyBudget: 'Ninguna escapada cabe en tu presupuesto. {n} destinos cuestan más: sube el presupuesto o elige «Sin límite».',
   countOne: '1 destino de fin de semana desde {origin}',
   count: '{n} destinos de fin de semana desde {origin}',
   above: 'Otros {n} destinos superan tu presupuesto.',
   rule: 'Ida el viernes o el sábado, vuelta el domingo o el lunes.',
   priceFrom: 'desde {amount}',
+  found: 'Precio encontrado el {date}',
   priceNote: 'Vuelo de ida y vuelta, por persona',
   stay: '{from} → {to} · {nights}',
   night: '1 noche',
@@ -218,7 +224,7 @@ const weekendEs: WeekendMessages = {
   searchLabel: 'Buscar vuelos y hoteles a {city}',
   view: 'Ver precio en Aviasales',
   partner: 'Enlace de socio',
-  cachedNote: 'Precios que los viajeros encontraron en Aviasales en las últimas 48 horas. Solo vuelo, sin hotel. Pueden haber cambiado: el precio actual aparece en la búsqueda o en el proveedor.',
+  cachedNote: 'Precios que los viajeros encontraron en Aviasales en los últimos 7 días. Solo vuelo, sin hotel. Pueden haber cambiado: el precio actual aparece en la búsqueda o en el proveedor.',
 }
 
 export const WEEKEND_MESSAGES: Record<Locale, WeekendMessages> = { de: weekendDe, en: weekendEn, nl: weekendNl, fr: weekendFr, it: weekendIt, es: weekendEs }

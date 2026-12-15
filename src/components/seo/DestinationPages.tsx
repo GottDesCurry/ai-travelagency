@@ -9,7 +9,7 @@ import { cheapestDays, cheapestPerMonth, weekendDepartures, type RoutePrice } fr
 import { ROUTE_TEXTS } from '@/lib/seo-texts'
 import { destinationTours, routePrices } from '@/lib/route-data'
 import { siteUrl } from '@/lib/site'
-import { dayLabel, languages, money, monthLabel, OtherLanguages } from './RoutePages'
+import { dayLabel, foundCell, languages, money, monthLabel, OtherLanguages } from './RoutePages'
 
 // Destination pages («Reisen nach Barcelona») in German (/reisen), French (/fr/voyages), Italian
 // (/it/viaggi) and English (/en/travel). They reuse the cached route prices (same cache as the
@@ -87,7 +87,7 @@ export async function DestinationLanding({ lang, params }: { lang: SeoLang } & D
           const month = cheapestPerMonth(entry.prices).sort((a, b) => a.cheapest.price - b.cheapest.price)[0]
           return <tr key={route.key}>
             <th scope="row">{from} ({route.origin.code})</th>
-            <td>{lowest ? <>{shared.from(money(lowest, format))}<br/><span className="price-note">{dayLabel(lowest.date, format)} · {shared.stops(lowest.transfers)}</span></> : text.noPrice}</td>
+            <td>{lowest ? <>{shared.from(money(lowest, format))}<br/><span className="price-note">{dayLabel(lowest.date, format)} · {shared.stops(lowest.transfers)} · {shared.thFound} {foundCell(lowest.link, format)}</span></> : text.noPrice}</td>
             <td>{month ? monthLabel(month.month, format) : '–'}</td>
             <td><Link href={routePath(route, lang)} className="text-link">{text.routeLink(from, to)}</Link></td>
           </tr>

@@ -22,6 +22,7 @@ export interface RouteTexts {
   thPrice: string
   thStops: string
   thAirline: string
+  thFound: string
   thLink: string
   viewAviasales: string
   stops: (count: number) => string
@@ -60,10 +61,10 @@ export const ROUTE_TEXTS: Record<SeoLang, RouteTexts> = {
     searchButton: (from, to) => `Flüge ${from}–${to} suchen`,
     monthsEyebrow: 'Preise nach Monat', monthsTitle: to => `Wann ist der Flug nach ${to} günstig?`,
     daysTitle: 'Günstigste Abflugtage (einfache Strecke)',
-    thDeparture: 'Abflug', thPrice: 'Preis pro Person', thStops: 'Umstiege', thAirline: 'Airline', thLink: 'Link',
+    thDeparture: 'Abflug', thPrice: 'Preis pro Person', thStops: 'Umstiege', thAirline: 'Airline', thFound: 'Gefunden am', thLink: 'Link',
     viewAviasales: 'Bei Aviasales ansehen',
     stops: count => count === 0 ? 'Direktflug' : count === 1 ? '1 Umstieg' : `${count} Umstiege`,
-    note: checkedAt => `Zwischengespeicherte Preise von Aviasales für eine erwachsene Person, einfache Strecke${checkedAt ? `, abgefragt am ${checkedAt}` : ''}. Preise ändern sich laufend; der aktuelle Preis steht beim Anbieter.`,
+    note: checkedAt => `Preise, die Reisende in den letzten 7 Tagen bei Aviasales gefunden haben (Spalte «Gefunden am»), für eine erwachsene Person, einfache Strecke${checkedAt ? `; zuletzt abgefragt am ${checkedAt}` : ''}. Preise ändern sich laufend; der aktuelle Preis steht beim Anbieter.`,
     disclosure: 'Werbehinweis',
     noPrices: 'Für diese Strecke liegen gerade keine zwischengespeicherten Preise vor. Die Suche zeigt dir aktuelle Angebote für deine Reisedaten.',
     tipsEyebrow: 'Tipps', tipsTitle: to => `Günstig nach ${to} fliegen`,
@@ -95,10 +96,10 @@ export const ROUTE_TEXTS: Record<SeoLang, RouteTexts> = {
     searchButton: (from, to) => `Rechercher des vols ${from}–${to}`,
     monthsEyebrow: 'Prix par mois', monthsTitle: to => `Quand le vol pour ${to} est-il bon marché ?`,
     daysTitle: 'Jours de départ les moins chers (aller simple)',
-    thDeparture: 'Départ', thPrice: 'Prix par personne', thStops: 'Escales', thAirline: 'Compagnie', thLink: 'Lien',
+    thDeparture: 'Départ', thPrice: 'Prix par personne', thStops: 'Escales', thAirline: 'Compagnie', thFound: 'Trouvé le', thLink: 'Lien',
     viewAviasales: 'Voir sur Aviasales',
     stops: count => count === 0 ? 'Vol direct' : count === 1 ? '1 escale' : `${count} escales`,
-    note: checkedAt => `Prix en cache d'Aviasales pour un adulte, aller simple${checkedAt ? `, consultés le ${checkedAt}` : ''}. Les prix changent en permanence ; le prix actuel est indiqué chez le fournisseur.`,
+    note: checkedAt => `Prix trouvés par des voyageurs sur Aviasales ces 7 derniers jours (colonne « Trouvé le »), pour un adulte, aller simple${checkedAt ? ` ; dernière consultation le ${checkedAt}` : ''}. Les prix changent en permanence ; le prix actuel est indiqué chez le fournisseur.`,
     disclosure: 'Publicité',
     noPrices: "Aucun prix en cache n'est disponible pour ce trajet en ce moment. La recherche te montre les offres actuelles pour tes dates.",
     tipsEyebrow: 'Conseils', tipsTitle: to => `Voler pas cher vers ${to}`,
@@ -130,10 +131,10 @@ export const ROUTE_TEXTS: Record<SeoLang, RouteTexts> = {
     searchButton: (from, to) => `Cerca voli ${from}–${to}`,
     monthsEyebrow: 'Prezzi per mese', monthsTitle: to => `Quando conviene volare a ${to}?`,
     daysTitle: 'Giorni di partenza più economici (solo andata)',
-    thDeparture: 'Partenza', thPrice: 'Prezzo a persona', thStops: 'Scali', thAirline: 'Compagnia', thLink: 'Link',
+    thDeparture: 'Partenza', thPrice: 'Prezzo a persona', thStops: 'Scali', thAirline: 'Compagnia', thFound: 'Trovato il', thLink: 'Link',
     viewAviasales: 'Vedi su Aviasales',
     stops: count => count === 0 ? 'Volo diretto' : count === 1 ? '1 scalo' : `${count} scali`,
-    note: checkedAt => `Prezzi in cache di Aviasales per un adulto, solo andata${checkedAt ? `, rilevati il ${checkedAt}` : ''}. I prezzi cambiano di continuo; il prezzo attuale è indicato dal fornitore.`,
+    note: checkedAt => `Prezzi trovati dai viaggiatori su Aviasales negli ultimi 7 giorni (colonna «Trovato il»), per un adulto, solo andata${checkedAt ? `; ultimo controllo il ${checkedAt}` : ''}. I prezzi cambiano di continuo; il prezzo attuale è indicato dal fornitore.`,
     disclosure: 'Pubblicità',
     noPrices: 'Per questa tratta al momento non ci sono prezzi in cache. La ricerca ti mostra le offerte attuali per le tue date.',
     tipsEyebrow: 'Consigli', tipsTitle: to => `Volare a ${to} spendendo poco`,
@@ -165,10 +166,10 @@ export const ROUTE_TEXTS: Record<SeoLang, RouteTexts> = {
     searchButton: (from, to) => `Search flights ${from} to ${to}`,
     monthsEyebrow: 'Prices by month', monthsTitle: to => `When is it cheap to fly to ${to}?`,
     daysTitle: 'Cheapest departure days (one way)',
-    thDeparture: 'Departure', thPrice: 'Price per person', thStops: 'Stops', thAirline: 'Airline', thLink: 'Link',
+    thDeparture: 'Departure', thPrice: 'Price per person', thStops: 'Stops', thAirline: 'Airline', thFound: 'Found on', thLink: 'Link',
     viewAviasales: 'View on Aviasales',
     stops: count => count === 0 ? 'Direct flight' : count === 1 ? '1 stop' : `${count} stops`,
-    note: checkedAt => `Cached Aviasales prices for one adult, one way${checkedAt ? `, checked on ${checkedAt}` : ''}. Prices change all the time; the current price is shown by the provider.`,
+    note: checkedAt => `Prices travellers found on Aviasales in the last 7 days (column «Found on»), for one adult, one way${checkedAt ? `; last checked on ${checkedAt}` : ''}. Prices change all the time; the current price is shown by the provider.`,
     disclosure: 'Advertising notice',
     noPrices: 'There are no cached prices for this route right now. The search shows you current offers for your dates.',
     tipsEyebrow: 'Tips', tipsTitle: to => `Fly to ${to} for less`,

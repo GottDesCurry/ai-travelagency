@@ -1,10 +1,10 @@
 import { isoDuration, record, type FlightLeg, type FlightOffer } from './flight-offers'
 import { localAirportTime } from './airport-time'
-import { withMarker, type AviasalesQuery, type TravelpayoutsConfig } from './affiliate'
+import { cachedAviasalesLink, type AviasalesQuery, type TravelpayoutsConfig } from './affiliate'
 
 // Travelpayouts APIs (free with a partner account):
 // - Aviasales Data API v3 «prices_for_dates»: cheapest prices that Aviasales users found in
-//   the last 48 hours. Cached prices, per adult, not a live offer: always shown as such.
+//   the last 48 hours (docs; live links were up to 7 days old). Per adult, not a live offer.
 // - Partner link API «links/v1/create»: turns a brand link (e.g. booking.com) into a tracked link.
 // Field names follow the Travelpayouts help centre; not yet checked against the live API.
 const API = 'https://api.travelpayouts.com'
@@ -52,13 +52,8 @@ export function normalizeCachedPrices(payload: unknown, query: AviasalesQuery, m
     if (item.destination !== query.destination && item.destination_airport !== query.destination) continue
     if (day(item.departure_at) !== query.date) continue
     if (query.returnDate ? day(item.return_at) !== query.returnDate : item.return_at !== undefined && item.return_at !== null && item.return_at !== '') continue
-    if (typeof item.link !== 'string' || !item.link.startsWith('/') || item.link.startsWith('//')) continue
-    let link: string
-    try {
-      const url = new URL(item.link, AVIASALES)
-      if (url.origin !== AVIASALES) continue
-      link = withMarker(url.href, marker)
-    } catch { continue }
+    const link = cachedAviasalesLink(item.link, marker)
+    if (!link) continue
     const returnTransfers = count(item.return_transfers)
     result.push({
       price, currency, link, transfers,
@@ -128,13 +123,8 @@ export function cachedFlightOffers(payload: unknown, query: AviasalesQuery, mark
     const returnTransfers = count(item.return_transfers)
     const inbound = query.returnDate ? (returnTransfers === null ? null : cachedLeg(to, from, item.return_at, item.duration_back, returnTransfers, airline)) : null
     if (!outbound || (query.returnDate && !inbound)) continue
-    if (typeof item.link !== 'string' || !item.link.startsWith('/') || item.link.startsWith('//')) continue
-    let link: string
-    try {
-      const url = new URL(item.link, AVIASALES)
-      if (url.origin !== AVIASALES) continue
-      link = withMarker(url.href, marker)
-    } catch { continue }
+    const link = cachedAviasalesLink(item.link, marker)
+    if (!link) continue
     const flightNumber = typeof item.flight_number === 'string' || typeof item.flight_number === 'number' ? String(item.flight_number) : ''
     const id = `aviasales:${[from, to, outbound.departure.at, inbound?.departure.at ?? '', airline, flightNumber, price].join('|')}`
     if (ids.has(id)) continue

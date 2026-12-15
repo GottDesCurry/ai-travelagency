@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-15 – Preisprüfung: Alter der Aviasales-Preise ehrlich zeigen
+
+- Live-Stichprobe (Routenseite Zürich–Barcelona, /reiseziele ab ZRH): Preis, Währung (CHF), Datum, Strecke und 1 Person stimmen mit dem Aviasales-Link überein (`expected_price`, `expected_price_currency`, Suchpfad). Aber: Die Preise waren laut `search_date` im Link bis 7 Tage alt, die Seite schrieb «letzte 48 Stunden».
+- Neu: `cachedAviasalesLink` (src/lib/affiliate.ts) liest den Fundtag, verwirft Preise älter als 7 Tage (alle Aviasales-Quellen: Suche, Routen-/Zielseiten, Reiseziele, Wochenende, flexible Daten, Reiseplaner). Fundtag sichtbar auf Flugkarten, Routentabellen («Gefunden am»), Zielseiten, Reiseziele- und Wochenend-Karten. Texte «48 Stunden» in allen 6 Sprachen auf «7 Tage» berichtigt.
+
 ## 2026-12-15 – Reiseziel-Seiten für Google
 
 - Neue Seiten «Reisen nach Barcelona» für alle 50 Ziele der Routenseiten in Deutsch, Französisch, Italienisch und Englisch (`/reisen/…`, `/fr/voyages/…`, `/it/viaggi/…`, `/en/travel/…`) plus Übersicht nach Land. Flugpreise ab Zürich/Genf/Basel, günstigster Monat, Wochenend-Ideen, Viator-Aktivitäten, Hotel-Suche. Nur Daten aus dem Aviasales-Zwischenspeicher und von Viator (gleicher Cache wie die Routenseiten), nie RapidAPI/SerpApi, ohne Daten keine Preise.

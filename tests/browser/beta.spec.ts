@@ -716,7 +716,7 @@ test('partner links: Aviasales prices and Viator activities are marked, booking 
  await page.route('**/api/status',route=>route.fulfill({json:{search:true,ai:true,testMode:false,partners:{flightPrices:true,links:true,activities:true}}}))
  const legOf=(dep:string,arr:string,from:string,to:string)=>({duration:'PT1H35M',stops:0,departure:{iataCode:from,at:dep},arrival:{iataCode:to,at:arr},airline:'LX',airlineCode:'LX',segments:[{departure:{iataCode:from,at:dep},arrival:{iataCode:to,at:arr},airlineCode:'LX'}]})
  const out=legOf('2099-01-01T07:05:00','2099-01-01T08:40:00','ZRH','BER'),back=legOf('2099-01-05T18:40:00','2099-01-05T20:15:00','BER','ZRH')
- const aviasalesLink='https://www.aviasales.com/search/ZRH0101BER05011?t=abc&marker=123456'
+ const aviasalesLink=`https://www.aviasales.com/search/ZRH0101BER05011?t=abc&search_date=${new Date().toLocaleDateString('en-GB',{timeZone:'Europe/Zurich'}).replace(/\//g,'')}&marker=123456`
  await page.route('**/api/flights-aggregated?*',route=>route.fulfill({json:[{id:'aviasales:1',price:129,currency:'CHF',duration:out.duration,stops:0,departure:out.departure,arrival:out.arrival,airline:'LX',airlineCode:'LX',outboundLeg:out,returnLeg:back,bookingLink:aviasalesLink,provider:'aviasales',cached:true}]}))
  let dealsAsked=false
  await page.route('**/api/flight-deals?*',route=>{dealsAsked=true;return route.fulfill({json:{configured:true,deals:[]}})})
@@ -727,9 +727,11 @@ test('partner links: Aviasales prices and Viator activities are marked, booking 
  await page.getByRole('button',{name:'Suche starten'}).click()
  // One traveller: the Aviasales price is part of the shared flight list, not a separate card.
  const card=page.locator('.FlightCard').first()
- await expect(card.getByText('Preis aus den letzten 48 Std.')).toBeVisible()
+ await expect(card.getByText('Preis aus den letzten 7 Tagen')).toBeVisible()
  await expect(card.getByText(/laut Aviasales/)).toBeVisible()
- await expect(card.getByText(/in den letzten 48 Stunden gefunden/)).toBeVisible()
+ await expect(card.getByText(/in den letzten 7 Tagen gefunden/)).toBeVisible()
+ // The day the price was found comes from the link (search_date) and is shown on the card.
+ await expect(card.getByText(/Von Reisenden gefunden am \d+\. /)).toBeVisible()
  await expect(card.getByRole('link',{name:'Zum Flugangebot'})).toHaveAttribute('href','/api/go?u='+encodeURIComponent(aviasalesLink))
  await expect(page.getByRole('region',{name:'Flugpreise bei Aviasales vergleichen'})).toHaveCount(0)
  expect(dealsAsked).toBe(false)
@@ -803,7 +805,7 @@ test('weekend trips: Fri/Sat out, Sun/Mon back, real cached prices and prefilled
  await expect(page.locator('.weekend-card').first()).toContainText('CHF 89')
  await expect(page.locator('.weekend-card').first()).toContainText('18:05')
  await expect(page.getByText('4 weitere Ziele liegen über deinem Budget.')).toBeVisible()
- await expect(page.getByText(/in den letzten 48 Stunden bei Aviasales/)).toBeVisible()
+ await expect(page.getByText(/in den letzten 7 Tagen bei Aviasales/)).toBeVisible()
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy()
  await page.screenshot({path:testInfo.outputPath('wochenende.png'),fullPage:true})
  await page.getByRole('link',{name:'Flüge und Hotels nach Barcelona suchen'}).click()
@@ -829,7 +831,7 @@ test('destinations for a budget: real prices only, budget filter and prefilled s
  await expect(page.locator('.explore-card')).toHaveCount(2)
  await expect(page.locator('.explore-card').first()).toContainText('CHF 79')
  await expect(page.getByText('3 weitere Ziele liegen über deinem Budget.')).toBeVisible()
- await expect(page.getByText(/in den letzten 48 Stunden bei Aviasales/)).toBeVisible()
+ await expect(page.getByText(/in den letzten 7 Tagen bei Aviasales/)).toBeVisible()
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy()
  await page.screenshot({path:testInfo.outputPath('reiseziele.png'),fullPage:true})
  await page.getByRole('link',{name:'Flüge und Hotels nach Barcelona suchen'}).click()

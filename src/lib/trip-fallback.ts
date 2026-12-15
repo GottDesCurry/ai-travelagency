@@ -1,5 +1,5 @@
 import { record } from './flight-offers'
-import { withMarker } from './affiliate'
+import { cachedAviasalesLink } from './affiliate'
 import { MAX_NIGHTS, nightsBetween, type IdeaFlight } from './trip-planner'
 import type { Destination } from './advisor'
 
@@ -77,12 +77,8 @@ export function readOriginPrice(raw: unknown, origin: string, today: string, mar
   const place = known.get(code)
   if (!place || code === origin || (item.origin !== origin && item.origin_airport !== origin)) return null
   if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{4}-\d{2}-\d{2}$/.test(returnDate) || date <= today) return null
-  if (typeof item.link !== 'string' || !item.link.startsWith('/') || item.link.startsWith('//')) return null
-  try {
-    const url = new URL(item.link, 'https://www.aviasales.com')
-    if (url.origin !== 'https://www.aviasales.com') return null
-    return { code, place, date, returnDate, departureAt, returnAt, price, link: withMarker(url.href, marker) }
-  } catch { return null }
+  const link = cachedAviasalesLink(item.link, marker, today)
+  return link ? { code, place, date, returnDate, departureAt, returnAt, price, link } : null
 }
 
 /**
