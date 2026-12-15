@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
   const choices = DESTINATIONS.filter(item => item.code !== origin)
   try {
     const response = await new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 30000, maxRetries: 0 }).chat.completions.create({
-      model: AI_MODELS.write, reasoning_effort: AI_REASONING, response_format: { type: 'json_object' }, temperature: 0.4, max_completion_tokens: 1200,
+      model: AI_MODELS.write, reasoning_effort: AI_REASONING.write, response_format: { type: 'json_object' }, temperature: 0.4, max_completion_tokens: 1200,
       messages: [{ role: 'system', content: system(requestLocale(body)) }, { role: 'user', content: JSON.stringify({ wunsch: wish, abflug: origin, ziele: choices }) }],
     })
     let parsed: unknown = null

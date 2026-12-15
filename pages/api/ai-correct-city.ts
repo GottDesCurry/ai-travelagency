@@ -35,7 +35,7 @@ export default async function handler(
 
   try {
     const completion = await new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 15000, maxRetries: 0 }).chat.completions.create({
-      model: AI_MODELS.city, reasoning_effort: AI_REASONING, max_completion_tokens: 20, temperature: 0,
+      model: AI_MODELS.city, reasoning_effort: AI_REASONING.city, max_completion_tokens: 20, temperature: 0,
       messages: [
         {
           role: 'system',

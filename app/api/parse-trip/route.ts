@@ -40,7 +40,7 @@ Behebe einfache Rechtschreibfehler oder Erkennungsprobleme automatisch, z. B. 
   try {
     const chatResponse = await new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 15000, maxRetries: 0 }).chat.completions.create({
       // JSON mode: the old gpt-4 often wrapped JSON in prose or code fences.
-      model: AI_MODELS.extract, reasoning_effort: AI_REASONING, max_completion_tokens: 300,
+      model: AI_MODELS.extract, reasoning_effort: AI_REASONING.extract, max_completion_tokens: 300,
       response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: systemPrompt },

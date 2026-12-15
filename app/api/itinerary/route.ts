@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
   if (!allowRequest('ai', routeClient(req))) return NextResponse.json({ error: RATE_LIMIT_MESSAGE }, { status: 429 })
   try {
     const response = await new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 30000, maxRetries: 0 }).chat.completions.create({
-      model: AI_MODELS.write, reasoning_effort: AI_REASONING, response_format: { type: 'json_object' }, temperature: 0.5, max_completion_tokens: 4000,
+      model: AI_MODELS.write, reasoning_effort: AI_REASONING.write, response_format: { type: 'json_object' }, temperature: 0.5, max_completion_tokens: 4000,
       messages: [{ role: 'system', content: system(language) }, { role: 'user', content: JSON.stringify({ ziel: trip.destination, von: trip.date, bis: trip.returnDate, tage: trip.days, personen: trip.people, interessen: trip.interests }) }],
     })
     let parsed: unknown = null

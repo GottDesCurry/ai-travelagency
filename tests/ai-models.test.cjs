@@ -9,7 +9,7 @@ const ROUTES=['pages/api/ai.ts','pages/api/ai-correct-city.ts','app/api/parse-tr
 test('no AI feature uses a model that OpenAI retires',()=>{
   const {AI_MODELS,AI_REASONING}=load('src/lib/ai-models.ts')
   for(const [task,model] of Object.entries(AI_MODELS)) assert.ok(!RETIRED.test(model),`${task} uses retired ${model}`)
-  assert.equal(AI_REASONING,'none')
+  for(const task of Object.keys(AI_MODELS)) assert.ok(['none','low'].includes(AI_REASONING[task]),`${task} has a reasoning effort`)
 })
 
 test('every AI route sends the parameters reasoning models accept',()=>{
@@ -18,6 +18,13 @@ test('every AI route sends the parameters reasoning models accept',()=>{
     // Reasoning models reject max_tokens; without reasoning_effort they would spend the answer length on hidden reasoning.
     assert.ok(!/\bmax_tokens\s*:/.test(source),`${file} still sends max_tokens`)
     assert.match(source,/max_completion_tokens:/,`${file} limits the answer length`)
-    assert.match(source,/reasoning_effort: AI_REASONING/,`${file} switches reasoning off`)
+    const effort=source.match(/reasoning_effort: AI_REASONING\.(\w+)/)
+    assert.ok(effort,`${file} sends the task's reasoning effort`)
+    const {AI_REASONING}=load('src/lib/ai-models.ts')
+    // Reasoning models reject temperature unless reasoning is off; with reasoning the answer needs headroom.
+    if(AI_REASONING[effort[1]]!=='none'){
+      assert.ok(!/\btemperature\s*:/.test(source),`${file} sends temperature with reasoning`)
+      assert.match(source,/max_completion_tokens: \d+ \+ REASONING_HEADROOM/,`${file} leaves room for reasoning tokens`)
+    }
   }
 })
