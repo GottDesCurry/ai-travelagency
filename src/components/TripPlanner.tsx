@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import FlightCard from './FlightCard'
 import HotelCard from './HotelCard'
+import LivePrice from './LivePrice'
 import { useI18n } from './I18nProvider'
 import { requestJson, loadHotels } from '@/lib/search-client'
 import { flightQuery, hotelQuery } from '@/lib/trip-search'
@@ -165,9 +166,8 @@ export default function TripPlanner({ origin, people, disabled, request, onSave,
               <strong>{localCityName(idea.code, idea.city, locale)}</strong> ({idea.code}, {idea.country}){tip === idea.code && <span className="recommend-badge">{t('tp.tip')}</span>}
               <p className="subtle-note">{idea.reason || t('tp.cheapIdea')}</p>
               <p className="subtle-note">{day(idea.date)} – {day(idea.returnDate)} · {idea.datesFrom === 'prices' ? t('tp.datesPrices') : idea.datesFrom === 'wish' ? t('tp.datesWish') : t('tp.datesProposal')}</p>
-              {idea.flight
-                ? <p className="advisor-price">{t('tp.flightFrom', { amount: money(idea.flight.price, idea.flight.currency) })}{ideas.budget && fitsBudget(idea.flight.price, idea.flight.currency, ideas.budget) !== null ? ` · ${fitsBudget(idea.flight.price, idea.flight.currency, ideas.budget) ? t('tp.flightFits') : t('tp.flightOver')}` : ''}</p>
-                : <p className="subtle-note">{t('tp.noPrice')}</p>}
+              {/* Cached prices only chose this idea; the number shown is a live, bookable price. */}
+              {ideas.origin && <LivePrice compact origin={ideas.origin} destination={idea.code} date={idea.date} returnDate={idea.returnDate}/>}
             </div>
             <div className="watch-actions">
               <button type="button" className="secondary-button" disabled={disabled || loading || !ideas.origin} onClick={() => void compose(idea, ideas)}>{t('tp.build')}</button>

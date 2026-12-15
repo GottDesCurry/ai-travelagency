@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-15 – Nur buchbare Preise zeigen (Live-Preis prüfen)
+
+- Entscheid Betreiber: Eine Zahl erscheint nur, wenn man zu diesem Preis buchen kann. Gespeicherte Aviasales-Preise wählen nur noch Tage und Ziele aus.
+- Neu `/api/live-price` (`src/lib/live-price.ts`, `src/components/LivePrice.tsx`): 1 SerpApi-Abfrage Google Flights pro Strecke und Tag (auch hin und zurück), 3 Std. im Vercel-Datencache für alle Besucher, Budget-Schutz `serpApiAllowed`. Ohne Kontingent: Hinweis plus Aviasales-Suchlink ohne Zahl.
+- Hauptsuche: Aviasales-Cache nicht mehr in der Ergebnisliste (nur Booking, Google Flights, Duffel-Test). Aviasales-Karte für mehrere Personen entfernt.
+- Routen-/Zielseiten (Titel ohne «ab CHF»), Reiseziele, Wochenende, Reiseplaner: «Live-Preis prüfen» statt Zahl. Flexible Daten und Beste Reisezeit vergleichen nur noch in % zum günstigsten Tag.
+- SerpApi Gratisplan (Entscheid 15.12.): 250 Abfragen/Monat für Suche, Hotels und Live-Preise zusammen.
+
 ## 2026-12-15 – Preisprüfung: Alter der Aviasales-Preise ehrlich zeigen
 
 - Live-Stichprobe (Routenseite Zürich–Barcelona, /reiseziele ab ZRH): Preis, Währung (CHF), Datum, Strecke und 1 Person stimmen mit dem Aviasales-Link überein (`expected_price`, `expected_price_currency`, Suchpfad). Aber: Die Preise waren laut `search_date` im Link bis 7 Tage alt, die Seite schrieb «letzte 48 Stunden».

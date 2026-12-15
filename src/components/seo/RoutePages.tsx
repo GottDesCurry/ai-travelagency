@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { aviasalesFoundDay, foundDayLabel } from '@/lib/affiliate'
+import LivePrice from '@/components/LivePrice'
 import { BRAND } from '@/lib/brand'
 import { cityName, countryName, DEST_BASE, destinationPath, relatedRoutes, routeBySlug, routePath, searchHref, SEO_BASE, SEO_LANGS, SEO_ORIGINS, SEO_ROUTES, slugify, type SeoLang, type SeoRoute } from '@/lib/seo-catalog'
 import { cheapestDays, cheapestPerMonth, type RoutePrice } from '@/lib/seo-routes'
@@ -25,8 +25,6 @@ export function languages(path: (lang: SeoLang) => string): Record<string, strin
   return { ...Object.fromEntries(SEO_LANGS.map(lang => [lang, `${base}${path(lang)}`])), 'x-default': `${base}${path('de')}` }
 }
 
-/** Day a traveller found the price (from the Aviasales link), «–» when the link does not say. */
-export const foundCell = (link: string, format: string) => { const day = aviasalesFoundDay(link); return day ? foundDayLabel(day, format) : '–' }
 export const money = (price: RoutePrice | Tour, format: string) => `${price.currency} ${price.price.toLocaleString(format, { maximumFractionDigits: 0 })}`
 export const dayLabel = (date: string, format: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString(format, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 export const monthLabel = (month: string, format: string) => new Date(`${month}-15T12:00:00Z`).toLocaleDateString(format, { month: 'long', year: 'numeric', timeZone: 'UTC' })
@@ -35,10 +33,9 @@ export async function routeMetadata(lang: SeoLang, { params }: RouteParams): Pro
   const route = routeBySlug((await params).route, lang)
   if (!route) return {}
   const text = ROUTE_TEXTS[lang], from = cityName(route.origin, lang), to = cityName(route.destination, lang)
-  const data = await routePrices(route)
-  const lowest = data?.prices.length ? money(cheapestDays(data.prices, 1)[0], text.format) : null
-  const heading = `${text.title(from, to)}${lowest ? ` ${text.from(lowest)}` : ''}`
-  const description = text.metaDescription(from, route.origin.code, to, route.destination.code, lowest)
+  // No price in title or description: cached prices are not bookable (only live prices are shown).
+  const heading = text.title(from, to)
+  const description = text.metaDescription(from, route.origin.code, to, route.destination.code, null)
   const url = `${siteUrl()}${routePath(route, lang)}`
   return {
     title: `${heading} | ${BRAND.wordmark}`,
@@ -70,7 +67,6 @@ export async function RouteLanding({ lang, params }: { lang: SeoLang } & RoutePa
       { '@type': 'ListItem', position: 3, name: `${from}–${to}`, item: `${base}${routePath(route, lang)}` },
     ],
   }
-  const checkedAt = data ? new Date(data.checkedAt).toLocaleString(format, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Zurich' }) : null
   return <div className="route-page" lang={lang}>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs).replace(/</g, '\\u003c') }}/>
     <section className="section-wrap">
@@ -88,18 +84,18 @@ export async function RouteLanding({ lang, params }: { lang: SeoLang } & RoutePa
       {months.length > 0 ? <>
         <ul className="route-months">{months.map(({ month, cheapest }) => <li key={month} className="offer-card">
           <p className="price-note">{monthLabel(month, format)}</p>
-          <p className="offer-price">{text.from(money(cheapest, format))}</p>
           <p className="price-note">{dayLabel(cheapest.date, format)} · {text.stops(cheapest.transfers)}</p>
+          <LivePrice origin={route.origin.code} destination={route.destination.code} date={cheapest.date}/>
         </li>)}</ul>
         <h3 className="route-subtitle">{text.daysTitle}</h3>
         <table className="route-table">
-          <thead><tr><th scope="col">{text.thDeparture}</th><th scope="col">{text.thPrice}</th><th scope="col">{text.thStops}</th><th scope="col">{text.thAirline}</th><th scope="col">{text.thFound}</th><th scope="col"><span className="sr-only">{text.thLink}</span></th></tr></thead>
+          <thead><tr><th scope="col">{text.thDeparture}</th><th scope="col">{text.thStops}</th><th scope="col">{text.thAirline}</th><th scope="col">{text.thPrice}</th><th scope="col"><span className="sr-only">{text.thLink}</span></th></tr></thead>
           <tbody>{days.map(price => <tr key={price.date}>
-            <td>{dayLabel(price.date, format)}</td><td>{text.from(money(price, format))}</td><td>{text.stops(price.transfers)}</td><td>{price.airline || '–'}</td><td>{foundCell(price.link, format)}</td>
+            <td>{dayLabel(price.date, format)}</td><td>{text.stops(price.transfers)}</td><td>{price.airline || '–'}</td><td><LivePrice compact origin={route.origin.code} destination={route.destination.code} date={price.date}/></td>
             <td><a href={price.link} target="_blank" rel="sponsored noopener noreferrer" className="text-link">{text.viewAviasales}</a></td>
           </tr>)}</tbody>
         </table>
-        <p className="subtle-note">{text.note(checkedAt)} <a href="#werbehinweis" className="text-link">{text.disclosure}</a></p>
+        <p className="subtle-note">{text.note()} <a href="#werbehinweis" className="text-link">{text.disclosure}</a></p>
       </> : <p className="subtle-note">{text.noPrices}</p>}
     </section>
 

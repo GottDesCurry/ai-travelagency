@@ -19,12 +19,12 @@ export interface DestinationTexts {
   thMore: string
   routeLink: (from: string, to: string) => string
   noPrice: string
-  flightsNote: (checkedAt: string | null) => string
+  flightsNote: () => string
   noPrices: string
   weekendEyebrow: string
   weekendTitle: (to: string) => string
   weekendIntro: string
-  weekendItem: (day: string, from: string, price: string) => string
+  weekendItem: (day: string, from: string) => string
   weekendMore: string
   hotelsEyebrow: string
   hotelsTitle: (to: string) => string
@@ -54,14 +54,14 @@ export const DESTINATION_TEXTS: Record<SeoLang, DestinationTexts> = {
     intro: (to, country, code, origins, hasPrices, site) => `${to}, ${country}: Flughafen-Code ${code}. Flüge nach ${to} findest du ab ${origins}. ${hasPrices ? 'Unten siehst du die günstigsten Preise, die Reisende in letzter Zeit bei Aviasales gefunden haben, und die günstigsten Monate. ' : ''}Für deine Daten vergleicht ${site} Flüge und Hotels mehrerer Anbieter in einer Liste.`,
     searchButton: to => `Flug und Hotel nach ${to} suchen`,
     flightsEyebrow: 'Flüge aus der Schweiz', flightsTitle: to => `Günstige Flüge nach ${to}`,
-    thOrigin: 'Ab', thCheapest: 'Günstigster Preis', thMonth: 'Günstigster Monat', thMore: 'Mehr',
+    thOrigin: 'Ab', thCheapest: 'Günstigster Tag', thMonth: 'Günstigster Monat', thMore: 'Mehr',
     routeLink: (from, to) => `Preise ${from}–${to}`,
     noPrice: 'gerade keine Preise',
-    flightsNote: checkedAt => `Preise, die Reisende in den letzten 7 Tagen bei Aviasales gefunden haben, für eine erwachsene Person, einfache Strecke, Abflug in den nächsten drei Monaten${checkedAt ? `; zuletzt abgefragt am ${checkedAt}` : ''}. Der aktuelle Preis steht beim Anbieter.`,
+    flightsNote: () => `Die Tage wählen wir nach Preisen, die Reisende in den letzten 7 Tagen bei Aviasales gefunden haben (eine erwachsene Person, einfache Strecke, Abflug in den nächsten drei Monaten). Eine Zahl zeigen wir nur als Live-Preis von Google Flights, den du jetzt buchen kannst.`,
     noPrices: 'Für dieses Reiseziel liegen gerade keine zwischengespeicherten Preise vor. Die Suche zeigt dir aktuelle Angebote für deine Reisedaten.',
     weekendEyebrow: 'Kurz weg', weekendTitle: to => `Wochenende in ${to}`,
     weekendIntro: 'Die günstigsten Hinflüge an einem Freitag oder Samstag (einfache Strecke):',
-    weekendItem: (day, from, price) => `${day} ab ${from}: ab ${price}`,
+    weekendItem: (day, from) => `${day} ab ${from}`,
     weekendMore: 'Hin- und Rückflug fürs Wochenende: Wochenend-Trips',
     hotelsEyebrow: 'Übernachten', hotelsTitle: to => `Hotels in ${to}`,
     hotelsBody: to => `Gib deine Reisedaten ein: Die Suche zeigt Hotels in ${to} von mehreren Anbietern mit Gesamtpreis, Bewertung und Karte. Gebucht wird beim Anbieter.`,
@@ -89,14 +89,14 @@ export const DESTINATION_TEXTS: Record<SeoLang, DestinationTexts> = {
     intro: (to, country, code, origins, hasPrices, site) => `${to}, ${country} : code d'aéroport ${code}. Des vols pour ${to} partent de ${origins}. ${hasPrices ? 'Ci-dessous, les prix les plus bas trouvés récemment par des voyageurs sur Aviasales et les mois les moins chers. ' : ''}Pour tes dates, ${site} compare les vols et hôtels de plusieurs fournisseurs dans une seule liste.`,
     searchButton: to => `Rechercher vol et hôtel pour ${to}`,
     flightsEyebrow: 'Vols depuis la Suisse', flightsTitle: to => `Vols pas chers pour ${to}`,
-    thOrigin: 'Départ', thCheapest: 'Prix le plus bas', thMonth: 'Mois le moins cher', thMore: 'Plus',
+    thOrigin: 'Départ', thCheapest: 'Jour le moins cher', thMonth: 'Mois le moins cher', thMore: 'Plus',
     routeLink: (from, to) => `Prix ${from}–${to}`,
     noPrice: 'aucun prix pour le moment',
-    flightsNote: checkedAt => `Prix trouvés par des voyageurs sur Aviasales ces 7 derniers jours, pour un adulte, aller simple, départ dans les trois prochains mois${checkedAt ? ` ; dernière consultation le ${checkedAt}` : ''}. Le prix actuel est indiqué chez le fournisseur.`,
+    flightsNote: () => `Nous choisissons les jours d’après les prix trouvés par des voyageurs sur Aviasales ces 7 derniers jours (un adulte, aller simple, départ dans les trois prochains mois). Nous n’affichons un montant que comme prix en direct de Google Flights, réservable maintenant.`,
     noPrices: "Aucun prix en cache n'est disponible pour cette destination en ce moment. La recherche te montre les offres actuelles pour tes dates.",
     weekendEyebrow: 'Escapade', weekendTitle: to => `Un week-end à ${to}`,
     weekendIntro: 'Les vols aller les moins chers un vendredi ou un samedi (aller simple) :',
-    weekendItem: (day, from, price) => `${day} au départ de ${from} : dès ${price}`,
+    weekendItem: (day, from) => `${day} au départ de ${from}`,
     weekendMore: 'Aller-retour le week-end : escapades du week-end',
     hotelsEyebrow: 'Hébergement', hotelsTitle: to => `Hôtels à ${to}`,
     hotelsBody: to => `Indique tes dates : la recherche affiche des hôtels à ${to} de plusieurs fournisseurs, avec prix total, note et carte. La réservation se fait chez le fournisseur.`,
@@ -124,14 +124,14 @@ export const DESTINATION_TEXTS: Record<SeoLang, DestinationTexts> = {
     intro: (to, country, code, origins, hasPrices, site) => `${to}, ${country}: codice aeroporto ${code}. I voli per ${to} partono da ${origins}. ${hasPrices ? 'Qui sotto trovi i prezzi più bassi trovati di recente dai viaggiatori su Aviasales e i mesi più economici. ' : ''}Per le tue date, ${site} confronta voli e hotel di più fornitori in un unico elenco.`,
     searchButton: to => `Cerca volo e hotel per ${to}`,
     flightsEyebrow: 'Voli dalla Svizzera', flightsTitle: to => `Voli economici per ${to}`,
-    thOrigin: 'Da', thCheapest: 'Prezzo più basso', thMonth: 'Mese più economico', thMore: 'Altro',
+    thOrigin: 'Da', thCheapest: 'Giorno più economico', thMonth: 'Mese più economico', thMore: 'Altro',
     routeLink: (from, to) => `Prezzi ${from}–${to}`,
     noPrice: 'al momento nessun prezzo',
-    flightsNote: checkedAt => `Prezzi trovati dai viaggiatori su Aviasales negli ultimi 7 giorni, per un adulto, solo andata, partenza nei prossimi tre mesi${checkedAt ? `; ultimo controllo il ${checkedAt}` : ''}. Il prezzo attuale è indicato dal fornitore.`,
+    flightsNote: () => `Scegliamo i giorni in base ai prezzi trovati dai viaggiatori su Aviasales negli ultimi 7 giorni (un adulto, solo andata, partenza nei prossimi tre mesi). Mostriamo un importo solo come prezzo in tempo reale di Google Flights, prenotabile adesso.`,
     noPrices: 'Per questa destinazione al momento non ci sono prezzi in cache. La ricerca ti mostra le offerte attuali per le tue date.',
     weekendEyebrow: 'Fuga breve', weekendTitle: to => `Un weekend a ${to}`,
     weekendIntro: 'I voli di andata più economici di venerdì o sabato (solo andata):',
-    weekendItem: (day, from, price) => `${day} da ${from}: da ${price}`,
+    weekendItem: (day, from) => `${day} da ${from}`,
     weekendMore: 'Andata e ritorno nel weekend: viaggi nel weekend',
     hotelsEyebrow: 'Dormire', hotelsTitle: to => `Hotel a ${to}`,
     hotelsBody: to => `Inserisci le tue date: la ricerca mostra hotel a ${to} di più fornitori, con prezzo totale, valutazione e mappa. Si prenota presso il fornitore.`,
@@ -159,14 +159,14 @@ export const DESTINATION_TEXTS: Record<SeoLang, DestinationTexts> = {
     intro: (to, country, code, origins, hasPrices, site) => `${to}, ${country}: airport code ${code}. Flights to ${to} leave from ${origins}. ${hasPrices ? 'Below are the lowest prices travellers recently found on Aviasales and the cheapest months. ' : ''}For your dates, ${site} compares flights and hotels from several providers in one list.`,
     searchButton: to => `Search flight and hotel to ${to}`,
     flightsEyebrow: 'Flights from Switzerland', flightsTitle: to => `Cheap flights to ${to}`,
-    thOrigin: 'From', thCheapest: 'Lowest price', thMonth: 'Cheapest month', thMore: 'More',
+    thOrigin: 'From', thCheapest: 'Cheapest day', thMonth: 'Cheapest month', thMore: 'More',
     routeLink: (from, to) => `Prices ${from} to ${to}`,
     noPrice: 'no prices right now',
-    flightsNote: checkedAt => `Prices travellers found on Aviasales in the last 7 days, for one adult, one way, departing in the next three months${checkedAt ? `; last checked on ${checkedAt}` : ''}. The current price is shown by the provider.`,
+    flightsNote: () => `We pick the days from prices travellers found on Aviasales in the last 7 days (one adult, one way, departing in the next three months). We only show an amount as a live Google Flights price you can book now.`,
     noPrices: 'There are no cached prices for this destination right now. The search shows you current offers for your dates.',
     weekendEyebrow: 'Short break', weekendTitle: to => `A weekend in ${to}`,
     weekendIntro: 'The cheapest outbound flights on a Friday or Saturday (one way):',
-    weekendItem: (day, from, price) => `${day} from ${from}: from ${price}`,
+    weekendItem: (day, from) => `${day} from ${from}`,
     weekendMore: 'Return flights for a weekend: weekend trips',
     hotelsEyebrow: 'Where to stay', hotelsTitle: to => `Hotels in ${to}`,
     hotelsBody: to => `Enter your dates: the search shows hotels in ${to} from several providers with total price, rating and map. You book with the provider.`,

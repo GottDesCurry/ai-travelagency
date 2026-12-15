@@ -36,7 +36,7 @@ const weekendDe = {
   searchLabel: 'Flüge und Hotels nach {city} suchen',
   view: 'Preis bei Aviasales ansehen',
   partner: 'Partnerlink',
-  cachedNote: 'Preise, die Reisende in den letzten 7 Tagen bei Aviasales gefunden haben. Nur Flug, ohne Hotel. Sie können sich geändert haben: Den aktuellen Preis siehst du in der Suche oder beim Anbieter.',
+  cachedNote: 'Ziele und Daten wählen wir nach Preisen, die Reisende in den letzten 7 Tagen bei Aviasales gefunden haben (auch für das Budget). Einen Preis zeigen wir nur live von Google Flights: Den kannst du jetzt buchen. Nur Flug, ohne Hotel.',
 } as const
 
 export type WeekendKey = keyof typeof weekendDe
@@ -76,7 +76,7 @@ const weekendEn: WeekendMessages = {
   searchLabel: 'Search flights and hotels to {city}',
   view: 'See price on Aviasales',
   partner: 'Partner link',
-  cachedNote: 'Prices travellers found on Aviasales in the last 7 days. Flight only, no hotel. They may have changed: you see the current price in the search or at the provider.',
+  cachedNote: 'We pick destinations and dates from prices travellers found on Aviasales in the last 7 days (also for the budget). We only show a price live from Google Flights: that one you can book now. Flight only, no hotel.',
 }
 
 const weekendNl: WeekendMessages = {
@@ -113,7 +113,7 @@ const weekendNl: WeekendMessages = {
   searchLabel: 'Vluchten en hotels naar {city} zoeken',
   view: 'Prijs bekijken bij Aviasales',
   partner: 'Partnerlink',
-  cachedNote: 'Prijzen die reizigers de afgelopen 7 dagen bij Aviasales vonden. Alleen vlucht, zonder hotel. Ze kunnen veranderd zijn: de actuele prijs zie je in de zoekopdracht of bij de aanbieder.',
+  cachedNote: 'Bestemmingen en data kiezen we op basis van prijzen die reizigers de afgelopen 7 dagen bij Aviasales vonden (ook voor het budget). Een prijs tonen we alleen live van Google Flights: die kun je nu boeken. Alleen vlucht, zonder hotel.',
 }
 
 const weekendFr: WeekendMessages = {
@@ -150,7 +150,7 @@ const weekendFr: WeekendMessages = {
   searchLabel: 'Chercher vols et hôtels pour {city}',
   view: 'Voir le prix sur Aviasales',
   partner: 'Lien partenaire',
-  cachedNote: 'Prix trouvés par des voyageurs sur Aviasales ces 7 derniers jours. Vol seulement, sans hôtel. Ils peuvent avoir changé : le prix actuel s’affiche dans la recherche ou chez le prestataire.',
+  cachedNote: 'Nous choisissons destinations et dates d’après les prix trouvés par des voyageurs sur Aviasales ces 7 derniers jours (aussi pour le budget). Nous n’affichons un prix qu’en direct de Google Flights : celui-là est réservable maintenant. Vol seulement, sans hôtel.',
 }
 
 const weekendIt: WeekendMessages = {
@@ -187,7 +187,7 @@ const weekendIt: WeekendMessages = {
   searchLabel: 'Cerca voli e hotel per {city}',
   view: 'Vedi il prezzo su Aviasales',
   partner: 'Link partner',
-  cachedNote: 'Prezzi trovati dai viaggiatori su Aviasales negli ultimi 7 giorni. Solo volo, senza hotel. Potrebbero essere cambiati: il prezzo attuale lo vedi nella ricerca o presso il fornitore.',
+  cachedNote: 'Scegliamo mete e date in base ai prezzi trovati dai viaggiatori su Aviasales negli ultimi 7 giorni (anche per il budget). Mostriamo un prezzo solo in tempo reale da Google Flights: quello è prenotabile adesso. Solo volo, senza hotel.',
 }
 
 const weekendEs: WeekendMessages = {
@@ -224,7 +224,7 @@ const weekendEs: WeekendMessages = {
   searchLabel: 'Buscar vuelos y hoteles a {city}',
   view: 'Ver precio en Aviasales',
   partner: 'Enlace de socio',
-  cachedNote: 'Precios que los viajeros encontraron en Aviasales en los últimos 7 días. Solo vuelo, sin hotel. Pueden haber cambiado: el precio actual aparece en la búsqueda o en el proveedor.',
+  cachedNote: 'Elegimos destinos y fechas según los precios que los viajeros encontraron en Aviasales en los últimos 7 días (también para el presupuesto). Solo mostramos un precio en directo de Google Flights: ese se puede reservar ahora. Solo vuelo, sin hotel.',
 }
 
 export const WEEKEND_MESSAGES: Record<Locale, WeekendMessages> = { de: weekendDe, en: weekendEn, nl: weekendNl, fr: weekendFr, it: weekendIt, es: weekendEs }

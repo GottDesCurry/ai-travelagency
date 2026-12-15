@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
+import LivePrice from '@/components/LivePrice'
 import { notFound } from 'next/navigation'
 import { BRAND } from '@/lib/brand'
 import { cityName, countryName, DEST_BASE, destinationBySlug, destinationPath, destinationSearchHref, destinationSlug, relatedDestinations, routePath, routesTo, SEO_BASE, SEO_DESTINATIONS, type SeoCity, type SeoLang } from '@/lib/seo-catalog'
@@ -9,7 +10,7 @@ import { cheapestDays, cheapestPerMonth, weekendDepartures, type RoutePrice } fr
 import { ROUTE_TEXTS } from '@/lib/seo-texts'
 import { destinationTours, routePrices } from '@/lib/route-data'
 import { siteUrl } from '@/lib/site'
-import { dayLabel, foundCell, languages, money, monthLabel, OtherLanguages } from './RoutePages'
+import { dayLabel, languages, money, monthLabel, OtherLanguages } from './RoutePages'
 
 // Destination pages («Reisen nach Barcelona») in German (/reisen), French (/fr/voyages), Italian
 // (/it/viaggi) and English (/en/travel). They reuse the cached route prices (same cache as the
@@ -31,11 +32,10 @@ async function destinationPrices(place: SeoCity): Promise<OriginPrices[]> {
 export async function destinationMetadata(lang: SeoLang, { params }: DestinationParams): Promise<Metadata> {
   const place = destinationBySlug((await params).ziel, lang)
   if (!place) return {}
-  const text = DESTINATION_TEXTS[lang], format = ROUTE_TEXTS[lang].format, to = cityName(place, lang)
-  const all = (await destinationPrices(place)).flatMap(entry => entry.prices)
-  const lowest = all.length ? money(cheapestDays(all, 1)[0], format) : null
-  const title = text.metaTitle(to, lowest)
-  const description = text.metaDescription(to, countryName(place, lang), originList(place, lang), lowest)
+  const text = DESTINATION_TEXTS[lang], to = cityName(place, lang)
+  // No price in title or description: cached prices are not bookable (only live prices are shown).
+  const title = text.metaTitle(to, null)
+  const description = text.metaDescription(to, countryName(place, lang), originList(place, lang), null)
   const url = `${siteUrl()}${destinationPath(place, lang)}`
   return {
     title: `${title} | ${BRAND.wordmark}`,
@@ -55,8 +55,6 @@ export async function DestinationLanding({ lang, params }: { lang: SeoLang } & D
   const hasPrices = origins.some(entry => entry.prices.length > 0)
   const weekend = origins.flatMap(entry => weekendDepartures(entry.prices, 2).map(price => ({ price, route: routes[entry.routeIndex] })))
     .sort((a, b) => a.price.price - b.price.price || a.price.date.localeCompare(b.price.date)).slice(0, 4)
-  const checked = origins.map(entry => entry.checkedAt).filter(value => value !== null).sort()[0]
-  const checkedAt = checked ? new Date(checked).toLocaleString(format, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Zurich' }) : null
   const base = siteUrl()
   const breadcrumbs = {
     '@context': 'https://schema.org', '@type': 'BreadcrumbList',
@@ -87,19 +85,19 @@ export async function DestinationLanding({ lang, params }: { lang: SeoLang } & D
           const month = cheapestPerMonth(entry.prices).sort((a, b) => a.cheapest.price - b.cheapest.price)[0]
           return <tr key={route.key}>
             <th scope="row">{from} ({route.origin.code})</th>
-            <td>{lowest ? <>{shared.from(money(lowest, format))}<br/><span className="price-note">{dayLabel(lowest.date, format)} · {shared.stops(lowest.transfers)} · {shared.thFound} {foundCell(lowest.link, format)}</span></> : text.noPrice}</td>
+            <td>{lowest ? <>{dayLabel(lowest.date, format)}<br/><span className="price-note">{shared.stops(lowest.transfers)}</span><br/><LivePrice compact origin={route.origin.code} destination={route.destination.code} date={lowest.date}/></> : text.noPrice}</td>
             <td>{month ? monthLabel(month.month, format) : '–'}</td>
             <td><Link href={routePath(route, lang)} className="text-link">{text.routeLink(from, to)}</Link></td>
           </tr>
         })}</tbody>
       </table>
-      <p className="subtle-note">{hasPrices ? <>{text.flightsNote(checkedAt)} <a href="#werbehinweis" className="text-link">{shared.disclosure}</a></> : text.noPrices}</p>
+      <p className="subtle-note">{hasPrices ? <>{text.flightsNote()} <a href="#werbehinweis" className="text-link">{shared.disclosure}</a></> : text.noPrices}</p>
     </section>
 
     {weekend.length > 0 && <section className="section-wrap" aria-labelledby="destination-weekend">
       <div className="route-heading"><p className="eyebrow">{text.weekendEyebrow}</p><h2 id="destination-weekend">{text.weekendTitle(to)}</h2><p>{text.weekendIntro}</p></div>
       <ul className="route-tips">{weekend.map(({ price, route }) => <li key={`${route.key}-${price.date}`}>
-        <a href={price.link} target="_blank" rel="sponsored noopener noreferrer" className="text-link">{text.weekendItem(dayLabel(price.date, format), cityName(route.origin, lang), money(price, format))}</a> · {shared.stops(price.transfers)}
+        {text.weekendItem(dayLabel(price.date, format), cityName(route.origin, lang))} · {shared.stops(price.transfers)} · <LivePrice compact origin={route.origin.code} destination={route.destination.code} date={price.date}/>
       </li>)}</ul>
       <p><Link href="/wochenende" className="text-link">{text.weekendMore}</Link></p>
     </section>}
