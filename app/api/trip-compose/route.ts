@@ -5,7 +5,7 @@ import { record } from '@/lib/flight-offers'
 import { aiInputFailure } from '@/lib/provider-errors'
 import { aiLanguage, requestLocale } from '@/lib/ai-language'
 import type { Locale } from '@/lib/i18n'
-import { AI_MODELS, AI_REASONING } from '@/lib/ai-models'
+import { AI_MODELS, AI_REASONING, REASONING_HEADROOM } from '@/lib/ai-models'
 import { allowRequest, routeClient, RATE_LIMIT_MESSAGE } from '@/lib/rate-limit'
 
 const system = (language: Locale) => `Du bist ein Reiseberater und stellst aus echten Angeboten eine Reise zusammen. Antworte ${aiLanguage(language)}. ` +
@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
   const hotels = request.hotels.map((item, index) => ({ ...item, id: hotelRef(index) }))
   try {
     const response = await new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 25000, maxRetries: 0 }).chat.completions.create({
-      model: AI_MODELS.rank, reasoning_effort: AI_REASONING, response_format: { type: 'json_object' }, temperature: 0.2, max_completion_tokens: 500,
+      model: AI_MODELS.rank, reasoning_effort: AI_REASONING.rank, response_format: { type: 'json_object' }, max_completion_tokens: 500 + REASONING_HEADROOM,
       messages: [{ role: 'system', content: system(requestLocale(body)) }, { role: 'user', content: JSON.stringify({ wunsch: request.wish, budget_chf_pro_person: request.budget, personen: request.people, naechte: request.nights, fluege: flights, hotels, aktivitaeten: request.tours }) }],
     })
     let parsed: unknown = null

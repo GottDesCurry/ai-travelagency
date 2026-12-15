@@ -17,5 +17,13 @@ export const AI_MODELS = {
   write: 'gpt-6-luna',
 } as const
 
-/** Reasoning effort sent with every request (see above). */
-export const AI_REASONING = 'none' as const
+/**
+ * Reasoning effort per task. Reading a travel wish (relative dates such as «nächstes Wochenende»)
+ * and weighing offers (price against travel time and hotel rating) got better answers with a
+ * short think ('low'); texts and the one-word city correction stay without reasoning ('none').
+ * Reasoning models accept temperature only with 'none', so tasks with 'low' send none.
+ */
+export const AI_REASONING = { extract: 'low', city: 'none', rank: 'low', write: 'none' } as const
+
+/** Hidden reasoning tokens count against max_completion_tokens; this keeps room for the answer. */
+export const REASONING_HEADROOM = 2000
