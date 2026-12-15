@@ -1,0 +1,32 @@
+name: AI compare (temporary)
+on:
+  push:
+    branches: ['claude/ai-compare-*']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: new }
+      - uses: actions/checkout@v4
+        with: { ref: main, path: old }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm ci && npm run build
+        working-directory: old
+      - run: npm ci && npm run build
+        working-directory: new
+      - name: Compare
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          (cd old && npx next start -p 3001 > ../old.log 2>&1 &)
+          (cd new && npx next start -p 3002 > ../new.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf localhost:3001/api/status >/dev/null && curl -sf localhost:3002/api/status >/dev/null && break; sleep 2; done
+          curl -s localhost:3002/api/status; echo
+          node new/.github/ai-compare.cjs http://localhost:3001 http://localhost:3002
+          echo "=== new.log"; grep -i "warn\|error" new.log | head -20 || true
+          echo "=== old.log"; grep -i "warn\|error" old.log | head -20 || true
