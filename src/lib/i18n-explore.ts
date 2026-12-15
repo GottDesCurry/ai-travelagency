@@ -22,12 +22,13 @@ const exploreDe = {
   loading: 'Suche die günstigsten Ziele …',
   error: 'Die Preise sind gerade nicht erreichbar. Bitte später nochmals versuchen.',
   notConfigured: 'Die Preisquelle ist noch nicht eingerichtet.',
-  empty: 'Für diese Auswahl haben Reisende in den letzten 48 Stunden keine Preise gefunden. Versuche einen anderen Monat, eine andere Dauer oder «Flexibel».',
+  empty: 'Für diese Auswahl haben Reisende in den letzten 7 Tagen keine Preise gefunden. Versuche einen anderen Monat, eine andere Dauer oder «Flexibel».',
   emptyBudget: 'Kein Ziel liegt in deinem Budget. {n} Ziele sind teurer: Erhöhe das Budget oder wähle «Ohne Limit».',
   countOne: '1 Ziel ab {origin}',
   count: '{n} Ziele ab {origin}',
   above: '{n} weitere Ziele liegen über deinem Budget.',
   priceFrom: 'ab {amount}',
+  found: 'Preis gefunden am {date}',
   priceNote: 'Flug hin und zurück, pro Person',
   stay: '{from} – {to} · {nights}',
   night: '1 Nacht',
@@ -37,7 +38,7 @@ const exploreDe = {
   searchLabel: 'Flüge und Hotels nach {city} suchen',
   view: 'Preis bei Aviasales ansehen',
   partner: 'Partnerlink',
-  cachedNote: 'Preise, die Reisende in den letzten 48 Stunden bei Aviasales gefunden haben. Nur Flug, ohne Hotel. Sie können sich geändert haben: Den aktuellen Preis siehst du in der Suche oder beim Anbieter.',
+  cachedNote: 'Preise, die Reisende in den letzten 7 Tagen bei Aviasales gefunden haben. Nur Flug, ohne Hotel. Sie können sich geändert haben: Den aktuellen Preis siehst du in der Suche oder beim Anbieter.',
 } as const
 
 export type ExploreKey = keyof typeof exploreDe
@@ -63,12 +64,13 @@ const exploreEn: ExploreMessages = {
   loading: 'Finding the cheapest destinations …',
   error: 'Prices are unavailable right now. Please try again later.',
   notConfigured: 'The price source is not set up yet.',
-  empty: 'Travellers found no prices for this choice in the last 48 hours. Try another month, another length or «Flexible».',
+  empty: 'Travellers found no prices for this choice in the last 7 days. Try another month, another length or «Flexible».',
   emptyBudget: 'No destination fits your budget. {n} destinations cost more: raise the budget or choose «No limit».',
   countOne: '1 destination from {origin}',
   count: '{n} destinations from {origin}',
   above: '{n} more destinations are above your budget.',
   priceFrom: 'from {amount}',
+  found: 'Price found on {date}',
   priceNote: 'Return flight, per person',
   stay: '{from} – {to} · {nights}',
   night: '1 night',
@@ -78,7 +80,7 @@ const exploreEn: ExploreMessages = {
   searchLabel: 'Search flights and hotels to {city}',
   view: 'See price on Aviasales',
   partner: 'Partner link',
-  cachedNote: 'Prices that travellers found on Aviasales in the last 48 hours. Flight only, no hotel. They may have changed: the current price is shown in the search or at the provider.',
+  cachedNote: 'Prices that travellers found on Aviasales in the last 7 days. Flight only, no hotel. They may have changed: the current price is shown in the search or at the provider.',
 }
 
 const exploreNl: ExploreMessages = {
@@ -101,12 +103,13 @@ const exploreNl: ExploreMessages = {
   loading: 'Goedkoopste bestemmingen zoeken …',
   error: 'De prijzen zijn nu niet bereikbaar. Probeer het later opnieuw.',
   notConfigured: 'De prijsbron is nog niet ingericht.',
-  empty: 'Reizigers vonden de afgelopen 48 uur geen prijzen voor deze keuze. Probeer een andere maand, een andere duur of «Flexibel».',
+  empty: 'Reizigers vonden de afgelopen 7 dagen geen prijzen voor deze keuze. Probeer een andere maand, een andere duur of «Flexibel».',
   emptyBudget: 'Geen bestemming past in je budget. {n} bestemmingen zijn duurder: verhoog het budget of kies «Geen limiet».',
   countOne: '1 bestemming vanaf {origin}',
   count: '{n} bestemmingen vanaf {origin}',
   above: 'Nog {n} bestemmingen liggen boven je budget.',
   priceFrom: 'vanaf {amount}',
+  found: 'Prijs gevonden op {date}',
   priceNote: 'Retourvlucht, per persoon',
   stay: '{from} – {to} · {nights}',
   night: '1 nacht',
@@ -116,7 +119,7 @@ const exploreNl: ExploreMessages = {
   searchLabel: 'Vluchten en hotels naar {city} zoeken',
   view: 'Prijs bekijken bij Aviasales',
   partner: 'Partnerlink',
-  cachedNote: 'Prijzen die reizigers de afgelopen 48 uur bij Aviasales vonden. Alleen vlucht, zonder hotel. Ze kunnen veranderd zijn: de actuele prijs zie je in de zoekopdracht of bij de aanbieder.',
+  cachedNote: 'Prijzen die reizigers de afgelopen 7 dagen bij Aviasales vonden. Alleen vlucht, zonder hotel. Ze kunnen veranderd zijn: de actuele prijs zie je in de zoekopdracht of bij de aanbieder.',
 }
 
 const exploreFr: ExploreMessages = {
@@ -139,12 +142,13 @@ const exploreFr: ExploreMessages = {
   loading: 'Recherche des destinations les moins chères …',
   error: 'Les prix sont indisponibles pour le moment. Réessaie plus tard.',
   notConfigured: 'La source de prix n’est pas encore configurée.',
-  empty: 'Aucun prix trouvé par des voyageurs ces 48 dernières heures pour ce choix. Essaie un autre mois, une autre durée ou « Flexible ».',
+  empty: 'Aucun prix trouvé par des voyageurs ces 7 derniers jours pour ce choix. Essaie un autre mois, une autre durée ou « Flexible ».',
   emptyBudget: 'Aucune destination dans ton budget. {n} destinations sont plus chères : augmente le budget ou choisis « Sans limite ».',
   countOne: '1 destination au départ de {origin}',
   count: '{n} destinations au départ de {origin}',
   above: '{n} autres destinations dépassent ton budget.',
   priceFrom: 'dès {amount}',
+  found: 'Prix trouvé le {date}',
   priceNote: 'Vol aller-retour, par personne',
   stay: '{from} – {to} · {nights}',
   night: '1 nuit',
@@ -154,7 +158,7 @@ const exploreFr: ExploreMessages = {
   searchLabel: 'Chercher vols et hôtels pour {city}',
   view: 'Voir le prix sur Aviasales',
   partner: 'Lien partenaire',
-  cachedNote: 'Prix trouvés par des voyageurs sur Aviasales ces 48 dernières heures. Vol seulement, sans hôtel. Ils peuvent avoir changé : le prix actuel s’affiche dans la recherche ou chez le prestataire.',
+  cachedNote: 'Prix trouvés par des voyageurs sur Aviasales ces 7 derniers jours. Vol seulement, sans hôtel. Ils peuvent avoir changé : le prix actuel s’affiche dans la recherche ou chez le prestataire.',
 }
 
 const exploreIt: ExploreMessages = {
@@ -177,12 +181,13 @@ const exploreIt: ExploreMessages = {
   loading: 'Cerco le mete più economiche …',
   error: 'I prezzi non sono disponibili al momento. Riprova più tardi.',
   notConfigured: 'La fonte dei prezzi non è ancora configurata.',
-  empty: 'Nelle ultime 48 ore i viaggiatori non hanno trovato prezzi per questa scelta. Prova un altro mese, un’altra durata o «Flessibile».',
+  empty: 'Negli ultimi 7 giorni i viaggiatori non hanno trovato prezzi per questa scelta. Prova un altro mese, un’altra durata o «Flessibile».',
   emptyBudget: 'Nessuna meta rientra nel tuo budget. {n} mete costano di più: aumenta il budget o scegli «Senza limite».',
   countOne: '1 meta da {origin}',
   count: '{n} mete da {origin}',
   above: 'Altre {n} mete superano il tuo budget.',
   priceFrom: 'da {amount}',
+  found: 'Prezzo trovato il {date}',
   priceNote: 'Volo andata e ritorno, a persona',
   stay: '{from} – {to} · {nights}',
   night: '1 notte',
@@ -192,7 +197,7 @@ const exploreIt: ExploreMessages = {
   searchLabel: 'Cerca voli e hotel per {city}',
   view: 'Vedi il prezzo su Aviasales',
   partner: 'Link partner',
-  cachedNote: 'Prezzi trovati dai viaggiatori su Aviasales nelle ultime 48 ore. Solo volo, senza hotel. Potrebbero essere cambiati: il prezzo attuale lo vedi nella ricerca o presso il fornitore.',
+  cachedNote: 'Prezzi trovati dai viaggiatori su Aviasales negli ultimi 7 giorni. Solo volo, senza hotel. Potrebbero essere cambiati: il prezzo attuale lo vedi nella ricerca o presso il fornitore.',
 }
 
 const exploreEs: ExploreMessages = {
@@ -215,12 +220,13 @@ const exploreEs: ExploreMessages = {
   loading: 'Buscando los destinos más baratos …',
   error: 'Los precios no están disponibles ahora. Inténtalo más tarde.',
   notConfigured: 'La fuente de precios aún no está configurada.',
-  empty: 'En las últimas 48 horas los viajeros no encontraron precios para esta elección. Prueba otro mes, otra duración o «Flexible».',
+  empty: 'En los últimos 7 días los viajeros no encontraron precios para esta elección. Prueba otro mes, otra duración o «Flexible».',
   emptyBudget: 'Ningún destino cabe en tu presupuesto. {n} destinos cuestan más: sube el presupuesto o elige «Sin límite».',
   countOne: '1 destino desde {origin}',
   count: '{n} destinos desde {origin}',
   above: 'Otros {n} destinos superan tu presupuesto.',
   priceFrom: 'desde {amount}',
+  found: 'Precio encontrado el {date}',
   priceNote: 'Vuelo de ida y vuelta, por persona',
   stay: '{from} – {to} · {nights}',
   night: '1 noche',
@@ -230,7 +236,7 @@ const exploreEs: ExploreMessages = {
   searchLabel: 'Buscar vuelos y hoteles a {city}',
   view: 'Ver precio en Aviasales',
   partner: 'Enlace de socio',
-  cachedNote: 'Precios que los viajeros encontraron en Aviasales en las últimas 48 horas. Solo vuelo, sin hotel. Pueden haber cambiado: el precio actual aparece en la búsqueda o en el proveedor.',
+  cachedNote: 'Precios que los viajeros encontraron en Aviasales en los últimos 7 días. Solo vuelo, sin hotel. Pueden haber cambiado: el precio actual aparece en la búsqueda o en el proveedor.',
 }
 
 export const EXPLORE_MESSAGES: Record<Locale, ExploreMessages> = { de: exploreDe, en: exploreEn, nl: exploreNl, fr: exploreFr, it: exploreIt, es: exploreEs }

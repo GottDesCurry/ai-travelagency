@@ -4,7 +4,7 @@ import { useI18n } from '@/components/I18nProvider'
 import { airports } from '@/lib/city-lookup'
 import { countryCode } from '@/lib/country-codes'
 import { localCityName } from '@/lib/city-names'
-import { partnerRedirect } from '@/lib/affiliate'
+import { aviasalesFoundDay, foundDayLabel, partnerRedirect } from '@/lib/affiliate'
 import { requestJson } from '@/lib/search-client'
 import { EXPLORE_DEFAULT_NIGHTS, EXPLORE_NIGHTS, isExploreResult, searchLink, type ExploreResult } from '@/lib/explore'
 import { exploreText, type ExploreKey } from '@/lib/i18n-explore'
@@ -36,6 +36,7 @@ export default function ExplorePage() {
   const regions = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames([format], { type: 'region' }) : null
   const country = (name: string) => { const code = countryCode(name); return (code && regions?.of(code)) || name }
   const money = (amount: number, currency: string) => `${currency} ${Math.round(amount).toLocaleString(format)}`
+  const foundOn = (link: string) => { const found = aviasalesFoundDay(link); return found ? foundDayLabel(found, format) : null }
   const day = (value: string) => new Date(`${value}T12:00:00Z`).toLocaleDateString(format, { day: 'numeric', month: 'short', timeZone: 'UTC' })
   const monthLabel = (month: string) => new Date(`${month}-01T12:00:00Z`).toLocaleDateString(format, { month: 'long', year: 'numeric', timeZone: 'UTC' })
   const nightsText = (n: number) => n === 1 ? x('night') : x('nightsN', { n })
@@ -106,6 +107,7 @@ export default function ExplorePage() {
               <p className="subtle-note">{country(item.country)} · {item.code}</p>
             </div>
             <p className="explore-price">{x('priceFrom', { amount: money(item.flight.price, item.flight.currency) })}</p>
+            {foundOn(item.flight.link) && <p className="subtle-note">{x('found', { date: foundOn(item.flight.link) ?? '' })}</p>}
             <p className="subtle-note">{x('priceNote')}</p>
             <p className="subtle-note">{x('stay', { from: day(item.date), to: day(item.returnDate), nights: nightsText(item.nights) })}</p>
             {item.nights !== result.nights && <p className="subtle-note">{x('otherLength', { n: result.nights })}</p>}

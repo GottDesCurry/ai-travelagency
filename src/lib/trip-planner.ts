@@ -2,7 +2,7 @@ import { record } from './flight-offers'
 import type { Destination } from './advisor'
 import { INTERESTS, MAX_PLAN_DAYS, type Interest } from './itinerary'
 import { validTravelDate } from './trip-search'
-import { withMarker } from './affiliate'
+import { cachedAviasalesLink } from './affiliate'
 
 // KI-Reiseplaner «ganze Reise aus einem Satz». Step 1 (this file + /api/trip-ideas): the AI reads
 // the wish (budget, month, length, travellers, interests, origin) and picks destinations from our
@@ -98,9 +98,8 @@ export function cheapestStay(payload: unknown, origin: string, destination: stri
     if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0 || !date || !returnDate || date <= today) continue
     if (item.origin !== origin && item.origin_airport !== origin) continue
     if (item.destination !== destination && item.destination_airport !== destination) continue
-    if (typeof item.link !== 'string' || !item.link.startsWith('/') || item.link.startsWith('//')) continue
-    let link: string
-    try { const url = new URL(item.link, AVIASALES); if (url.origin !== AVIASALES) continue; link = withMarker(url.href, marker) } catch { continue }
+    const link = cachedAviasalesLink(item.link, marker, today)
+    if (!link) continue
     const stay = nightsBetween(date, returnDate)
     const found: Found = { date, returnDate, flight: { price, currency, link } }
     if (stay === nights) { if (!exact || price < exact.flight.price) exact = found }

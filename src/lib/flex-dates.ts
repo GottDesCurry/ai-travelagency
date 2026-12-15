@@ -1,5 +1,5 @@
 import { record } from './flight-offers'
-import { withMarker } from './affiliate'
+import { cachedAviasalesLink } from './affiliate'
 import { validTravelDate } from './trip-search'
 import { daysBetween, shiftDate } from './flight-calendar'
 
@@ -62,13 +62,7 @@ export function flexWindow(date: string, returnDate: string | undefined, today: 
   return result
 }
 
-function partnerLink(value: unknown, marker: string): string | null {
-  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//')) return null
-  try {
-    const url = new URL(value, AVIASALES)
-    return url.origin === AVIASALES ? withMarker(url.href, marker) : null
-  } catch { return null }
-}
+const partnerLink = (value: unknown, marker: string): string | null => cachedAviasalesLink(value, marker)
 const sameCode = (item: Record<string, unknown>, field: 'origin' | 'destination', code: string) => item[field] === code || item[`${field}_airport`] === code
 export const currencyOf = (body: Record<string, unknown>, fallback: string) => typeof body.currency === 'string' && /^[a-z]{3}$/i.test(body.currency) ? body.currency.toUpperCase() : fallback
 
