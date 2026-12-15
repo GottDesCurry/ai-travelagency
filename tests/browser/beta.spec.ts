@@ -843,10 +843,11 @@ test('«nächstes Wochenende» on a weekday asks which weekend and searches the 
  // Tuesday 2 March 2027: «this weekend» is 5–7 March, «the weekend after» 12–14 March.
  await page.clock.setFixedTime(new Date('2027-03-02T10:00:00+01:00'))
  const flightUrls:string[]=[]
- await page.route('**/api/parse-trip',route=>route.fulfill({json:{origin:'Zürich',destination:'Berlin',date:null,returnDate:null,people:1}}))
+ await page.route('**/api/parse-trip',route=>route.fulfill({json:{origin:'Zürich',destination:'Berlin',date:'2027-03-06',returnDate:null,people:1}}))
  await page.route('**/api/flights-aggregated?*',route=>{flightUrls.push(route.request().url());return route.fulfill({json:[]})})
  await page.goto('/')
  await page.getByLabel('Hotels suchen').uncheck()
+ // The AI guessed a date; the rules still ask, because the wish is ambiguous on a Tuesday.
  await page.getByLabel('Reisewunsch (optional)').fill('nächstes Wochenende von Zürich nach Berlin')
  await page.getByRole('button',{name:'Suche starten'}).click()
  const choice=page.getByRole('group',{name:'Welches Wochenende meinst du?'})

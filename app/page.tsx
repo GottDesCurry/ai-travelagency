@@ -205,10 +205,10 @@ export default function Home() {
         if (parsed.destination) { newDestination = parsed.destination; setDestination(parsed.destination); destinationChosen.current = true }
         else if (!destinationChosen.current) toPlanner = true
         else notes.push(t('prompt.noDestination', { value: newDestination }))
-        // The AI leaves «nächstes Wochenende» empty because it is ambiguous; fixed rules decide
-        // it, and on a weekday the visitor picks one of both weekends.
+        // «Dieses / nächstes Wochenende» is decided by fixed rules, not by the AI: the AI sometimes
+        // leaves it empty (ambiguous) and sometimes guesses. On a weekday the visitor picks one.
         const picked = chosenWeekend.current?.prompt === prompt ? chosenWeekend.current.dates : null
-        const weekend = parsed.date ? null : picked ? { kind: 'dates' as const, dates: picked } : weekendFromWish(prompt, new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Zurich' }))
+        const weekend = picked ? { kind: 'dates' as const, dates: picked } : weekendFromWish(prompt, new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Zurich' }))
         if (weekend?.kind === 'choice') {
           if (!parsed.people) notes.push(t('prompt.noPeople', { n: newPeople }))
           if (typeof parsed.people === 'number' && parsed.people > 0) setPeople(parsed.people)
@@ -220,8 +220,8 @@ export default function Home() {
         if (!parsed.date && !weekendDates) notes.push(newDate ? t('prompt.noDateUsed', { value: newDate }) : t('prompt.noDate'))
         if (!parsed.people) notes.push(t('prompt.noPeople', { n: newPeople }))
 
-        const wishDate = parsed.date ?? weekendDates?.date ?? null
-        const wishReturn = parsed.date ? parsed.returnDate : weekendDates?.returnDate ?? null
+        const wishDate = weekendDates?.date ?? parsed.date ?? null
+        const wishReturn = weekendDates ? weekendDates.returnDate : parsed.returnDate
         if (wishDate) {
           newDate = wishDate
           setDate(newDate)

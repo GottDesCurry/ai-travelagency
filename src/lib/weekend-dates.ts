@@ -1,6 +1,7 @@
 // «Dieses / nächstes Wochenende» in a travel wish, decided by fixed rules instead of the AI.
-// The AI leaves the date empty when the wish is ambiguous (its prompt asks for that), and
-// «nächstes Wochenende» on a Tuesday can mean the coming weekend or the one after. So:
+// The AI sometimes leaves the date empty (ambiguous, as its prompt asks) and sometimes guesses;
+// «nächstes Wochenende» on a Tuesday can mean the coming weekend or the one after. These rules
+// win over the AI's date whenever the wish names such a weekend:
 // - «dieses Wochenende» (and the same in the other UI languages) → the coming weekend.
 // - «nächstes Wochenende» on a Friday or Saturday → the following weekend (the current one is
 //   «dieses»); on a Sunday → the coming one; Monday to Thursday it is ambiguous → the visitor
