@@ -13,4 +13,4 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - run: npm ci && npx playwright install --with-deps chromium
-      - run: sleep 120 && node .github/weekend-live.cjs
+      - run: node .github/weekend-live.cjs
