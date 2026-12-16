@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-16 – Für Google und KI-Assistenten lesbar
+
+- Neu `/llms.txt` mit Fakten, Hauptseiten und allen Reiseziel-Seiten; `robots.txt` nennt die KI-Crawler (GPTBot, ClaudeBot, PerplexityBot u. a.) mit denselben Regeln wie alle.
+- schema.org `Organization`/`WebSite` auf jeder Seite, `FAQPage` auf `/hilfe` (Fragen jetzt in `src/lib/help-faq.ts`); Hilfe mit Beschreibung und höherer Priorität in der Sitemap.
+- Startseite: aussagekräftiger Titel und Beschreibung.
+- Tests `tests/ai-visibility.test.cjs`, Smoke-Test prüft `/llms.txt`, KI-Crawler und die Strukturdaten.
+
 ## 2026-12-16 – Kurze Stadttexte auf den Reiseziel-Seiten
 
 - Neu `src/lib/seo-city-facts.ts`: für alle 50 Reiseziele ein kurzer, sachlicher Text in 4 Sprachen (Sehenswürdigkeiten, Lage, Sprache bei Bedarf, Einreisehinweis ESTA für die USA) plus Währung. Keine Preise, Öffnungszeiten, Reisezeiten oder Bewertungen. Abschnitt «{Ziel} kurz erklärt» direkt unter dem Seitenkopf, damit Google die Seiten nicht als dünnen Inhalt wertet.
