@@ -5,6 +5,7 @@ import LivePrice from '@/components/LivePrice'
 import { notFound } from 'next/navigation'
 import { BRAND } from '@/lib/brand'
 import { cityName, countryName, DEST_BASE, destinationBySlug, destinationPath, destinationSearchHref, destinationSlug, relatedDestinations, routePath, routesTo, SEO_BASE, SEO_DESTINATIONS, type SeoCity, type SeoLang } from '@/lib/seo-catalog'
+import { cityText } from '@/lib/seo-city-facts'
 import { DESTINATION_TEXTS } from '@/lib/seo-destination-texts'
 import { cheapestDays, cheapestPerMonth, weekendDepartures, weekendReturn, type RoutePrice } from '@/lib/seo-routes'
 import { ROUTE_TEXTS } from '@/lib/seo-texts'
@@ -50,6 +51,7 @@ export async function DestinationLanding({ lang, params }: { lang: SeoLang } & D
   if (!place) notFound()
   const text = DESTINATION_TEXTS[lang], shared = ROUTE_TEXTS[lang], format = shared.format
   const to = cityName(place, lang), country = countryName(place, lang)
+  const about = cityText(place.code, lang, to)
   const routes = routesTo(place)
   const [origins, tours] = await Promise.all([destinationPrices(place), destinationTours(place, lang)])
   const hasPrices = origins.some(entry => entry.prices.length > 0)
@@ -74,6 +76,11 @@ export async function DestinationLanding({ lang, params }: { lang: SeoLang } & D
       <p><Link href={destinationSearchHref(place)} className="primary-button">{text.searchButton(to)}</Link></p>
       <OtherLanguages lang={lang} path={other => destinationPath(place, other)}/>
     </section>
+
+    {about && <section className="section-wrap" aria-labelledby="destination-about">
+      <div className="route-heading"><p className="eyebrow">{about.eyebrow}</p><h2 id="destination-about">{about.title}</h2></div>
+      <p className="route-intro">{about.body} {about.currency}</p>
+    </section>}
 
     <section className="section-wrap" aria-labelledby="destination-flights">
       <div className="route-heading"><p className="eyebrow">{text.flightsEyebrow}</p><h2 id="destination-flights">{text.flightsTitle(to)}</h2></div>

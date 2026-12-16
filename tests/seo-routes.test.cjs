@@ -157,3 +157,20 @@ test('weekend ideas: only Friday and Saturday departures, cheapest first',()=>{
  assert.equal(seo.weekendReturn('2027-01-29'),'2027-01-31')
  assert.equal(seo.weekendReturn('2027-02-27'),'2027-02-28')
 })
+
+test('destination pages: a short factual text for every destination in every language, without prices',()=>{
+ const facts=load('src/lib/seo-city-facts.ts')
+ const codes=cat.SEO_DESTINATIONS.map(place=>place.code)
+ assert.equal(codes.length,50)
+ assert.deepEqual([...facts.CITY_TEXT_CODES].sort(),[...codes].sort())
+ for(const place of cat.SEO_DESTINATIONS)for(const lang of cat.SEO_LANGS){
+  const text=facts.cityText(place.code,lang,cat.cityName(place,lang))
+  assert.ok(text,`${place.code} ${lang}`)
+  assert.ok(text.body.length>=120&&text.body.length<=520,`${place.code} ${lang} length ${text.body.length}`)
+  // No prices or amounts: only general facts.
+  assert.doesNotMatch(text.body,/CHF|€|\$|£|\bEUR\b|\bUSD\b|\d+[.,]\d{2}\b|günstig|cheap|bon marché|economic/i,`${place.code} ${lang}`)
+  assert.match(text.currency,/^(Währung|Monnaie|Valuta|Currency) ?: .+\.$/)
+ }
+ assert.equal(facts.cityText('XXX','de','X'),null)
+ assert.equal(facts.cityText('BCN','fr','Barcelone').title,'Barcelone en bref')
+})
