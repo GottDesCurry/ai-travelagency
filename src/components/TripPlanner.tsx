@@ -4,6 +4,7 @@ import FlightCard from './FlightCard'
 import HotelCard from './HotelCard'
 import LivePrice from './LivePrice'
 import { useI18n } from './I18nProvider'
+import FlightSearchLinks from './FlightSearchLinks'
 import { requestJson, loadHotels, FLIGHT_SEARCH_TIMEOUT_MS } from '@/lib/search-client'
 import { flightQuery, hotelQuery } from '@/lib/trip-search'
 import { hotelCityName } from '@/lib/city-lookup'
@@ -182,6 +183,7 @@ export default function TripPlanner({ origin, people, disabled, request, onSave,
         <p className="subtle-note">{day(build.idea.date)} – {day(build.idea.returnDate)} · {nightsText(nightsBetween(build.idea.date, build.idea.returnDate))} · {peopleText(ideas.people)}</p>
         <ul className="planner-steps">{(Object.keys(stepLabel) as Step[]).map(step => <li key={step} data-state={build.steps[step]}>{build.steps[step] === 'done' ? '✓' : build.steps[step] === 'running' ? '…' : '○'} {stepLabel[step]}</li>)}</ul>
         {build.empty && <p role="status" className="notice notice-warning">{t('tp.incomplete')}</p>}
+        {build.empty && ideas.origin && <FlightSearchLinks query={{ origin: ideas.origin, destination: build.idea.code, date: build.idea.date, returnDate: build.idea.returnDate, adults: ideas.people }}/>}
         {pkg && <>
           <div className="combination-card">
             <p className="eyebrow">{t('tp.why')}</p>

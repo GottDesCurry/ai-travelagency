@@ -63,7 +63,8 @@ async function searchGoogleSource(key: string, context: Context): Promise<Search
     return { status: 200, body: offers }
   } catch (error) {
     const failure = providerFailure(error, 'Flug')
-    console.warn(`[google-flights] ${failure.code} (${failure.upstream})`)
+    const reason = error instanceof Error && error.message.startsWith('SerpApi error: ') ? ` ${error.message}` : ''
+    console.warn(`[google-flights] ${failure.code} (${failure.upstream})${reason}`)
     return { status: failure.status, body: { error: failure.message } }
   }
 }

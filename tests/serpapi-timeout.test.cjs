@@ -47,3 +47,24 @@ test('a live price inside a line of text keeps spaces between price, airline and
  const source=fs.readFileSync('src/components/LivePrice.tsx','utf8')
  assert.match(source,/<\/strong>\{' '\}/);assert.match(source,/\{state\.link && <>\{' '\}<a /)
 })
+
+test('a SerpApi error answer: «no results» is an empty list, any other error is logged with its short text, never a key',()=>{
+ assert.deepEqual(serp.readGoogleFlights({error:"Google Flights hasn't returned any results for this query."}),{options:[]})
+ assert.throws(()=>serp.readGoogleFlights({error:'Your account has run out of searches.'}),/SerpApi error: Your account has run out of searches\./)
+ const text=serp.serpApiErrorText('Invalid API key '+'a'.repeat(64)+' see https://serpapi.com/manage-api-key?x=1')
+ assert.doesNotMatch(text,/aaaaaaaa|https?:/);assert.match(text,/^Invalid API key/)
+})
+
+test('without live flights the traveller gets plain search links to Google Flights and Aviasales, without a price',()=>{
+ const affiliate=load('src/lib/affiliate.ts')
+ const links=load('src/lib/flight-search-links.ts',{'./affiliate':affiliate})
+ const round=links.flightSearchLinks({origin:'ZRH',destination:'LON',date:'2027-02-05',returnDate:'2027-02-08',adults:2},'de')
+ const google=new URL(round.google);assert.equal(google.origin+google.pathname,'https://www.google.com/travel/flights')
+ assert.equal(google.searchParams.get('q'),'Flights from ZRH to LON on 2027-02-05 through 2027-02-08');assert.equal(google.searchParams.get('hl'),'de');assert.equal(google.searchParams.get('curr'),'CHF')
+ assert.equal(round.aviasales,'https://www.aviasales.com/search/ZRH0502LON08022')
+ assert.equal(affiliate.partnerRedirect(round.aviasales),`/api/go?u=${encodeURIComponent(round.aviasales)}`)
+ const one=links.flightSearchLinks({origin:'ZRH',destination:'BCN',date:'2027-01-22',adults:1},'ta')
+ assert.match(new URL(one.google).searchParams.get('q'),/one way$/);assert.equal(one.aviasales,'https://www.aviasales.com/search/ZRH2201BCN1')
+ assert.deepEqual(links.flightSearchLinks({origin:'zrh',destination:'BCN',date:'2027-01-22',adults:1},'de'),{})
+ for(const file of ['app/page.tsx','src/components/TripPlanner.tsx']) assert.match(fs.readFileSync(file,'utf8'),/<FlightSearchLinks /,file)
+})

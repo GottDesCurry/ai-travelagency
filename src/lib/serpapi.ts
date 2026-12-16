@@ -129,10 +129,19 @@ function leg(value: unknown): FlightLeg | null {
 export interface GoogleOption { leg: FlightLeg; price: number; departureToken?: string; baggage?: FlightBaggage }
 export interface GoogleFlightsPage { options: GoogleOption[]; link?: string }
 
+/** SerpApi's own error text for the log: short, printable, without anything that looks like a key or URL. */
+export function serpApiErrorText(text: string): string {
+  return text.replace(/[^\x20-\x7e]/g, '').replace(/https?:\/\/\S+/g, '…').replace(/[A-Za-z0-9]{32,}/g, '…').slice(0, 140)
+}
+
 /** Reads one SerpApi Google Flights answer. An error answer or unknown envelope throws. */
 export function readGoogleFlights(payload: unknown): GoogleFlightsPage {
   const body = record(payload)
-  if (typeof body.error === 'string') throw new Error('SerpApi error')
+  if (typeof body.error === 'string') {
+    // «no results» is an empty search, not a failure (as for Google Hotels).
+    if (/hasn't returned any results/i.test(body.error)) return { options: [] }
+    throw new Error(`SerpApi error: ${serpApiErrorText(body.error)}`)
+  }
   const meta = record(body.search_metadata)
   if (meta.status !== 'Success') throw new Error('Unexpected SerpApi response')
   const lists = [body.best_flights, body.other_flights].filter(Array.isArray)
