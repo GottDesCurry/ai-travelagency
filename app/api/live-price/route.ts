@@ -20,7 +20,7 @@ const livePrice = unstable_cache(async (origin: string, destination: string, dat
   const key = serpApiKey()
   if (!key || !await serpApiAllowed(key, 'flights')) throw new BudgetPaused()
   noteSerpApiSearches(1)
-  const result = await fetchLivePrice(key, { origin, destination, date, ...(returnDate ? { returnDate } : {}), adults: 1 })
+  const result = await fetchLivePrice(key, { origin, destination, date, ...(returnDate ? { returnDate } : {}), adults: 1 }, undefined, undefined, () => noteSerpApiSearches(1))
   console.info(`[live-price] ${origin}-${destination} ${date}${returnDate ? `/${returnDate}` : ''}: ${result.status === 'live' ? `${result.currency} ${result.price}` : 'no flight'}`)
   return result
 }, ['live-price-v1'], { revalidate: THREE_HOURS })

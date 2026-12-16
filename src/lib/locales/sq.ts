@@ -545,7 +545,7 @@ export const sq: Messages = {
   'tp.save': 'Shto te «Udhëtimi im»',
   'tp.saved': '✓ U ruajt te «Udhëtimi im»',
   'tp.openSearch': 'Shiko të gjitha ofertat',
-  'tp.incomplete': 'Nuk ka fluturim dhe hotel me çmim për këto data. Provo një destinacion tjetër.',
+  'tp.incomplete': 'Për këto data nuk gjetëm tani fluturim me çmim të drejtpërdrejtë. Kërko fluturimin direkt më poshtë ose provo një destinacion tjetër.',
   'tp.note': 'AI zgjedh vetëm nga oferta reale të ofruesve dhe nuk jep vetë çmime. Rezervon te secili ofrues.',
   'tp.back': 'Destinacione të tjera',
   'tp.tourFrom': 'nga {amount}',

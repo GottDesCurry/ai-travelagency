@@ -68,3 +68,18 @@ test('without live flights the traveller gets plain search links to Google Fligh
  assert.deepEqual(links.flightSearchLinks({origin:'zrh',destination:'BCN',date:'2027-01-22',adults:1},'de'),{})
  for(const file of ['app/page.tsx','src/components/TripPlanner.tsx']) assert.match(fs.readFileSync(file,'utf8'),/<FlightSearchLinks /,file)
 })
+
+test('when Google answers «no results» for the price-sorted search, it is asked once more unsorted',async()=>{
+ const urls=[];let extra=0
+ const flight=(dep,arr,at,arrAt)=>({departure_airport:{id:dep,time:at},arrival_airport:{id:arr,time:arrAt},airline:'Vueling',flight_number:'VY 6201'})
+ const ok={search_metadata:{status:'Success'},best_flights:[{price:94,total_duration:115,flights:[flight('ZRH','BCN','2099-01-22 21:20','2099-01-22 23:15')]}]}
+ const none={search_metadata:{status:'Success'},error:"Google Flights hasn't returned any results for this query."}
+ const fetchImpl=async url=>{urls.push(new URL(url));return {ok:true,status:200,json:async()=>urls.length===1?none:ok}}
+ const offers=await serp.searchGoogleFlights('k',{origin:'ZRH',destination:'BCN',date:'2099-01-22',adults:2},fetchImpl,()=>extra++)
+ assert.equal(offers.length,1);assert.equal(offers[0].price,94);assert.equal(extra,1)
+ assert.equal(urls[0].searchParams.get('sort_by'),'2');assert.equal(urls[1].searchParams.has('sort_by'),false)
+ // A search that finds flights at once costs no extra search.
+ urls.length=0;extra=0
+ const direct=async url=>{urls.push(new URL(url));return {ok:true,status:200,json:async()=>ok}}
+ assert.equal((await serp.searchGoogleFlights('k',{origin:'ZRH',destination:'BCN',date:'2099-01-22',adults:1},direct,()=>extra++)).length,1);assert.equal(urls.length,1);assert.equal(extra,0)
+})
