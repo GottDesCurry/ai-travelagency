@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation'
 import { BRAND } from '@/lib/brand'
 import { cityName, countryName, DEST_BASE, destinationBySlug, destinationPath, destinationSearchHref, destinationSlug, relatedDestinations, routePath, routesTo, SEO_BASE, SEO_DESTINATIONS, type SeoCity, type SeoLang } from '@/lib/seo-catalog'
 import { DESTINATION_TEXTS } from '@/lib/seo-destination-texts'
-import { cheapestDays, cheapestPerMonth, weekendDepartures, type RoutePrice } from '@/lib/seo-routes'
+import { cheapestDays, cheapestPerMonth, weekendDepartures, weekendReturn, type RoutePrice } from '@/lib/seo-routes'
 import { ROUTE_TEXTS } from '@/lib/seo-texts'
 import { destinationTours, routePrices } from '@/lib/route-data'
 import { siteUrl } from '@/lib/site'
@@ -97,7 +97,7 @@ export async function DestinationLanding({ lang, params }: { lang: SeoLang } & D
     {weekend.length > 0 && <section className="section-wrap" aria-labelledby="destination-weekend">
       <div className="route-heading"><p className="eyebrow">{text.weekendEyebrow}</p><h2 id="destination-weekend">{text.weekendTitle(to)}</h2><p>{text.weekendIntro}</p></div>
       <ul className="route-tips">{weekend.map(({ price, route }) => <li key={`${route.key}-${price.date}`}>
-        {text.weekendItem(dayLabel(price.date, format), cityName(route.origin, lang))} · {shared.stops(price.transfers)} · <LivePrice compact origin={route.origin.code} destination={route.destination.code} date={price.date}/>
+        {text.weekendItem(dayLabel(price.date, format), dayLabel(weekendReturn(price.date), format), cityName(route.origin, lang))} · <LivePrice compact origin={route.origin.code} destination={route.destination.code} date={price.date} returnDate={weekendReturn(price.date)}/>
       </li>)}</ul>
       <p><Link href="/wochenende" className="text-link">{text.weekendMore}</Link></p>
     </section>}

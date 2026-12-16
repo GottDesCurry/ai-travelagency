@@ -24,7 +24,7 @@ export interface DestinationTexts {
   weekendEyebrow: string
   weekendTitle: (to: string) => string
   weekendIntro: string
-  weekendItem: (day: string, from: string) => string
+  weekendItem: (day: string, back: string, from: string) => string
   weekendMore: string
   hotelsEyebrow: string
   hotelsTitle: (to: string) => string
@@ -60,8 +60,8 @@ export const DESTINATION_TEXTS: Record<SeoLang, DestinationTexts> = {
     flightsNote: () => `Die Tage wählen wir nach Preisen, die Reisende in den letzten 7 Tagen bei Aviasales gefunden haben (eine erwachsene Person, einfache Strecke, Abflug in den nächsten drei Monaten). Eine Zahl zeigen wir nur als Live-Preis von Google Flights, den du jetzt buchen kannst.`,
     noPrices: 'Für dieses Reiseziel liegen gerade keine zwischengespeicherten Preise vor. Die Suche zeigt dir aktuelle Angebote für deine Reisedaten.',
     weekendEyebrow: 'Kurz weg', weekendTitle: to => `Wochenende in ${to}`,
-    weekendIntro: 'Die günstigsten Hinflüge an einem Freitag oder Samstag (einfache Strecke):',
-    weekendItem: (day, from) => `${day} ab ${from}`,
+    weekendIntro: 'Freitag oder Samstag hin, Sonntag zurück, an den Tagen mit den günstigsten Hinflügen. Den Preis für Hin- und Rückflug prüfst du live:',
+    weekendItem: (day, back, from) => `${day} – ${back} ab ${from}`,
     weekendMore: 'Hin- und Rückflug fürs Wochenende: Wochenend-Trips',
     hotelsEyebrow: 'Übernachten', hotelsTitle: to => `Hotels in ${to}`,
     hotelsBody: to => `Gib deine Reisedaten ein: Die Suche zeigt Hotels in ${to} von mehreren Anbietern mit Gesamtpreis, Bewertung und Karte. Gebucht wird beim Anbieter.`,
@@ -95,8 +95,8 @@ export const DESTINATION_TEXTS: Record<SeoLang, DestinationTexts> = {
     flightsNote: () => `Nous choisissons les jours d’après les prix trouvés par des voyageurs sur Aviasales ces 7 derniers jours (un adulte, aller simple, départ dans les trois prochains mois). Nous n’affichons un montant que comme prix en direct de Google Flights, réservable maintenant.`,
     noPrices: "Aucun prix en cache n'est disponible pour cette destination en ce moment. La recherche te montre les offres actuelles pour tes dates.",
     weekendEyebrow: 'Escapade', weekendTitle: to => `Un week-end à ${to}`,
-    weekendIntro: 'Les vols aller les moins chers un vendredi ou un samedi (aller simple) :',
-    weekendItem: (day, from) => `${day} au départ de ${from}`,
+    weekendIntro: 'Aller le vendredi ou le samedi, retour le dimanche, aux jours où les vols aller sont les moins chers. Vérifiez en direct le prix aller-retour :',
+    weekendItem: (day, back, from) => `${day} – ${back} au départ de ${from}`,
     weekendMore: 'Aller-retour le week-end : escapades du week-end',
     hotelsEyebrow: 'Hébergement', hotelsTitle: to => `Hôtels à ${to}`,
     hotelsBody: to => `Indique tes dates : la recherche affiche des hôtels à ${to} de plusieurs fournisseurs, avec prix total, note et carte. La réservation se fait chez le fournisseur.`,
@@ -130,8 +130,8 @@ export const DESTINATION_TEXTS: Record<SeoLang, DestinationTexts> = {
     flightsNote: () => `Scegliamo i giorni in base ai prezzi trovati dai viaggiatori su Aviasales negli ultimi 7 giorni (un adulto, solo andata, partenza nei prossimi tre mesi). Mostriamo un importo solo come prezzo in tempo reale di Google Flights, prenotabile adesso.`,
     noPrices: 'Per questa destinazione al momento non ci sono prezzi in cache. La ricerca ti mostra le offerte attuali per le tue date.',
     weekendEyebrow: 'Fuga breve', weekendTitle: to => `Un weekend a ${to}`,
-    weekendIntro: 'I voli di andata più economici di venerdì o sabato (solo andata):',
-    weekendItem: (day, from) => `${day} da ${from}`,
+    weekendIntro: 'Andata venerdì o sabato, ritorno domenica, nei giorni con i voli di andata più economici. Verifica in tempo reale il prezzo andata e ritorno:',
+    weekendItem: (day, back, from) => `${day} – ${back} da ${from}`,
     weekendMore: 'Andata e ritorno nel weekend: viaggi nel weekend',
     hotelsEyebrow: 'Dormire', hotelsTitle: to => `Hotel a ${to}`,
     hotelsBody: to => `Inserisci le tue date: la ricerca mostra hotel a ${to} di più fornitori, con prezzo totale, valutazione e mappa. Si prenota presso il fornitore.`,
@@ -165,8 +165,8 @@ export const DESTINATION_TEXTS: Record<SeoLang, DestinationTexts> = {
     flightsNote: () => `We pick the days from prices travellers found on Aviasales in the last 7 days (one adult, one way, departing in the next three months). We only show an amount as a live Google Flights price you can book now.`,
     noPrices: 'There are no cached prices for this destination right now. The search shows you current offers for your dates.',
     weekendEyebrow: 'Short break', weekendTitle: to => `A weekend in ${to}`,
-    weekendIntro: 'The cheapest outbound flights on a Friday or Saturday (one way):',
-    weekendItem: (day, from) => `${day} from ${from}`,
+    weekendIntro: 'Out on Friday or Saturday, back on Sunday, on the days with the cheapest outbound flights. Check the live round-trip price:',
+    weekendItem: (day, back, from) => `${day} – ${back} from ${from}`,
     weekendMore: 'Return flights for a weekend: weekend trips',
     hotelsEyebrow: 'Where to stay', hotelsTitle: to => `Hotels in ${to}`,
     hotelsBody: to => `Enter your dates: the search shows hotels in ${to} from several providers with total price, rating and map. You book with the provider.`,

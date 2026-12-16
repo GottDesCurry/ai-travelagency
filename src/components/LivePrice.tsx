@@ -21,7 +21,7 @@ export default function LivePrice({ origin, destination, date, returnDate, compa
   if (state === 'error' || state.status !== 'live') {
     const fallback = state === 'error' ? undefined : state.fallback
     return <span className="live-price">
-      <span className="price-note">{state !== 'error' && state.status === 'none' ? t('live.none') : t('live.unavailable')}</span>
+      <span className="price-note">{state !== 'error' && state.status === 'none' ? t(returnDate ? 'live.noneTrip' : 'live.none') : t('live.unavailable')}</span>
       {fallback && <> <a href={fallback} target="_blank" rel="sponsored noopener noreferrer" className="text-link">{t('live.fallback')}</a></>}
     </span>
   }
