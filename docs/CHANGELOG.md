@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-16 – Kurze Stadttexte auf den Reiseziel-Seiten
+
+- Neu `src/lib/seo-city-facts.ts`: für alle 50 Reiseziele ein kurzer, sachlicher Text in 4 Sprachen (Sehenswürdigkeiten, Lage, Sprache bei Bedarf, Einreisehinweis ESTA für die USA) plus Währung. Keine Preise, Öffnungszeiten, Reisezeiten oder Bewertungen. Abschnitt «{Ziel} kurz erklärt» direkt unter dem Seitenkopf, damit Google die Seiten nicht als dünnen Inhalt wertet.
+- Test: jedes Ziel und jede Sprache hat einen Text, Länge 120–520 Zeichen, keine Beträge oder Preiswörter.
+
 ## 2026-12-16 – Wochenend-Ideen auf den Reiseziel-Seiten hin und zurück
 
 - «Wochenende in …» (Reiseziel-Seiten, 4 Sprachen): Freitag oder Samstag hin, Sonntag zurück (`weekendReturn` in `src/lib/seo-routes.ts`); «Live-Preis prüfen» fragt den Hin- und Rückflug ab statt nur die einfache Strecke. Die Umstiegszahl aus dem Zwischenspeicher (nur Hinflug) wird dort nicht mehr gezeigt.
