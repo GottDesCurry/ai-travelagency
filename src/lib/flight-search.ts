@@ -58,7 +58,7 @@ async function searchGoogleSource(key: string, context: Context): Promise<Search
   if (!await serpApiAllowed(key, 'flights')) return { status: 429, body: { error: 'Der Suchanbieter hat sein Anfragelimit erreicht. Bitte später erneut versuchen.' } }
   noteSerpApiSearches(context.returnDate ? 1 + ROUND_TRIP_OUTBOUNDS : 1)
   try {
-    const offers = await searchGoogleFlights(key, context)
+    const offers = await searchGoogleFlights(key, context, undefined, () => noteSerpApiSearches(1))
     writeCache(cacheId, offers)
     return { status: 200, body: offers }
   } catch (error) {

@@ -39,11 +39,15 @@ export const CITY_AIRPORTS: Readonly<Record<string, string>> = {
 }
 export const googleAirportIds = (code: string): string => CITY_AIRPORTS[code] ?? code
 
-export function googleFlightsUrl(query: GoogleFlightsQuery, key: string, departureToken?: string): string {
+// sortByPrice=false is the second try when Google answers «no results» for a route that has
+// flights (live 16.12.2026: ZRH-BCN 22.–25.1.2027 round trip for 2 adults, sorted by price, had
+// none while the one-way search for 2 adults found 9). Our own list is sorted by price anyway.
+export function googleFlightsUrl(query: GoogleFlightsQuery, key: string, departureToken?: string, sortByPrice = true): string {
   const params = new URLSearchParams({
     engine: 'google_flights', departure_id: googleAirportIds(query.origin), arrival_id: googleAirportIds(query.destination), outbound_date: query.date,
-    type: query.returnDate ? '1' : '2', currency: 'CHF', hl: 'en', gl: 'ch', adults: String(query.adults), travel_class: '1', sort_by: '2',
+    type: query.returnDate ? '1' : '2', currency: 'CHF', hl: 'en', gl: 'ch', adults: String(query.adults), travel_class: '1',
   })
+  if (sortByPrice) params.set('sort_by', '2')
   if (query.returnDate) params.set('return_date', query.returnDate)
   if (departureToken) params.set('departure_token', departureToken)
   params.set('api_key', key)
@@ -191,7 +195,10 @@ async function page(url: string, fetchImpl: FetchLike): Promise<GoogleFlightsPag
   if (!response.ok) throw Object.assign(new Error('SerpApi request failed'), { response: { status: response.status } })
   const payload: unknown = await response.json()
   const result = readGoogleFlights(payload)
-  if (!result.options.length) console.warn(`[google-flights] no usable options: ${describeGoogleFlights(payload)}`)
+  if (!result.options.length) {
+    const info = record(payload).error
+    console.warn(`[google-flights] no usable options: ${describeGoogleFlights(payload)}${typeof info === 'string' ? ` error="${serpApiErrorText(info)}"` : ''}`)
+  }
   return result
 }
 
@@ -200,8 +207,10 @@ async function page(url: string, fetchImpl: FetchLike): Promise<GoogleFlightsPag
  * for the outbound flights plus one per cheapest outbound flight for its return flights; the
  * price of a return option is the round-trip price Google shows for that pair.
  */
-export async function searchGoogleFlights(key: string, query: GoogleFlightsQuery, fetchImpl: FetchLike = fetch): Promise<FlightOffer[]> {
-  const first = await page(googleFlightsUrl(query, key), fetchImpl)
+export async function searchGoogleFlights(key: string, query: GoogleFlightsQuery, fetchImpl: FetchLike = fetch, onExtraSearch?: () => void): Promise<FlightOffer[]> {
+  let first = await page(googleFlightsUrl(query, key), fetchImpl)
+  // One more search (unsorted) only when the first one found nothing at all.
+  if (!first.options.length) { onExtraSearch?.(); first = await page(googleFlightsUrl(query, key, undefined, false), fetchImpl) }
   const outbound = first.options.filter(option => option.leg.departure.at.slice(0, 10) === query.date)
   if (!query.returnDate) return outbound.map(option => offer(option.leg, null, option.price, first.link, option.baggage)).sort((a, b) => a.price - b.price)
   const returnDate = query.returnDate
