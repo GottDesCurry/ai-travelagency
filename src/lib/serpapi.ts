@@ -28,9 +28,20 @@ export function serpApiKey(env: Env = process.env): string | null {
   return key && /^[A-Za-z0-9]{32,128}$/.test(key) ? key : null
 }
 
+// Google Flights does not know IATA city codes such as LON or ROM (live 16.12.2026: «SerpApi
+// error» for ZRH-LON and ZRH-ROM, ZRH-IST fine). SerpApi takes several airports separated by
+// commas instead. The lists hold the main passenger airports of each city code that the site
+// uses (METRO_CODES in booking-deeplinks.ts).
+export const CITY_AIRPORTS: Readonly<Record<string, string>> = {
+  PAR: 'CDG,ORY,BVA', NYC: 'JFK,EWR,LGA', LON: 'LHR,LGW,STN,LTN,LCY,SEN', CHI: 'ORD,MDW', TYO: 'HND,NRT', OSA: 'KIX,ITM',
+  YTO: 'YYZ,YTZ', ROM: 'FCO,CIA', MIL: 'MXP,LIN,BGY', STO: 'ARN,BMA,NYO', WAS: 'IAD,DCA,BWI', BUE: 'EZE,AEP',
+  SAO: 'GRU,CGH,VCP', RIO: 'GIG,SDU', MOW: 'SVO,DME,VKO', BJS: 'PEK,PKX', SEL: 'ICN,GMP', YMQ: 'YUL', JKT: 'CGK,HLP',
+}
+export const googleAirportIds = (code: string): string => CITY_AIRPORTS[code] ?? code
+
 export function googleFlightsUrl(query: GoogleFlightsQuery, key: string, departureToken?: string): string {
   const params = new URLSearchParams({
-    engine: 'google_flights', departure_id: query.origin, arrival_id: query.destination, outbound_date: query.date,
+    engine: 'google_flights', departure_id: googleAirportIds(query.origin), arrival_id: googleAirportIds(query.destination), outbound_date: query.date,
     type: query.returnDate ? '1' : '2', currency: 'CHF', hl: 'en', gl: 'ch', adults: String(query.adults), travel_class: '1', sort_by: '2',
   })
   if (query.returnDate) params.set('return_date', query.returnDate)

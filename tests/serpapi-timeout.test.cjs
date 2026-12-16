@@ -33,3 +33,17 @@ test('when Booking.com is out of quota and Google Flights was only too slow, the
   assert.equal(result.status,504);assert.match(result.body.error,/zu langsam/)
  }finally{if(old===undefined)delete process.env.RAPIDAPI_KEY;else process.env.RAPIDAPI_KEY=old}
 })
+
+test('Google Flights gets the airports of a city code (London, Rome …), single airports stay as they are',()=>{
+ const deeplinks=load('src/lib/booking-deeplinks.ts')
+ const params=(o,d)=>new URL(serp.googleFlightsUrl({origin:o,destination:d,date:'2099-01-01',adults:1},'k')).searchParams
+ assert.equal(params('ZRH','LON').get('arrival_id'),'LHR,LGW,STN,LTN,LCY,SEN');assert.equal(params('ZRH','LON').get('departure_id'),'ZRH')
+ assert.equal(params('ROM','IST').get('departure_id'),'FCO,CIA');assert.equal(params('ROM','IST').get('arrival_id'),'IST')
+ // Every city code the site uses has a list of real airport codes.
+ for(const code of deeplinks.METRO_CODES){const ids=serp.googleAirportIds(code);assert.notEqual(ids,code,code);assert.match(ids,/^[A-Z]{3}(,[A-Z]{3})*$/,code)}
+})
+
+test('a live price inside a line of text keeps spaces between price, airline and link',()=>{
+ const source=fs.readFileSync('src/components/LivePrice.tsx','utf8')
+ assert.match(source,/<\/strong>\{' '\}/);assert.match(source,/\{state\.link && <>\{' '\}<a /)
+})
