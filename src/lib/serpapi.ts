@@ -18,14 +18,30 @@ export interface GoogleFlightsQuery { origin: string; destination: string; date:
 // flights get that follow-up.
 export const ROUND_TRIP_OUTBOUNDS = 2
 
+// A new Google Flights search can take more than 15 seconds at SerpApi (live 16.12.2026: three
+// searches cut off after 15 s, the same search answered at once a minute later from SerpApi's
+// cache). Below the 60 s limit of the search endpoints, also for a round trip (two waits).
+export const SERPAPI_TIMEOUT_MS = 25000
+
 export function serpApiKey(env: Env = process.env): string | null {
   const key = env.SERPAPI_KEY?.trim()
   return key && /^[A-Za-z0-9]{32,128}$/.test(key) ? key : null
 }
 
+// Google Flights does not know IATA city codes such as LON or ROM (live 16.12.2026: «SerpApi
+// error» for ZRH-LON and ZRH-ROM, ZRH-IST fine). SerpApi takes several airports separated by
+// commas instead. The lists hold the main passenger airports of each city code that the site
+// uses (METRO_CODES in booking-deeplinks.ts).
+export const CITY_AIRPORTS: Readonly<Record<string, string>> = {
+  PAR: 'CDG,ORY,BVA', NYC: 'JFK,EWR,LGA', LON: 'LHR,LGW,STN,LTN,LCY,SEN', CHI: 'ORD,MDW', TYO: 'HND,NRT', OSA: 'KIX,ITM',
+  YTO: 'YYZ,YTZ', ROM: 'FCO,CIA', MIL: 'MXP,LIN,BGY', STO: 'ARN,BMA,NYO', WAS: 'IAD,DCA,BWI', BUE: 'EZE,AEP',
+  SAO: 'GRU,CGH,VCP', RIO: 'GIG,SDU', MOW: 'SVO,DME,VKO', BJS: 'PEK,PKX', SEL: 'ICN,GMP', YMQ: 'YUL', JKT: 'CGK,HLP',
+}
+export const googleAirportIds = (code: string): string => CITY_AIRPORTS[code] ?? code
+
 export function googleFlightsUrl(query: GoogleFlightsQuery, key: string, departureToken?: string): string {
   const params = new URLSearchParams({
-    engine: 'google_flights', departure_id: query.origin, arrival_id: query.destination, outbound_date: query.date,
+    engine: 'google_flights', departure_id: googleAirportIds(query.origin), arrival_id: googleAirportIds(query.destination), outbound_date: query.date,
     type: query.returnDate ? '1' : '2', currency: 'CHF', hl: 'en', gl: 'ch', adults: String(query.adults), travel_class: '1', sort_by: '2',
   })
   if (query.returnDate) params.set('return_date', query.returnDate)
@@ -161,7 +177,7 @@ export function describeGoogleFlights(payload: unknown): string {
 }
 
 async function page(url: string, fetchImpl: FetchLike): Promise<GoogleFlightsPage> {
-  const response = await fetchImpl(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) })
+  const response = await fetchImpl(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(SERPAPI_TIMEOUT_MS) })
   // The key is part of the URL (SerpApi's format): only the status leaves this function.
   if (!response.ok) throw Object.assign(new Error('SerpApi request failed'), { response: { status: response.status } })
   const payload: unknown = await response.json()
@@ -246,7 +262,7 @@ export function readGoogleHotels(payload: unknown): HotelOffer[] {
 }
 
 export async function searchGoogleHotels(key: string, query: GoogleHotelsQuery, fetchImpl: FetchLike = fetch): Promise<HotelOffer[]> {
-  const response = await fetchImpl(googleHotelsUrl(query, key), { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) })
+  const response = await fetchImpl(googleHotelsUrl(query, key), { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(SERPAPI_TIMEOUT_MS) })
   if (!response.ok) throw Object.assign(new Error('SerpApi request failed'), { response: { status: response.status } })
   const payload: unknown = await response.json()
   const hotels = readGoogleHotels(payload)

@@ -5,7 +5,7 @@ import { bestSplit, compareSplit, type SplitComparison } from '@/lib/split-ticke
 import BookingLink from './BookingLink'
 import { priceInsights } from '@/lib/price-insights'
 import { nearbyAirports } from '@/lib/nearby-airports'
-import { requestJson } from '@/lib/search-client'
+import { requestJson, FLIGHT_SEARCH_TIMEOUT_MS } from '@/lib/search-client'
 import { flightQuery } from '@/lib/trip-search'
 import { useI18n } from './I18nProvider'
 import { localizeError } from '@/lib/error-i18n'
@@ -18,7 +18,7 @@ const amount = (value: number, currency: string, format: string) => `${currency}
 /** «Preis-Check»: how good the cheapest offer is, what a little more money buys, and where it may be cheaper. */
 export interface WatchControl { saved: boolean; disabled?: boolean; onWatch: () => void }
 async function oneWay(origin: string, destination: string, date: string, people: number, invalid: string): Promise<FlightOffer[]> {
-  const data = await requestJson(`/api/flights-aggregated?${flightQuery(origin, destination, date, '', people)}`)
+  const data = await requestJson(`/api/flights-aggregated?${flightQuery(origin, destination, date, '', people)}`, {}, FLIGHT_SEARCH_TIMEOUT_MS)
   if (!Array.isArray(data) || !data.every(isFlightOffer)) throw new Error(invalid)
   return data
 }

@@ -24,8 +24,12 @@ export async function requestJson(url: string, init: RequestInit = {}, timeoutMs
     throw error
   } finally { clearTimeout(timer); init.signal?.removeEventListener('abort', cancel) }
 }
+// The search endpoints may take up to 60 s (SerpApi: up to 25 s per search, two in a row for a
+// round trip). The browser waits a little longer than the server.
+export const FLIGHT_SEARCH_TIMEOUT_MS = 65000
+export const HOTEL_SEARCH_TIMEOUT_MS = 65000
 export async function loadFlights(query: string, signal?: AbortSignal, onRecommendations?: (ids: string[]) => void): Promise<FlightOffer[]> {
-  const offers = await requestJson(`/api/flights-aggregated?${query}`, { signal })
+  const offers = await requestJson(`/api/flights-aggregated?${query}`, { signal }, FLIGHT_SEARCH_TIMEOUT_MS)
   if (!Array.isArray(offers) || !offers.every(isFlightOffer) || new Set(offers.map(offer => offer.id)).size !== offers.length) throw new Error('Ungültige Flugangebote')
   if (!offers.length) { onRecommendations?.([]); return [] }
   // Preserve every valid provider offer. Only the optional ranking input is bounded.
@@ -44,7 +48,7 @@ export async function loadFlights(query: string, signal?: AbortSignal, onRecomme
   return sorted
 }
 export async function loadHotels(query: string, signal?: AbortSignal): Promise<HotelOffer[]> {
-  const data = await requestJson(`/api/hotels?${query}`, { signal }, 35000)
+  const data = await requestJson(`/api/hotels?${query}`, { signal }, HOTEL_SEARCH_TIMEOUT_MS)
   const results = data !== null && typeof data === 'object' && 'results' in data ? data.results : undefined
   if (!Array.isArray(results) || !results.every(isHotelOffer)) throw new Error('Ungültige Hotelangebote')
   return results

@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { priceChange, type PriceWatch } from '@/lib/price-watch'
 import { isFlightOffer } from '@/lib/flight-offers'
-import { requestJson } from '@/lib/search-client'
+import { requestJson, FLIGHT_SEARCH_TIMEOUT_MS } from '@/lib/search-client'
 import { flightQuery } from '@/lib/trip-search'
 import { useI18n } from './I18nProvider'
 
@@ -25,7 +25,7 @@ export default function PriceWatchList({ items, message, today, disabled, onReco
   const check = async (watch: PriceWatch) => {
     setChecking(watch.id); setStatus('')
     try {
-      const offers = await requestJson(`/api/flights-aggregated?${flightQuery(watch.origin, watch.destination, watch.date, watch.returnDate, watch.people)}`)
+      const offers = await requestJson(`/api/flights-aggregated?${flightQuery(watch.origin, watch.destination, watch.date, watch.returnDate, watch.people)}`, {}, FLIGHT_SEARCH_TIMEOUT_MS)
       const prices = Array.isArray(offers) ? offers.filter(isFlightOffer).filter(offer => offer.currency === watch.currency).map(offer => offer.price) : []
       if (!prices.length) { setStatus(t('watch.noOffers', { route: `${watch.origin} → ${watch.destination}`, currency: watch.currency })); return }
       const lowest = Math.min(...prices)

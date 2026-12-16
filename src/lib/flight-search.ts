@@ -41,7 +41,10 @@ export async function searchFlights(query: Query): Promise<SearchResult> {
   const lists = results.flatMap(result => Array.isArray(result.body) ? [result.body] : [])
   // A failed live source is reported when nothing else found an offer, so «quota exhausted»
   // is not shown as «no flights». A failed cache alone never turns into an error.
-  const liveFailure = results.slice(0, live.length).find(result => !Array.isArray(result.body))
+  // A source that was only too slow is named first: trying again usually works (SerpApi then
+  // answers from its cache), while «limit reached» would send the traveller away.
+  const failures = results.slice(0, live.length).filter(result => !Array.isArray(result.body))
+  const liveFailure = failures.find(result => result.status === 504) ?? failures[0]
   if (!lists.length || (liveFailure && lists.every(list => !list.length))) return liveFailure ?? results[0]
   return { status: 200, body: mergeFlightOffers(lists), ...(results.length === 1 && results[0].cached ? { cached: true } : {}) }
 }

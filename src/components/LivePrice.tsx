@@ -28,8 +28,9 @@ export default function LivePrice({ origin, destination, date, returnDate, compa
   const amount = `${state.currency} ${Math.round(state.price).toLocaleString(format)}`
   const time = new Date(state.checkedAt).toLocaleTimeString(format, { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Zurich' })
   return <span className="live-price">
-    <strong className="live-price-amount">{t(state.roundTrip ? 'live.roundTrip' : 'live.oneWay', { amount })}</strong>
+    {/* Spaces between the parts: in a line of text (weekend tips) the parts would run together. */}
+    <strong className="live-price-amount">{t(state.roundTrip ? 'live.roundTrip' : 'live.oneWay', { amount })}</strong>{' '}
     <span className="price-note">{t('live.source', { airline: state.airline, stops: state.stops === 0 ? t('live.direct') : t('live.stops', { n: state.stops }), time })}</span>
-    {state.link && <a href={state.link} target="_blank" rel="noopener noreferrer" className="text-link">{t('live.view')}</a>}
+    {state.link && <>{' '}<a href={state.link} target="_blank" rel="noopener noreferrer" className="text-link">{t('live.view')}</a></>}
   </span>
 }
