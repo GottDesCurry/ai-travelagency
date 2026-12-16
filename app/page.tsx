@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useMemo } from 'react'
 import Link from 'next/link'
 import { airportCode, hotelCityName, resolveCity, type CityResolution } from '@/lib/city-lookup'
 import { bookingHotelLink, type HotelLinkContext } from '@/lib/booking-deeplinks'
+import FlightSearchLinks from '@/components/FlightSearchLinks'
 import BookingLink from '@/components/BookingLink'
 import { localizeError } from '@/lib/error-i18n'
 import type { MessageKey } from '@/lib/i18n'
@@ -421,6 +422,7 @@ export default function Home() {
             {hotelError && <p role="alert" className="notice">{t('search.hotelsLabel')}: {localizeError(hotelError, locale, t)}</p>}
             {hotelError && hotelFallback && <div className="hotel-fallback"><p className="subtle-note">{t('tp.noHotel', { city: hotelFallback.city })}</p><BookingLink url={bookingHotelLink(hotelFallback.city, hotelFallback)} label={t('tp.hotelSearch')}/></div>}
             {flightDone && !flightError && flightResults.length === 0 && <p role="status" className="empty-results">{t('search.noFlights')}</p>}
+            {searchedTrip && flightDone && !loading && (flightError || flightResults.length === 0) && <FlightSearchLinks query={{ origin: searchedTrip.origin, destination: searchedTrip.destination, date: searchedTrip.date, ...(searchedTrip.returnDate ? { returnDate: searchedTrip.returnDate } : {}), adults: searchedTrip.people }}/>}
             {hotelDone && !hotelError && hotelResults.length === 0 && <p role="status" className="empty-results">{t('search.noHotels')}</p>}
           </form>
           <SavedSearches current={{ origin, destination, date, returnDate, people, searchFlights, searchHotels }} disabled={loading} onRestore={value => {

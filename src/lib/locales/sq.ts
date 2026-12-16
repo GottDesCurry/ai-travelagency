@@ -40,6 +40,7 @@ export const sq: Messages = {
   'search.searching': 'Po kërkohen oferta …',
   'search.cancel': 'Anulo kërkimin',
   'search.noFlights': 'Nuk u gjetën fluturime të përshtatshme.',
+  'search.flightFallback': 'Çmimet e fluturimeve në kohë reale nuk janë të disponueshme tani. Mund të kërkosh drejtpërdrejt këtu:',
   'search.noHotels': 'Nuk u gjetën hotele të përshtatshme.',
   'search.flightsLabel': 'Fluturime',
   'search.hotelsLabel': 'Hotele',

@@ -25,6 +25,9 @@ test('missing provider configuration is visible independently for flights and ho
  await expect(page.getByText('Flüge: Die Flugsuche ist noch nicht konfiguriert.')).toBeVisible()
  await expect(page.getByText('Hotels: Die Hotelsuche ist noch nicht konfiguriert.')).toBeVisible()
  await expect(page.getByRole('button',{name:'Suche starten'})).toBeEnabled()
+ await expect(page.getByText('Live-Flugpreise sind gerade nicht abrufbar. Du kannst direkt hier suchen:')).toBeVisible()
+ await expect(page.getByRole('link',{name:'Google Flights'})).toHaveAttribute('href',/^https:\/\/www\.google\.com\/travel\/flights\?q=Flights\+from\+ZRH\+to\+BER\+on\+2099-01-01\+through\+2099-01-05/)
+ await expect(page.getByRole('link',{name:'Aviasales'})).toHaveAttribute('href',/aviasales\.com(%2F|\/)search(%2F|\/)ZRH0101BER05011/)
 })
 test('a stalled search can be cancelled',async({page})=>{
  await page.route('**/api/flights-aggregated?*',async route=>{await new Promise(resolve=>setTimeout(resolve,2000));await route.fulfill({json:[]}).catch(()=>{})})

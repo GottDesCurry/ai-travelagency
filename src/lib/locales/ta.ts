@@ -40,6 +40,7 @@ export const ta: Messages = {
   'search.searching': 'சலுகைகள் தேடப்படுகின்றன …',
   'search.cancel': 'தேடலை ரத்து செய்',
   'search.noFlights': 'பொருத்தமான விமானங்கள் கிடைக்கவில்லை.',
+  'search.flightFallback': 'நேரடி விமான விலைகள் இப்போது கிடைக்கவில்லை. இங்கே நேரடியாகத் தேடலாம்:',
   'search.noHotels': 'பொருத்தமான ஹோட்டல்கள் கிடைக்கவில்லை.',
   'search.flightsLabel': 'விமானங்கள்',
   'search.hotelsLabel': 'ஹோட்டல்கள்',
