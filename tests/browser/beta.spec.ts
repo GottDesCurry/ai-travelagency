@@ -888,3 +888,31 @@ test('«dieses Wochenende» fills the dates without asking',async({page})=>{
  expect(flightUrls[0]).toContain('2027-03-05');expect(flightUrls[0]).toContain('2027-03-07')
  await expect(page.getByRole('group',{name:'Welches Wochenende meinst du?'})).toHaveCount(0)
 })
+test('route page checks a live round-trip price for the chosen days',async({page},testInfo)=>{
+ await page.clock.setFixedTime(new Date('2027-03-02T10:00:00+01:00'))
+ let liveQuery=''
+ await page.route('**/api/live-price?*',route=>{liveQuery=route.request().url();return route.fulfill({json:{status:'live',price:142,currency:'CHF',roundTrip:true,airline:'SWISS',stops:0,checkedAt:new Date().toISOString(),link:'https://www.google.com/travel/flights?hl=de&tfs=abc'}})})
+ await page.goto('/fluege/zuerich-barcelona')
+ const box=page.locator('.round-trip-check')
+ await expect(box.getByRole('heading',{name:'Hin- und Rückflug prüfen'})).toBeVisible()
+ // Without cached days the check starts three weeks ahead, four nights.
+ await expect(box.getByLabel('Hinflug')).toHaveValue('2027-03-23')
+ await expect(box.getByLabel('Rückflug')).toHaveValue('2027-03-27')
+ await box.getByLabel('Hinflug').fill('2027-04-02')
+ // Moving the outbound day keeps the trip length.
+ await expect(box.getByLabel('Rückflug')).toHaveValue('2027-04-06')
+ await box.getByLabel('Rückflug').fill('2027-04-05')
+ await expect(box).toContainText('3 Nächte')
+ await box.getByRole('button',{name:'Live-Preis prüfen'}).click()
+ await expect(box).toContainText('CHF 142 pro Person, hin und zurück')
+ const asked=new URL(liveQuery).searchParams
+ expect([asked.get('origin'),asked.get('destination'),asked.get('date'),asked.get('returnDate')]).toEqual(['ZRH','BCN','2027-04-02','2027-04-05'])
+ // A new day resets the result instead of showing the old price.
+ await box.getByLabel('Rückflug').fill('2027-04-07')
+ await expect(box).not.toContainText('CHF 142')
+ await expect(box.getByRole('button',{name:'Live-Preis prüfen'})).toBeVisible()
+ await box.getByLabel('Rückflug').fill('2027-04-01')
+ await expect(box.getByRole('alert')).toHaveText('Der Rückflug muss nach dem Hinflug sein.')
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy()
+ await box.screenshot({path:testInfo.outputPath('route-round-trip.png')})
+})

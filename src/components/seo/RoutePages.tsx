@@ -3,6 +3,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import LivePrice from '@/components/LivePrice'
+import RoundTripCheck from '@/components/RoundTripCheck'
 import { BRAND } from '@/lib/brand'
 import { cityName, countryName, DEST_BASE, destinationPath, relatedRoutes, routeBySlug, routePath, searchHref, SEO_BASE, SEO_LANGS, SEO_ORIGINS, SEO_ROUTES, slugify, type SeoLang, type SeoRoute } from '@/lib/seo-catalog'
 import { cheapestDays, cheapestPerMonth, type RoutePrice } from '@/lib/seo-routes'
@@ -97,6 +98,7 @@ export async function RouteLanding({ lang, params }: { lang: SeoLang } & RoutePa
         </table>
         <p className="subtle-note">{text.note()} <a href="#werbehinweis" className="text-link">{text.disclosure}</a></p>
       </> : <p className="subtle-note">{text.noPrices}</p>}
+      <RoundTripCheck origin={route.origin.code} destination={route.destination.code} date={days[0]?.date}/>
     </section>
 
     <section className="section-wrap" aria-labelledby="route-tips">
