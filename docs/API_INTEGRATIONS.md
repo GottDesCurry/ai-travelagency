@@ -15,6 +15,8 @@ Live-Beta: **Booking.com über RapidAPI** und **OpenAI**. Seit 28.11.2026 vom Be
 | `TRAVELPAYOUTS_TRS` | Projekt-ID (Zahl) bei Travelpayouts, nötig für Partnerlinks (Booking.com) | ebenso |
 | `TRAVELPAYOUTS_DRIVE` | `on` lädt das Travelpayouts-«Drive»-Skript (tpembars.com, URL aus der Projekt-ID `TRAVELPAYOUTS_TRS`) im `<head>` | ebenso |
 | `VIATOR_API_KEY` | Aktivitäten von Viator (Affiliate-API, Basic access) | ebenso |
+| `SENTRY_DSN` | Fehlerüberwachung Sentry (Projekt `visnujan-baskaran/ai-travelagency`, EU-Region). Öffentlicher Client-Schlüssel, kein Geheimnis. Ohne ihn ist Sentry aus. | Vercel Production + Preview |
+| `SENTRY_AUTH_TOKEN` | optional: lädt beim Build Quellcode-Karten zu Sentry hoch (lesbare Fehlerstellen im Browser-Code). Geheim. | Vercel Production (nur Build) |
 | `SERPAPI_KEY` | Google Flights über SerpApi (Gratisplan, 250 Suchen/Monat) als Live-Quelle der gemeinsamen Flugsuche | Vercel Production + Preview |
 
 Nur serverseitig, nie mit `NEXT_PUBLIC_`. `.env.example` enthält nur leere Platzhalter. `.env*` ist in `.gitignore`.
