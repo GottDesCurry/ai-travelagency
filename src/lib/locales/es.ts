@@ -481,6 +481,8 @@ export const es: Messages = {
   'extras.esim.text': 'Datos móviles en tu destino sin costes de roaming, directamente en tu móvil.',
   'extras.tickets.title': 'Entradas para atracciones',
   'extras.tickets.text': 'Entradas a museos, atracciones y tours, a menudo en el móvil.',
+  'extras.citypass.title': 'City pass',
+  'extras.citypass.text': 'Un pase para muchas atracciones de la ciudad. Vale la pena si visitas varias.',
   'extras.luggage.title': 'Consigna de equipaje',
   'extras.luggage.text': 'Deja tus maletas en la ciudad si tu habitación aún no está lista.',
   'extras.delay.title': '¿Vuelo retrasado o cancelado?',

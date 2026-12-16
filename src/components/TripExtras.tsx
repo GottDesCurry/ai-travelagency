@@ -1,17 +1,17 @@
 'use client'
 import { partnerRedirect } from '@/lib/affiliate'
-import { countryOf } from '@/lib/city-lookup'
+import { countryOf, hotelCityName } from '@/lib/city-lookup'
 import { tripExtras } from '@/lib/trip-extras'
 import { useI18n } from './I18nProvider'
 import { usePartnerLinksActive } from './usePartnerLinks'
 
-/** Car rental, transfer, eSIM and insurance partners. Shown only once partner links are set up. */
+/** Car rental, transfer, eSIM, tickets, city pass, luggage and delay partners. Shown only once partner links are set up. */
 export default function TripExtras({ city, iata }: { city?: string; iata?: string }) {
   const { t } = useI18n()
   const active = usePartnerLinksActive()
   if (!active) return null
   const place = iata ?? city
-  const extras = tripExtras(place ? countryOf(place) : null)
+  const extras = tripExtras(place ? countryOf(place) : null, place ? hotelCityName(place) : null)
   return <section className="section-wrap" aria-labelledby="extras-title">
     <div className="section-heading"><p className="eyebrow">{t('extras.eyebrow')}</p><h2 id="extras-title">{city ? t('extras.titleCity', { city }) : t('extras.title')}</h2><p>{t('extras.note')}</p></div>
     <div className="offer-grid">{extras.map(extra => <article key={extra.id} className="offer-card extra-card">

@@ -746,6 +746,7 @@ test('partner links: Aviasales prices and Viator activities are marked, booking 
  const extras=page.getByRole('region',{name:'Alles Weitere für deine Reise nach Berlin'})
  for(const [name,link] of [['Zu Economybookings','https://www.economybookings.com/'],['Zu Kiwitaxi','https://kiwitaxi.com/'],['Zu Airalo','https://www.airalo.com/germany-esim'],['Zu Tiqets','https://www.tiqets.com/'],['Zu Radical Storage','https://radicalstorage.com/'],['Zu AirHelp','https://www.airhelp.com/']])await expect(extras.getByRole('link',{name})).toHaveAttribute('href','/api/go?u='+encodeURIComponent(link))
  await expect(extras.getByRole('heading',{name:'Flug verspätet oder annulliert?'})).toBeVisible()
+ await expect(extras.getByRole('link',{name:'Zu Go City'})).toHaveCount(0)
  await expect(extras.getByText(/Preise, Verfügbarkeit und Buchung siehst du direkt beim Anbieter/)).toBeVisible()
  await expect(page.locator('#werbehinweis')).toContainText('Partnerlinks')
 })
