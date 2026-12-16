@@ -667,7 +667,7 @@ test('when hotels are paused the planner still offers the flight, a Booking.com 
  await expect(planner).toContainText('Hotelangebote für Lissabon sind gerade nicht verfügbar')
  const hotels=planner.getByRole('link',{name:'Hotels bei Booking.com ansehen'})
  await expect(hotels).toHaveAttribute('href',/booking\.com%2Fsearchresults\.html|booking\.com\/searchresults\.html/)
- await expect(planner).not.toContainText('keinen Flug und kein Hotel')
+ await expect(planner).not.toContainText('keinen Flug mit Live-Preis')
  await planner.getByRole('button',{name:'In «Meine Reise» übernehmen'}).click()
  await expect(planner.getByRole('button',{name:/gespeichert/})).toBeVisible()
 })

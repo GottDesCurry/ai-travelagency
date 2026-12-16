@@ -26,11 +26,18 @@ export function cheapestLivePrice(payload: unknown, query: GoogleFlightsQuery, c
 }
 
 /** One SerpApi search (counts against the monthly allowance). */
-export async function fetchLivePrice(key: string, query: GoogleFlightsQuery, fetchImpl: FetchLike = fetch, now = new Date()): Promise<LivePrice> {
-  const response = await fetchImpl(googleFlightsUrl(query, key), { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(SERPAPI_TIMEOUT_MS) })
-  // The key is part of the URL (SerpApi's format): only the status leaves this function.
-  if (!response.ok) throw Object.assign(new Error('SerpApi request failed'), { response: { status: response.status } })
-  return cheapestLivePrice(await response.json(), query, now.toISOString())
+export async function fetchLivePrice(key: string, query: GoogleFlightsQuery, fetchImpl: FetchLike = fetch, now = new Date(), onExtraSearch?: () => void): Promise<LivePrice> {
+  const ask = async (sortByPrice: boolean): Promise<unknown> => {
+    const response = await fetchImpl(googleFlightsUrl(query, key, undefined, sortByPrice), { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(SERPAPI_TIMEOUT_MS) })
+    // The key is part of the URL (SerpApi's format): only the status leaves this function.
+    if (!response.ok) throw Object.assign(new Error('SerpApi request failed'), { response: { status: response.status } })
+    return response.json()
+  }
+  let payload = await ask(true)
+  // Same second try as the main search: Google sometimes answers «no results» to the
+  // price-sorted search for a route that has flights (live 16.12.2026: ZRH-LIS 19.–21.2.2027).
+  if (!readGoogleFlights(payload).options.length) { onExtraSearch?.(); payload = await ask(false) }
+  return cheapestLivePrice(payload, query, now.toISOString())
 }
 
 export function isLivePrice(value: unknown): value is LivePrice {

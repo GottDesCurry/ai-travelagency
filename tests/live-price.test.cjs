@@ -34,3 +34,12 @@ test('live price answers are checked before they are shown',()=>{
  assert.ok(!live.isLivePriceAnswer({...ok,price:-1}));assert.ok(!live.isLivePriceAnswer({...ok,link:'https://evil.example/travel/flights'}))
  assert.ok(!live.isLivePriceAnswer({status:'unavailable',fallback:'https://evil.example/'}));assert.ok(!live.isLivePriceAnswer({status:'live'}))
 })
+
+test('live price: «no results» from the price-sorted search gets one unsorted retry',async()=>{
+ const urls=[];let extra=0
+ const fetchImpl=async url=>{urls.push(url);return urls.length===1?json({search_metadata:{status:'Success'},error:"Google Flights hasn't returned any results for this query."}):json(gPage([{flights:[gFlight('ZRH','LIS','2027-02-19 7:00','2027-02-19 9:40','TAP')],total_duration:160,price:180}]))}
+ const answer=await live.fetchLivePrice(KEY,{origin:'ZRH',destination:'LIS',date:'2027-02-19',returnDate:'2027-02-21',adults:1},fetchImpl,new Date('2026-12-16T17:00:00Z'),()=>{extra++})
+ assert.equal(urls.length,2);assert.equal(extra,1)
+ assert.equal(new URL(urls[0]).searchParams.get('sort_by'),'2');assert.equal(new URL(urls[1]).searchParams.has('sort_by'),false)
+ assert.equal(answer.status,'live');assert.equal(answer.price,180)
+})
