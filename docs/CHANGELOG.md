@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-16 – Hin- und Rückflug auf den Routenseiten
+
+- `/api/live-price` mit `returnDate` live geprüft (16.12.2026, Produktion): ZRH→BCN 15.–18.01.2027 = CHF 142 pro Person hin und zurück, SWISS direkt, Link auf Google Flights mit beiden Daten. 1 SerpApi-Suche.
+- Neu `src/components/RoundTripCheck.tsx` auf allen Routenseiten (4 Sprachen): Hin- und Rückflugdatum wählen (Start: günstigster gespeicherter Tag, sonst in 3 Wochen; 4 Nächte), dann «Live-Preis prüfen». Ein neues Datum setzt das Ergebnis zurück. Abfrage erst auf Knopfdruck, kein Kontingent beim Seitenaufruf.
+
 ## 2026-12-15 – Nur buchbare Preise zeigen (Live-Preis prüfen)
 
 - Entscheid Betreiber: Eine Zahl erscheint nur, wenn man zu diesem Preis buchen kann. Gespeicherte Aviasales-Preise wählen nur noch Tage und Ziele aus.
