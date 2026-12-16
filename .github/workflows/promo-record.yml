@@ -18,6 +18,7 @@ jobs:
       - run: node scripts/promo-record.cjs
         env:
           QUIET: ''
+          ONLY: search
       - run: |
           git config user.name "promo-bot"
           git config user.email "promo-bot@users.noreply.github.com"
