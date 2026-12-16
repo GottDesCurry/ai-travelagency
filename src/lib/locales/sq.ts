@@ -424,6 +424,8 @@ export const sq: Messages = {
   'extras.esim.text': 'Internet celular në destinacion pa tarifa roaming, direkt në telefon.',
   'extras.tickets.title': 'Bileta për atraksione',
   'extras.tickets.text': 'Hyrje në muze, atraksione dhe ture, shpesh si biletë celulare.',
+  'extras.citypass.title': 'City Pass',
+  'extras.citypass.text': 'Një kartë për shumë atraksione të qytetit. Ia vlen nëse viziton disa.',
   'extras.luggage.title': 'Ruajtja e bagazheve',
   'extras.luggage.text': 'Lëri valixhet në qytet kur dhoma ende nuk është gati.',
   'extras.delay.title': 'Fluturim i vonuar ose i anuluar?',
