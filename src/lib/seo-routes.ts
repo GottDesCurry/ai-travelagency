@@ -89,3 +89,10 @@ export function isRoutePrice(value: unknown): value is RoutePrice {
 export function weekendDepartures(prices: readonly RoutePrice[], limit = 4): RoutePrice[] {
   return cheapestDays(prices.filter(price => [5, 6].includes(new Date(`${price.date}T12:00:00Z`).getUTCDay())), limit)
 }
+
+/** The Sunday after a Friday or Saturday departure (return day of a weekend idea). */
+export function weekendReturn(date: string): string {
+  const day = new Date(`${date}T12:00:00Z`)
+  day.setUTCDate(day.getUTCDate() + ((7 - day.getUTCDay()) % 7 || 7))
+  return day.toISOString().slice(0, 10)
+}

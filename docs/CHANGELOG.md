@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-16 – Wochenend-Ideen auf den Reiseziel-Seiten hin und zurück
+
+- «Wochenende in …» (Reiseziel-Seiten, 4 Sprachen): Freitag oder Samstag hin, Sonntag zurück (`weekendReturn` in `src/lib/seo-routes.ts`); «Live-Preis prüfen» fragt den Hin- und Rückflug ab statt nur die einfache Strecke. Die Umstiegszahl aus dem Zwischenspeicher (nur Hinflug) wird dort nicht mehr gezeigt.
+- Live-Preis ohne Treffer bei Hin und zurück: eigener Text «für diese Daten … kein Hin- und Rückflug» (6 Sprachen).
+
 ## 2026-12-16 – Hin- und Rückflug auf den Routenseiten
 
 - `/api/live-price` mit `returnDate` live geprüft (16.12.2026, Produktion): ZRH→BCN 15.–18.01.2027 = CHF 142 pro Person hin und zurück, SWISS direkt, Link auf Google Flights mit beiden Daten. 1 SerpApi-Suche.

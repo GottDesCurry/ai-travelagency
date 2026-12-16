@@ -165,6 +165,7 @@ export const es: Messages = {
   'live.stops': '{n} escala(s)',
   'live.view': 'Reservar en Google Flights',
   'live.none': 'Google Flights no encuentra ahora ningún vuelo para este día.',
+  'live.noneTrip': 'Google Flights no encuentra ahora ningún vuelo de ida y vuelta para estas fechas.',
   'live.unavailable': 'Los precios en directo se han agotado por ahora. El precio reservable lo muestra el proveedor.',
   'live.fallback': 'Ver precio en Aviasales',
   'live.hint': 'Solo mostramos precios que puedes reservar ahora.',

@@ -151,4 +151,9 @@ test('weekend ideas: only Friday and Saturday departures, cheapest first',()=>{
  const list=[price('2027-01-15',90),price('2027-01-16',70),price('2027-01-17',20),price('2027-01-22',80)]
  assert.deepEqual(seo.weekendDepartures(list,2).map(p=>p.date),['2027-01-16','2027-01-22'])
  assert.deepEqual(seo.weekendDepartures([price('2027-01-17',10)]),[])
+ // Weekend ideas come back on the Sunday after the Friday or Saturday departure.
+ assert.equal(seo.weekendReturn('2027-01-15'),'2027-01-17')
+ assert.equal(seo.weekendReturn('2027-01-16'),'2027-01-17')
+ assert.equal(seo.weekendReturn('2027-01-29'),'2027-01-31')
+ assert.equal(seo.weekendReturn('2027-02-27'),'2027-02-28')
 })

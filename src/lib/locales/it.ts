@@ -165,6 +165,7 @@ export const it: Messages = {
   'live.stops': '{n} scalo/i',
   'live.view': 'Prenota su Google Flights',
   'live.none': 'Google Flights al momento non trova voli per questo giorno.',
+  'live.noneTrip': 'Google Flights al momento non trova voli di andata e ritorno per queste date.',
   'live.unavailable': 'I prezzi in tempo reale sono esauriti per ora. Il prezzo prenotabile è indicato dal fornitore.',
   'live.fallback': 'Vedi il prezzo su Aviasales',
   'live.hint': 'Mostriamo solo prezzi prenotabili adesso.',
