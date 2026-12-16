@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-16 – Fehlerüberwachung mit Sentry
+
+- `@sentry/nextjs` 11.27.0: Fehler aus Browser, API-Routen, Server-Komponenten und Middleware gehen an das Sentry-Projekt `visnujan-baskaran/ai-travelagency` (EU-Region Frankfurt, Gratisplan). Dazu Tracing (Browser 10 %, Server 20 %) und die vorhandenen Server-Logzeilen (`console.info/warn/error`) als Sentry-Logs.
+- Datenschutz (`src/lib/sentry-privacy.ts`): keine Nutzerdaten, IP, Cookies, Formular- oder KI-Eingaben, keine Query-Strings oder #reise=-Links (auch nicht in Breadcrumbs und Spans, wichtig wegen API-Schlüsseln in Anbieter-URLs), kein Session Replay, kein Feedback-Widget. Browser-Ereignisse laufen über einen Tunnel auf unserer eigenen Domain, die CSP bleibt unverändert.
+- Ohne `SENTRY_DSN` ist Sentry aus (lokal, Tests). Quellcode-Karten nur mit `SENTRY_AUTH_TOKEN` im Build.
+- `app/global-error.tsx`: letzte Fehlerseite meldet den Fehler an Sentry.
+- Datenschutzerklärung: Sentry als Empfänger und Abschnitt «Fehlerüberwachung».
+
 ## 2026-12-16 – Kurze Stadttexte auf den Reiseziel-Seiten
 
 - Neu `src/lib/seo-city-facts.ts`: für alle 50 Reiseziele ein kurzer, sachlicher Text in 4 Sprachen (Sehenswürdigkeiten, Lage, Sprache bei Bedarf, Einreisehinweis ESTA für die USA) plus Währung. Keine Preise, Öffnungszeiten, Reisezeiten oder Bewertungen. Abschnitt «{Ziel} kurz erklärt» direkt unter dem Seitenkopf, damit Google die Seiten nicht als dünnen Inhalt wertet.
