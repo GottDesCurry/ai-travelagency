@@ -1,0 +1,35 @@
+const test=require('node:test'),assert=require('node:assert/strict'),ts=require('typescript'),fs=require('node:fs'),Module=require('node:module')
+function load(p,deps={}){const m=new Module(p);m.require=name=>deps[name]||require(name);m._compile(ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText,p);return m.exports}
+const failures=load('src/lib/provider-errors.ts'),offers=load('src/lib/flight-offers.ts'),trip=load('src/lib/trip-search.ts')
+const hotelOffers=load('src/lib/hotel-offers.ts',{'./flight-offers':offers})
+const serp=load('src/lib/serpapi.ts',{'./flight-offers':offers,'./hotel-offers':hotelOffers})
+
+test('a fetch cut off by AbortSignal.timeout counts as «too slow», not as an invalid answer',async()=>{
+ const error=await fetch('http://127.0.0.1:9',{signal:AbortSignal.timeout(1)}).catch(e=>e)
+ const timeout=new DOMException('The operation was aborted due to timeout','TimeoutError')
+ for(const value of [timeout, ...(error&&error.name==='TimeoutError'?[error]:[])]){
+  const failure=failures.providerFailure(value,'Flug')
+  assert.equal(failure.code,'PROVIDER_TIMEOUT');assert.equal(failure.status,504);assert.equal(failure.upstream,'TimeoutError')
+ }
+ assert.equal(failures.providerFailure(new Error('SerpApi error'),'Flug').code,'PROVIDER_INVALID_RESPONSE')
+})
+
+test('SerpApi gets enough time for a new search, and the search endpoints and browser wait longer',()=>{
+ assert.ok(serp.SERPAPI_TIMEOUT_MS>=20000,'a new Google Flights search took over 15 s live')
+ // Round trip = outbound search, then the return searches in parallel: two waits in a row.
+ assert.ok(serp.SERPAPI_TIMEOUT_MS*2<60000)
+ for(const file of ['pages/api/flights.ts','pages/api/flights-aggregated.ts','pages/api/hotels.ts']) assert.match(fs.readFileSync(file,'utf8'),/export const config = \{ maxDuration: 60 \}/,file)
+ const client=fs.readFileSync('src/lib/search-client.ts','utf8')
+ assert.match(client,/FLIGHT_SEARCH_TIMEOUT_MS = 65000/);assert.match(client,/HOTEL_SEARCH_TIMEOUT_MS = 65000/)
+ for(const file of ['src/components/TripPlanner.tsx','src/components/PriceCheck.tsx','src/components/PriceWatchList.tsx']) assert.match(fs.readFileSync(file,'utf8'),/flights-aggregated[^\n]*FLIGHT_SEARCH_TIMEOUT_MS/,file)
+ assert.doesNotMatch(fs.readFileSync('src/lib/serpapi.ts','utf8')+fs.readFileSync('src/lib/live-price.ts','utf8'),/AbortSignal\.timeout\(15000\)/)
+})
+
+test('when Booking.com is out of quota and Google Flights was only too slow, the traveller is told to try again',async()=>{
+ const old=process.env.RAPIDAPI_KEY;process.env.RAPIDAPI_KEY='test'
+ try{
+  const search=load('src/lib/flight-search.ts',{'./serpapi-budget':{serpApiAllowed:async()=>true,noteSerpApiSearches:()=>{}},'./booking-deeplinks':load('src/lib/booking-deeplinks.ts'),'./trip-search':trip,'./flight-offers':offers,'./provider-errors':failures,'./provider-cache':load('src/lib/provider-cache.ts'),'./serpapi':{serpApiKey:()=>'k',ROUND_TRIP_OUTBOUNDS:2,searchGoogleFlights:async()=>{throw new DOMException('timeout','TimeoutError')}},'./sandbox-providers':{duffelTestToken:()=>null},'./duffel':{},axios:{get:async()=>{throw Object.assign(new Error('x'),{response:{status:429}})}}}).searchFlights
+  const result=await search({origin:'ZRH',destination:'LIS',date:'2099-01-29',adults:'1'})
+  assert.equal(result.status,504);assert.match(result.body.error,/zu langsam/)
+ }finally{if(old===undefined)delete process.env.RAPIDAPI_KEY;else process.env.RAPIDAPI_KEY=old}
+})

@@ -1,5 +1,5 @@
 import { record } from './flight-offers'
-import { readGoogleFlights, googleFlightsUrl, type GoogleFlightsQuery } from './serpapi'
+import { readGoogleFlights, googleFlightsUrl, SERPAPI_TIMEOUT_MS, type GoogleFlightsQuery } from './serpapi'
 
 // «Live-Preis prüfen»: the cheapest bookable price Google Flights shows right now for one route
 // and day (one adult), via SerpApi. One search per check, also for a round trip: Google's
@@ -27,7 +27,7 @@ export function cheapestLivePrice(payload: unknown, query: GoogleFlightsQuery, c
 
 /** One SerpApi search (counts against the monthly allowance). */
 export async function fetchLivePrice(key: string, query: GoogleFlightsQuery, fetchImpl: FetchLike = fetch, now = new Date()): Promise<LivePrice> {
-  const response = await fetchImpl(googleFlightsUrl(query, key), { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) })
+  const response = await fetchImpl(googleFlightsUrl(query, key), { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(SERPAPI_TIMEOUT_MS) })
   // The key is part of the URL (SerpApi's format): only the status leaves this function.
   if (!response.ok) throw Object.assign(new Error('SerpApi request failed'), { response: { status: response.status } })
   return cheapestLivePrice(await response.json(), query, now.toISOString())

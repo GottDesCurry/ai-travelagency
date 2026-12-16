@@ -4,7 +4,7 @@ import FlightCard from './FlightCard'
 import HotelCard from './HotelCard'
 import LivePrice from './LivePrice'
 import { useI18n } from './I18nProvider'
-import { requestJson, loadHotels } from '@/lib/search-client'
+import { requestJson, loadHotels, FLIGHT_SEARCH_TIMEOUT_MS } from '@/lib/search-client'
 import { flightQuery, hotelQuery } from '@/lib/trip-search'
 import { hotelCityName } from '@/lib/city-lookup'
 import { localCityName } from '@/lib/city-names'
@@ -34,7 +34,7 @@ interface Build {
 export interface PlannerSearch { origin: string; destination: string; date: string; returnDate: string; people: number }
 
 async function fetchFlights(query: string, signal: AbortSignal): Promise<FlightOffer[]> {
-  const data = await requestJson(`/api/flights-aggregated?${query}`, { signal })
+  const data = await requestJson(`/api/flights-aggregated?${query}`, { signal }, FLIGHT_SEARCH_TIMEOUT_MS)
   return Array.isArray(data) ? data.filter(isFlightOffer) : []
 }
 async function fetchTours(params: URLSearchParams, signal: AbortSignal): Promise<Tour[]> {

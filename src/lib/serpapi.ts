@@ -18,6 +18,11 @@ export interface GoogleFlightsQuery { origin: string; destination: string; date:
 // flights get that follow-up.
 export const ROUND_TRIP_OUTBOUNDS = 2
 
+// A new Google Flights search can take more than 15 seconds at SerpApi (live 16.12.2026: three
+// searches cut off after 15 s, the same search answered at once a minute later from SerpApi's
+// cache). Below the 60 s limit of the search endpoints, also for a round trip (two waits).
+export const SERPAPI_TIMEOUT_MS = 25000
+
 export function serpApiKey(env: Env = process.env): string | null {
   const key = env.SERPAPI_KEY?.trim()
   return key && /^[A-Za-z0-9]{32,128}$/.test(key) ? key : null
@@ -161,7 +166,7 @@ export function describeGoogleFlights(payload: unknown): string {
 }
 
 async function page(url: string, fetchImpl: FetchLike): Promise<GoogleFlightsPage> {
-  const response = await fetchImpl(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) })
+  const response = await fetchImpl(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(SERPAPI_TIMEOUT_MS) })
   // The key is part of the URL (SerpApi's format): only the status leaves this function.
   if (!response.ok) throw Object.assign(new Error('SerpApi request failed'), { response: { status: response.status } })
   const payload: unknown = await response.json()
@@ -246,7 +251,7 @@ export function readGoogleHotels(payload: unknown): HotelOffer[] {
 }
 
 export async function searchGoogleHotels(key: string, query: GoogleHotelsQuery, fetchImpl: FetchLike = fetch): Promise<HotelOffer[]> {
-  const response = await fetchImpl(googleHotelsUrl(query, key), { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) })
+  const response = await fetchImpl(googleHotelsUrl(query, key), { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(SERPAPI_TIMEOUT_MS) })
   if (!response.ok) throw Object.assign(new Error('SerpApi request failed'), { response: { status: response.status } })
   const payload: unknown = await response.json()
   const hotels = readGoogleHotels(payload)
