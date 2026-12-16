@@ -481,6 +481,8 @@ export const fr: Messages = {
   'extras.esim.text': 'Des données mobiles à destination sans frais d’itinérance, directement sur ton téléphone.',
   'extras.tickets.title': 'Billets pour les sites',
   'extras.tickets.text': 'Entrées pour musées, attractions et visites, souvent en billet mobile.',
+  'extras.citypass.title': 'City pass',
+  'extras.citypass.text': 'Un pass pour de nombreuses attractions de la ville. Intéressant si tu en visites plusieurs.',
   'extras.luggage.title': 'Consigne à bagages',
   'extras.luggage.text': 'Dépose tes valises en ville quand ta chambre n’est pas encore prête.',
   'extras.delay.title': 'Vol retardé ou annulé ?',
