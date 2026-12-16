@@ -13,11 +13,13 @@ import { siteUrl } from '@/lib/site'
 import { destinationHubFor, seoHubFor } from '@/lib/seo-catalog'
 import { exploreText } from '@/lib/i18n-explore'
 import { weekendText } from '@/lib/i18n-weekend'
-import { Geist, Geist_Mono } from 'next/font/google'
+import { Geist, Geist_Mono, Noto_Sans_Tamil } from 'next/font/google'
 import './globals.css'
 
 const geistSans = Geist({ variable: '--font-geist-sans', subsets: ['latin'] })
 const geistMono = Geist_Mono({ variable: '--font-geist-mono', subsets: ['latin'] })
+// Geist has no Tamil glyphs. The browser only downloads this font when Tamil text is on the page.
+const notoTamil = Noto_Sans_Tamil({ variable: '--font-tamil', subsets: ['tamil'], weight: ['400', '500', '600'], preload: false })
 
 export const metadata = {
   metadataBase: new URL(siteUrl()),
@@ -47,7 +49,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang={locale}>
       {drive && <head><script async src={drive} data-cmp-ab="2"/></head>}
-      <body className={`${geistSans.variable} ${geistMono.variable}`}>
+      <body className={`${geistSans.variable} ${geistMono.variable} ${notoTamil.variable}`}>
         <ServiceWorker/>
         <noscript><p className="notice">{t('noscript')}</p></noscript>
         <I18nProvider locale={locale}><FlightExperience>
