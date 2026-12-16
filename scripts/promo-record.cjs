@@ -106,7 +106,7 @@ async function run(browser, name, fn) {
     await typeIn(page, rec, page.locator('#destination'), 'Barcelona', 'typing')
     await page.locator('#departure-date').fill(process.env.DEP || '2027-02-12'); await hold(rec, 'dates')
     await page.locator('#return-date').fill(process.env.RET || '2027-02-15')
-    await page.locator('#adults').fill('2'); await hold(rec, 'filled', 2)
+    await page.locator('#adults').fill('1'); await hold(rec, 'filled', 2)
     await page.getByRole('button', { name: 'Suche starten' }).click(); await page.waitForTimeout(800); await hold(rec, 'loading')
     await page.waitForTimeout(3000); await hold(rec, 'loading2')
     await page.waitForFunction(() => !/Suche läuft|Suche Flüge|Suche Hotels|wird gesucht/i.test(document.querySelector('[role=status]')?.textContent || ''), null, { timeout: 90000 }).catch(() => note('still busy'))
