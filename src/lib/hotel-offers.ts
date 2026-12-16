@@ -19,6 +19,20 @@ export interface HotelOffer {
   provider?: HotelProvider
   /** The same hotel at other sources (only real provider prices). */
   alsoAt?: HotelPriceElsewhere[]
+  /** Position as delivered by the provider (WGS84). Hotels without one are only in the list. */
+  location?: HotelLocation
+}
+export interface HotelLocation { lat: number; lng: number }
+/** A provider position, or undefined when missing, out of range or the meaningless 0,0. */
+export function hotelLocation(lat: unknown, lng: unknown): HotelLocation | undefined {
+  const toNumber = (value: unknown) => typeof value === 'number' ? value : typeof value === 'string' && value.trim() ? Number(value) : NaN
+  const a = toNumber(lat), b = toNumber(lng)
+  if (!Number.isFinite(a) || !Number.isFinite(b) || a < -90 || a > 90 || b < -180 || b > 180 || (a === 0 && b === 0)) return undefined
+  return { lat: Math.round(a * 1e6) / 1e6, lng: Math.round(b * 1e6) / 1e6 }
+}
+function isHotelLocation(value: unknown): value is HotelLocation {
+  const p = record(value)
+  return typeof p.lat === 'number' && typeof p.lng === 'number' && hotelLocation(p.lat, p.lng) !== undefined
 }
 export type HotelProvider = 'booking' | 'google'
 export interface HotelPriceElsewhere { provider: HotelProvider; price: number; currency: string }
@@ -31,7 +45,7 @@ function isHotelPriceElsewhere(value: unknown): value is HotelPriceElsewhere {
 export function isHotelOffer(value: unknown): value is HotelOffer {
   if (!value || typeof value !== 'object') return false
   const h = value as HotelOffer
-  return typeof h.id === 'string' && typeof h.name === 'string' && !!h.name && typeof h.address === 'string' && typeof h.rating === 'string' && (h.price === null || (typeof h.price === 'number' && Number.isFinite(h.price) && h.price >= 0)) && typeof h.currency === 'string' && /^[A-Z]{3}$/.test(h.currency) && (h.photo === undefined || !!httpsBookingLink(h.photo)) && (h.bookingLink === undefined || !!httpsBookingLink(h.bookingLink)) && (h.testData === undefined || typeof h.testData === 'boolean') && (h.stars === undefined || (Number.isInteger(h.stars) && h.stars >= 1 && h.stars <= 5)) && (h.reviewScore === undefined || (typeof h.reviewScore === 'number' && h.reviewScore > 0 && h.reviewScore <= 10)) && (h.reviewCount === undefined || (Number.isInteger(h.reviewCount) && h.reviewCount >= 0)) && (h.provider === undefined || isHotelProvider(h.provider)) && (h.alsoAt === undefined || (Array.isArray(h.alsoAt) && h.alsoAt.every(isHotelPriceElsewhere)))
+  return typeof h.id === 'string' && typeof h.name === 'string' && !!h.name && typeof h.address === 'string' && typeof h.rating === 'string' && (h.price === null || (typeof h.price === 'number' && Number.isFinite(h.price) && h.price >= 0)) && typeof h.currency === 'string' && /^[A-Z]{3}$/.test(h.currency) && (h.photo === undefined || !!httpsBookingLink(h.photo)) && (h.bookingLink === undefined || !!httpsBookingLink(h.bookingLink)) && (h.testData === undefined || typeof h.testData === 'boolean') && (h.stars === undefined || (Number.isInteger(h.stars) && h.stars >= 1 && h.stars <= 5)) && (h.reviewScore === undefined || (typeof h.reviewScore === 'number' && h.reviewScore > 0 && h.reviewScore <= 10)) && (h.reviewCount === undefined || (Number.isInteger(h.reviewCount) && h.reviewCount >= 0)) && (h.provider === undefined || isHotelProvider(h.provider)) && (h.alsoAt === undefined || (Array.isArray(h.alsoAt) && h.alsoAt.every(isHotelPriceElsewhere))) && (h.location === undefined || isHotelLocation(h.location))
 }
 function optionalString(value: unknown): string {
   return typeof value === 'string' ? value : ''
@@ -79,7 +93,8 @@ export function normalizeHotelOffers(payload: unknown): HotelOffer[] {
     const photos: unknown[] = Array.isArray(property.photoUrls) ? property.photoUrls : []
     const word = optionalString(property.reviewScoreWord), points = score(property.reviewScore)
     const rating = word && points ? `${word} (${points})` : word || points
-    return { id: hotelId(hotel.hotel_id ?? property.id), name: optionalString(property.name), address: optionalString(property.wishlistName), rating, price, currency: optionalString(amount.currency), photo: largerPhoto(httpsBookingLink(photos[0])), ...optional({ stars: stars(property.accuratePropertyClass) ?? stars(property.propertyClass), reviewScore: reviewScore(property.reviewScore), reviewCount: count(property.reviewCount) }) }
+    const location = hotelLocation(property.latitude, property.longitude)
+    return { id: hotelId(hotel.hotel_id ?? property.id), name: optionalString(property.name), address: optionalString(property.wishlistName), rating, price, currency: optionalString(amount.currency), photo: largerPhoto(httpsBookingLink(photos[0])), ...(location ? { location } : {}), ...optional({ stars: stars(property.accuratePropertyClass) ?? stars(property.propertyClass), reviewScore: reviewScore(property.reviewScore), reviewCount: count(property.reviewCount) }) }
   }).filter(isHotelOffer)
   if (result.length && !offers.length) throw new Error('No valid hotel offers')
   return offers
@@ -101,7 +116,8 @@ export function mergeHotelOffers(lists: HotelOffer[][]): HotelOffer[] {
     const existing = byKey.get(key)
     if (existing && existing.provider && hotel.provider && existing.provider !== hotel.provider && existing.price !== null && hotel.price !== null) {
       const [winner, loser] = hotel.price < existing.price ? [hotel, existing] : [existing, hotel]
-      const merged: HotelOffer = { ...winner, alsoAt: [...(winner.alsoAt ?? []), { provider: loser.provider!, price: loser.price!, currency: loser.currency }, ...(loser.alsoAt ?? [])] }
+      const location = winner.location ?? loser.location
+      const merged: HotelOffer = { ...winner, ...(location ? { location } : {}), alsoAt: [...(winner.alsoAt ?? []), { provider: loser.provider!, price: loser.price!, currency: loser.currency }, ...(loser.alsoAt ?? [])] }
       result[result.indexOf(existing)] = merged
       byKey.set(key, merged)
       continue

@@ -87,22 +87,17 @@ test('Google Flights round trip: return flights for the cheapest outbound flight
  await assert.rejects(serp.searchGoogleFlights(KEY,{origin:'ZRH',destination:'BER',date:'2027-01-15',adults:1},async()=>json({error:'x'},401)),error=>!String(error.message).includes(KEY)&&error.response.status===401)
 })
 
-test('shared search: cached prices fill the list when live sources fail, but never hide a live error',async()=>{
+test('shared search: only live sources, a cached Aviasales price never enters the list',async()=>{
  const previous={...process.env};process.env.RAPIDAPI_KEY='k'
- const cachedOffer=flight('aviasales:1',99,leg([seg('ZRH','BER','2099-01-01T10:00:00','2099-01-01T11:30:00')],'PT1H30M'),{provider:'aviasales',cached:true,bookingLink:'https://www.aviasales.com/search/x'})
  let cachedCalls=0
- const make=(cached,get,adultsSeen=[])=>load('src/lib/flight-search.ts',{'./serpapi-budget':{serpApiAllowed:async()=>true,noteSerpApiSearches:()=>{}},'./booking-deeplinks':deeplinks,'./trip-search':trip,'./flight-offers':offers,'./provider-errors':failures,'./provider-cache':load('src/lib/provider-cache.ts'),'./affiliate':{travelpayoutsConfig:()=>({marker:'1',token:'t'.repeat(32),trs:null})},'./travelpayouts':{searchCachedOffers:async q=>{cachedCalls++;adultsSeen.push(q.adults);return cached()}},'./serpapi':{serpApiKey:()=>null},'./sandbox-providers':{duffelTestToken:()=>null},'./duffel':{},axios:{get}}).searchFlights
+ const make=get=>load('src/lib/flight-search.ts',{'./serpapi-budget':{serpApiAllowed:async()=>true,noteSerpApiSearches:()=>{}},'./booking-deeplinks':deeplinks,'./trip-search':trip,'./flight-offers':offers,'./provider-errors':failures,'./provider-cache':load('src/lib/provider-cache.ts'),'./affiliate':{travelpayoutsConfig:()=>({marker:'1',token:'t'.repeat(32),trs:null})},'./travelpayouts':{searchCachedOffers:async()=>{cachedCalls++;return []}},'./serpapi':{serpApiKey:()=>null},'./sandbox-providers':{duffelTestToken:()=>null},'./duffel':{},axios:{get}}).searchFlights
  const quota=async()=>{throw Object.assign(Error('y'),{response:{status:429}})}
  try{
-  const filled=await make(async()=>[cachedOffer],quota)({origin:'ZRH',destination:'BER',date:'2099-01-01',adults:'1'})
-  assert.equal(filled.status,200);assert.deepEqual(filled.body.map(o=>o.id),['aviasales:1'])
-  const empty=await make(async()=>[],quota)({origin:'ZRH',destination:'BER',date:'2099-01-02',adults:'1'})
-  assert.equal(empty.status,429)
-  const cacheDown=await make(async()=>{throw Error('down')},async()=>({data:{data:{flightOffers:[]}}}))({origin:'ZRH',destination:'BER',date:'2099-01-03',adults:'1'})
-  assert.equal(cacheDown.status,200);assert.deepEqual(cacheDown.body,[])
-  const before=cachedCalls
-  await make(async()=>[cachedOffer],quota)({origin:'ZRH',destination:'BER',date:'2099-01-04',adults:'2'})
-  assert.equal(cachedCalls,before,'per-person cached prices are not used for two travellers')
+  const failed=await make(quota)({origin:'ZRH',destination:'BER',date:'2099-01-01',adults:'1'})
+  assert.equal(failed.status,429,'a live error is reported, not filled with cached prices')
+  const empty=await make(async()=>({data:{data:{flightOffers:[]}}}))({origin:'ZRH',destination:'BER',date:'2099-01-03',adults:'1'})
+  assert.equal(empty.status,200);assert.deepEqual(empty.body,[])
+  assert.equal(cachedCalls,0)
  } finally { process.env=previous }
 })
 

@@ -1,5 +1,53 @@
 # Changelog
 
+## 2026-12-16 – Wochenend-Ideen auf den Reiseziel-Seiten hin und zurück
+
+- «Wochenende in …» (Reiseziel-Seiten, 4 Sprachen): Freitag oder Samstag hin, Sonntag zurück (`weekendReturn` in `src/lib/seo-routes.ts`); «Live-Preis prüfen» fragt den Hin- und Rückflug ab statt nur die einfache Strecke. Die Umstiegszahl aus dem Zwischenspeicher (nur Hinflug) wird dort nicht mehr gezeigt.
+- Live-Preis ohne Treffer bei Hin und zurück: eigener Text «für diese Daten … kein Hin- und Rückflug» (6 Sprachen).
+
+## 2026-12-16 – Hin- und Rückflug auf den Routenseiten
+
+- `/api/live-price` mit `returnDate` live geprüft (16.12.2026, Produktion): ZRH→BCN 15.–18.01.2027 = CHF 142 pro Person hin und zurück, SWISS direkt, Link auf Google Flights mit beiden Daten. 1 SerpApi-Suche.
+- Neu `src/components/RoundTripCheck.tsx` auf allen Routenseiten (4 Sprachen): Hin- und Rückflugdatum wählen (Start: günstigster gespeicherter Tag, sonst in 3 Wochen; 4 Nächte), dann «Live-Preis prüfen». Ein neues Datum setzt das Ergebnis zurück. Abfrage erst auf Knopfdruck, kein Kontingent beim Seitenaufruf.
+
+## 2026-12-15 – Nur buchbare Preise zeigen (Live-Preis prüfen)
+
+- Entscheid Betreiber: Eine Zahl erscheint nur, wenn man zu diesem Preis buchen kann. Gespeicherte Aviasales-Preise wählen nur noch Tage und Ziele aus.
+- Neu `/api/live-price` (`src/lib/live-price.ts`, `src/components/LivePrice.tsx`): 1 SerpApi-Abfrage Google Flights pro Strecke und Tag (auch hin und zurück), 3 Std. im Vercel-Datencache für alle Besucher, Budget-Schutz `serpApiAllowed`. Ohne Kontingent: Hinweis plus Aviasales-Suchlink ohne Zahl.
+- Hauptsuche: Aviasales-Cache nicht mehr in der Ergebnisliste (nur Booking, Google Flights, Duffel-Test). Aviasales-Karte für mehrere Personen entfernt.
+- Routen-/Zielseiten (Titel ohne «ab CHF»), Reiseziele, Wochenende, Reiseplaner: «Live-Preis prüfen» statt Zahl. Flexible Daten und Beste Reisezeit vergleichen nur noch in % zum günstigsten Tag.
+- SerpApi Gratisplan (Entscheid 15.12.): 250 Abfragen/Monat für Suche, Hotels und Live-Preise zusammen.
+
+## 2026-12-15 – Preisprüfung: Alter der Aviasales-Preise ehrlich zeigen
+
+- Live-Stichprobe (Routenseite Zürich–Barcelona, /reiseziele ab ZRH): Preis, Währung (CHF), Datum, Strecke und 1 Person stimmen mit dem Aviasales-Link überein (`expected_price`, `expected_price_currency`, Suchpfad). Aber: Die Preise waren laut `search_date` im Link bis 7 Tage alt, die Seite schrieb «letzte 48 Stunden».
+- Neu: `cachedAviasalesLink` (src/lib/affiliate.ts) liest den Fundtag, verwirft Preise älter als 7 Tage (alle Aviasales-Quellen: Suche, Routen-/Zielseiten, Reiseziele, Wochenende, flexible Daten, Reiseplaner). Fundtag sichtbar auf Flugkarten, Routentabellen («Gefunden am»), Zielseiten, Reiseziele- und Wochenend-Karten. Texte «48 Stunden» in allen 6 Sprachen auf «7 Tage» berichtigt.
+
+## 2026-12-15 – Reiseziel-Seiten für Google
+
+- Neue Seiten «Reisen nach Barcelona» für alle 50 Ziele der Routenseiten in Deutsch, Französisch, Italienisch und Englisch (`/reisen/…`, `/fr/voyages/…`, `/it/viaggi/…`, `/en/travel/…`) plus Übersicht nach Land. Flugpreise ab Zürich/Genf/Basel, günstigster Monat, Wochenend-Ideen, Viator-Aktivitäten, Hotel-Suche. Nur Daten aus dem Aviasales-Zwischenspeicher und von Viator (gleicher Cache wie die Routenseiten), nie RapidAPI/SerpApi, ohne Daten keine Preise.
+- hreflang, Canonical, Sitemap, Brotkrumen; Sprachumschalter springt aufs gleiche Ziel. Links von Routenseiten, Footer und Startseite. Routen-URLs unverändert.
+
+## 2026-12-12 – Beste Reisezeit pro Strecke
+
+- Nach jeder Flugsuche neuer Bereich «Wann fliegst du am günstigsten?» (`src/components/BestTime.tsx`). Auf Knopfdruck lädt `/api/best-time` die günstigsten gespeicherten Aviasales-Preise pro Abflugtag für diesen und die nächsten drei Monate (4 Aufrufe `grouped_prices?group_by=departure_at`, gleiche Reisedauer wie die Suche; ohne Treffer Rückfall auf die Monatsliste `prices_for_dates`). Gratis, kein SerpApi-/RapidAPI-Kontingent, 1 Stunde zwischengespeichert.
+- Anzeige: Abflug-Wochentag im Vergleich zum Monatsmittel (Balken, Anzahl Tage), günstigste fünf Tage (Klick sucht die aktuellen Flüge). Ein «günstigster Wochentag» wird nur genannt, wenn mindestens 14 Tage Preise haben, der Wochentag mindestens 3 Tage hat und er im Schnitt mindestens 5 % unter dem Monatsmittel liegt; sonst steht «kein klarer Unterschied» oder «zu wenige Preise». Abdeckung (x von y Tagen) und Hinweis «keine Prognose» stehen immer dabei.
+- Wochentag-Vergleich: Jeder Tag wird mit dem Median seines Monats verglichen (nur Monate mit mindestens 3 Preisen), Balken zeigen ± % zum Monatsmittel. Grund: Live-Daten ZRH–BCN zeigten teure Feiertagspreise im Dezember, die rohe Mittelwerte pro Wochentag verzerrten (Mittwoch CHF 119 statt ca. CHF 60).
+- Texte in allen 6 Sprachen. LIVE BESTÄTIGT 12.12.2026: `/api/best-time` liefert echte Tagespreise (ZRH–BCN einfach 46 Tage, ZRH–LON einfach 26 Tage, ZRH–BCN hin/zurück 4 Nächte nur 5 Tage).
+
+## 2026-12-11 – Hotels auf der Karte
+
+- Hotelergebnisse mit Umschalter «Liste / Karte». Die Karte (Leaflet 1.9.4 + OpenStreetMap-Kacheln, kostenlos, ohne Konto, mit Quellenangabe) zeigt jedes Hotel als Preis-Pin; ein Pin öffnet die normale Hotelkarte mit Merken, «Meine Reise» und Buchungslink.
+- Koordinaten nur aus den Anbieterantworten: Booking.com `property.latitude/longitude`, Google Hotels `gps_coordinates` (kein zusätzlicher SerpApi-Aufruf), LiteAPI-Sandbox `latitude/longitude`. Ungültige Werte und 0,0 werden verworfen; Hotels ohne Standort bleiben in der Liste und werden gezählt. Beim Zusammenführen derselben Hotels bleibt ein vorhandener Standort erhalten.
+- Leaflet und die Kartenbilder laden erst beim Öffnen der Karte. Datenschutzerklärung Ziffer 5 ergänzt (OpenStreetMap Foundation).
+- Offen: Live-Abgleich, ob Booking.com `latitude/longitude` in `searchHotels` liefert (Feldnamen laut Anbieterbeispielen, noch nicht live bestätigt).
+
+## 2026-12-11 – Zielseiten in vier Sprachen, 80 Strecken
+
+- Routenseiten auch auf Französisch (`/fr/vols/…`), Italienisch (`/it/voli/…`) und Englisch (`/en/flights/…`) mit `hreflang`; Seitensprache folgt der URL (`middleware.ts`), Sprachumschalter springt auf dieselbe Strecke.
+- 80 statt 32 Strecken (u. a. Nizza, Split, Dubrovnik, Valencia, Neapel, Malta, Gran Canaria, Marrakesch, Tokio, Malediven).
+- Startseite: Abschnitt «Beliebte Flugrouten» mit Links auf die Routenseiten.
+
 ## 2026-12-11 – Besucherstatistik mit Vercel Analytics
 
 - Vercel Web Analytics und Speed Insights im Root-Layout (`SiteAnalytics`), cookielos, nur Pfad ohne Suchangaben oder geteilte Reise (`analyticsUrl`).

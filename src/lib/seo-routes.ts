@@ -1,69 +1,9 @@
 import { record } from './flight-offers'
-import { withMarker } from './affiliate'
+import { cachedAviasalesLink } from './affiliate'
 
-// Landing pages for popular flight routes («Günstige Flüge Zürich–Berlin»), so people find the
-// site on Google. Only the route list is ours: every price shown on these pages comes from the
-// Aviasales cache (Travelpayouts Data API) and every activity from Viator. Without data the page
-// says so and links to the normal search instead of showing a number.
-
-/** name: German page name; en: English name for the Viator destination search. */
-export interface SeoCity { code: string; name: string; slug: string; country: string; en: string }
-export interface SeoRoute { slug: string; origin: SeoCity; destination: SeoCity }
-
-const city = (code: string, name: string, slug: string, country: string, en = name): SeoCity => ({ code, name, slug, country, en })
-const ORIGINS = {
-  ZRH: city('ZRH', 'Zürich', 'zuerich', 'Schweiz', 'Zurich'),
-  GVA: city('GVA', 'Genf', 'genf', 'Schweiz', 'Geneva'),
-  BSL: city('BSL', 'Basel', 'basel', 'Schweiz'),
-} as const
-const DESTINATIONS: Record<string, SeoCity> = {
-  BER: city('BER', 'Berlin', 'berlin', 'Deutschland'),
-  LON: city('LON', 'London', 'london', 'Grossbritannien'),
-  PAR: city('PAR', 'Paris', 'paris', 'Frankreich'),
-  BCN: city('BCN', 'Barcelona', 'barcelona', 'Spanien'),
-  MAD: city('MAD', 'Madrid', 'madrid', 'Spanien'),
-  LIS: city('LIS', 'Lissabon', 'lissabon', 'Portugal', 'Lisbon'),
-  OPO: city('OPO', 'Porto', 'porto', 'Portugal'),
-  ROM: city('ROM', 'Rom', 'rom', 'Italien', 'Rome'),
-  AMS: city('AMS', 'Amsterdam', 'amsterdam', 'Niederlande'),
-  VIE: city('VIE', 'Wien', 'wien', 'Österreich', 'Vienna'),
-  PRG: city('PRG', 'Prag', 'prag', 'Tschechien', 'Prague'),
-  BUD: city('BUD', 'Budapest', 'budapest', 'Ungarn'),
-  CPH: city('CPH', 'Kopenhagen', 'kopenhagen', 'Dänemark', 'Copenhagen'),
-  ATH: city('ATH', 'Athen', 'athen', 'Griechenland', 'Athens'),
-  IST: city('IST', 'Istanbul', 'istanbul', 'Türkei'),
-  PMI: city('PMI', 'Mallorca', 'mallorca', 'Spanien', 'Mallorca'),
-  AGP: city('AGP', 'Málaga', 'malaga', 'Spanien', 'Malaga'),
-  NYC: city('NYC', 'New York', 'new-york', 'USA'),
-  DXB: city('DXB', 'Dubai', 'dubai', 'Vereinigte Arabische Emirate'),
-  BKK: city('BKK', 'Bangkok', 'bangkok', 'Thailand'),
-}
-const PLAN: Record<keyof typeof ORIGINS, string[]> = {
-  ZRH: ['BER', 'LON', 'PAR', 'BCN', 'MAD', 'LIS', 'OPO', 'ROM', 'AMS', 'VIE', 'PRG', 'BUD', 'CPH', 'ATH', 'IST', 'PMI', 'AGP', 'NYC', 'DXB', 'BKK'],
-  GVA: ['LON', 'LIS', 'OPO', 'BCN', 'ROM', 'PMI', 'AMS'],
-  BSL: ['LON', 'BER', 'BCN', 'PMI', 'LIS'],
-}
-
-export const SEO_ROUTES: readonly SeoRoute[] = (Object.keys(PLAN) as (keyof typeof ORIGINS)[]).flatMap(from =>
-  PLAN[from].map(to => {
-    const origin = ORIGINS[from], destination = DESTINATIONS[to]
-    return { slug: `${origin.slug}-${destination.slug}`, origin, destination }
-  }))
-export const SEO_ORIGINS: readonly SeoCity[] = Object.values(ORIGINS)
-
-export function routeBySlug(slug: string): SeoRoute | null {
-  return SEO_ROUTES.find(route => route.slug === slug) ?? null
-}
-/** Other routes to the same destination and from the same origin, for internal links. */
-export function relatedRoutes(route: SeoRoute, limit = 6): SeoRoute[] {
-  const sameDestination = SEO_ROUTES.filter(other => other !== route && other.destination.code === route.destination.code)
-  const sameOrigin = SEO_ROUTES.filter(other => other !== route && other.origin.code === route.origin.code && !sameDestination.includes(other))
-  return [...sameDestination, ...sameOrigin].slice(0, limit)
-}
-/** The normal search, pre-filled with the route. */
-export function searchHref(route: SeoRoute): string {
-  return `/?von=${route.origin.code}&nach=${route.destination.code}#reise-suche`
-}
+// Prices for the route landing pages (routes and names: seo-catalog.ts). Every price comes from
+// the Aviasales cache (Travelpayouts Data API); without data the page says so and shows none.
+export type { SeoRoute } from './seo-catalog'
 
 // ---- Aviasales cached prices for a whole month ----
 
@@ -116,13 +56,8 @@ export function normalizeMonthPrices(payload: unknown, origin: string, destinati
     if (typeof item.departure_at !== 'string' || !DAY.test(item.departure_at) || !Number.isFinite(Date.parse(item.departure_at))) continue
     const date = item.departure_at.slice(0, 10)
     if (date < today) continue
-    if (typeof item.link !== 'string' || !item.link.startsWith('/') || item.link.startsWith('//')) continue
-    let link: string
-    try {
-      const url = new URL(item.link, AVIASALES)
-      if (url.origin !== AVIASALES) continue
-      link = withMarker(url.href, marker)
-    } catch { continue }
+    const link = cachedAviasalesLink(item.link, marker, today)
+    if (!link) continue
     const airline = typeof item.airline === 'string' && /^[A-Z0-9]{2}$/.test(item.airline) ? item.airline : ''
     const known = byDay.get(date)
     if (!known || price < known.price) byDay.set(date, { date, price, currency, airline, transfers, link })
@@ -148,4 +83,16 @@ export function cheapestDays(prices: readonly RoutePrice[], limit = 8): RoutePri
 export function isRoutePrice(value: unknown): value is RoutePrice {
   const item = record(value)
   return typeof item.date === 'string' && typeof item.price === 'number' && typeof item.currency === 'string' && typeof item.airline === 'string' && typeof item.transfers === 'number' && typeof item.link === 'string' && item.link.startsWith(`${AVIASALES}/`)
+}
+
+/** Cheapest Friday and Saturday departures (for weekend ideas), cheapest first. */
+export function weekendDepartures(prices: readonly RoutePrice[], limit = 4): RoutePrice[] {
+  return cheapestDays(prices.filter(price => [5, 6].includes(new Date(`${price.date}T12:00:00Z`).getUTCDay())), limit)
+}
+
+/** The Sunday after a Friday or Saturday departure (return day of a weekend idea). */
+export function weekendReturn(date: string): string {
+  const day = new Date(`${date}T12:00:00Z`)
+  day.setUTCDate(day.getUTCDate() + ((7 - day.getUTCDay()) % 7 || 7))
+  return day.toISOString().slice(0, 10)
 }

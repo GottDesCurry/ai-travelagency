@@ -8,7 +8,7 @@ import { allowRequest, routeClient, RATE_LIMIT_MESSAGE } from '@/lib/rate-limit'
 export const dynamic = 'force-dynamic'
 const isPrices = (value: unknown): value is CachedFlightPrice[] => Array.isArray(value)
 
-// Aviasales prices from the Travelpayouts cache (found by other travellers in the last 48 h)
+// Aviasales prices from the Travelpayouts cache (found by other travellers in the last 7 days)
 // plus a tracked Aviasales search link. Empty when Travelpayouts is not set up.
 export async function GET(req: NextRequest) {
   const params = req.nextUrl.searchParams

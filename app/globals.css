@@ -79,6 +79,8 @@ input[type=checkbox] { accent-color:#66cfff; }
 .saved-searches h2 { font-size:15px; }
 .notice { padding:15px 18px; border-radius:10px; background:#842c3b33; border:1px solid #ff859b44; color:#ffbdcc; font-size:13px; line-height:1.7; }
 .notice-warning { background:#85602422; border-color:#e8c57644; color:#ffe0a9; }
+.weekend-choice { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin-top:.5rem; }
+.weekend-choice p { flex-basis:100%; margin:0; font-weight:600; }
 .loading-state,.subtle-note { font-size:12px; line-height:1.8; color:var(--muted); }
 .empty-results { border:1px dashed var(--border); padding:24px; background:#0c1930; border-radius:14px; color:var(--muted); }
 .result-toolbar { display:flex; flex-wrap:wrap; align-items:end; gap:22px; margin:22px 0; }
@@ -405,6 +407,11 @@ main>section:not(.hero):not(.section-wrap),main>div.max-w-5xl { margin-top:30px;
 .breadcrumbs { font-size:12px; color:var(--muted); margin-bottom:18px; }
 .breadcrumbs a { text-decoration:underline; text-underline-offset:3px; }
 .route-months { list-style:none; padding:0; margin:0 0 26px; display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px; }
+.round-trip-check { margin:0 0 26px; display:grid; gap:12px; }
+.round-trip-check .route-subtitle { margin:0; }
+.round-trip-fields { display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; }
+.round-trip-fields label { display:grid; gap:4px; font-weight:600; font-size:.9rem; }
+.round-trip-fields input { min-height:44px; padding:6px 10px; border:1px solid var(--border); border-radius:10px; background:#081428; color:var(--ink); color-scheme:dark; font-weight:400; }
 .route-subtitle { font-size:16px; margin:10px 0 12px; }
 .route-table { width:100%; border-collapse:collapse; font-size:13px; margin-bottom:14px; }
 .route-table th,.route-table td { text-align:left; padding:10px 8px; border-bottom:1px solid #9bcaff22; }
@@ -433,6 +440,52 @@ main>section:not(.hero):not(.section-wrap),main>div.max-w-5xl { margin-top:30px;
 .recommend-badge { display:inline-block; margin-left:8px; padding:2px 9px; border-radius:99px; background:#1f7a4d55; border:1px solid #6be3a266; color:#a8f0c8; font-size:11px; font-weight:600; vertical-align:middle; }
 
 .hotel-fallback { display: grid; gap: 0.75rem; align-content: start; }
+.route-languages { font-size:12px; color:var(--muted); margin-top:18px; }
+.route-languages a { text-decoration:underline; text-underline-offset:3px; }
+/* Reiseziele für dein Budget */
+.explore-fields { grid-template-columns:repeat(5,minmax(0,1fr)); margin-bottom:16px; }
+.explore-results { margin-top:24px; }
+.explore-grid { list-style:none; padding:0; margin:16px 0; display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:16px; }
+.explore-card { display:flex; flex-direction:column; gap:4px; padding:18px; border-radius:14px; border:1px solid #8ec4ff33; background:#0b1d36aa; }
+.explore-card h2 { font-size:20px; margin:0; }
+.explore-card .subtle-note { margin:0; }
+.explore-card .watch-actions { margin-top:auto; padding-top:10px; display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; }
+.explore-price { margin:8px 0 0; font-size:22px; font-weight:700; color:#7fe3a0; }
+.explore-teaser { margin-top:16px; }
+.weekend-fields { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.weekend-dates { margin:6px 0 0; font-weight:600; }
+@media(max-width:900px) { .explore-fields, .weekend-fields { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:600px) { .explore-fields { grid-template-columns:1fr; } }
+/* Hotel map (Leaflet + OpenStreetMap) */
+.view-toggle { display:flex; gap:8px; margin:0 0 16px; }
+.hotel-map-wrap { display:grid; gap:12px; }
+.hotel-map { height:min(62vh,540px); min-height:320px; border-radius:18px; overflow:hidden; border:1px solid var(--border); background:#dfe7ef; z-index:0; }
+.map-note { margin:0; }
+.map-loading { margin:0; }
+.map-pin-wrap { background:none; border:0; width:auto !important; height:auto !important; }
+.map-pin { display:inline-block; transform:translate(-50%,-100%); padding:5px 9px; border-radius:999px; background:#06213f; color:#fff; font:600 12px/1.2 var(--font-geist-sans),var(--font-tamil),Arial,sans-serif; white-space:nowrap; box-shadow:0 2px 8px #0006; border:2px solid #fff; cursor:pointer; }
+.map-pin.is-selected { background:#2563eb; transform:translate(-50%,-100%) scale(1.12); }
+.leaflet-marker-icon:focus-visible .map-pin { outline:3px solid #2563eb; outline-offset:2px; }
+.map-selection { display:grid; gap:8px; max-width:560px; }
+.map-selection .text-button { justify-self:start; }
+@media(max-width:600px) { .hotel-map { height:58vh; border-radius:14px; } .map-selection { max-width:none; } }
+@media(forced-colors:active) { .map-pin { border-color:CanvasText; } .map-pin.is-selected { outline:2px solid Highlight; } }
+
+/* Beste Reisezeit: weekday price against the month median, bars up (dearer) or down (cheaper) from a zero line. */
+.sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+.best-time .price-levers { grid-template-columns:1fr; }
+.best-time .calendar-row { flex-wrap:wrap; overflow:visible; }
+.best-time .calendar-day { flex:1 0 76px; max-width:120px; }
+.best-time-verdict { margin:0 0 14px; font-weight:600; }
+.weekday-bars { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; margin:0; padding:0; list-style:none; }
+.weekday-bars li { display:flex; flex-direction:column; align-items:center; gap:2px; font-size:12px; text-align:center; }
+.weekday-bar-track { position:relative; display:block; width:100%; max-width:36px; height:88px; background:linear-gradient(#8ec4ff55,#8ec4ff55) center/100% 1px no-repeat; }
+.weekday-bar { position:absolute; left:0; right:0; bottom:50%; display:block; border-radius:4px 4px 0 0; background:#7fd0ff; }
+.weekday-bar.is-below { bottom:auto; top:50%; border-radius:0 0 4px 4px; background:#7fe3a0; }
+.weekday-bars strong { font-size:13px; }
+.weekday-bars small { color:var(--muted, #a9bfd8); font-size:10px; }
+.weekday-bars small.weekday-best { color:#7fe3a0; }
+@media(forced-colors:active) { .weekday-bar { background:CanvasText; } .weekday-bar.is-below { background:Highlight; } }
 
 /* Tamil: the script has tall vowel signs and long words. Tight letter-spacing and line-height
    made by and for Latin text would clip or overlap it, so Tamil gets its own rhythm. */

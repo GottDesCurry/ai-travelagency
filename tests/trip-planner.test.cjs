@@ -141,6 +141,7 @@ test('without AI the wish is read by rules in several languages',()=>{
  assert.deepEqual(fallback.readWishLocally('Irgendwo warm'),{budget:null,month:null,nights:null,people:null,originText:null})
  assert.ok(fallback.originPricesUrl('ZRH','2027-03').includes('origin=ZRH&departure_at=2027-03&return_at=2027-03&one_way=false'))
  assert.ok(!fallback.originPricesUrl('ZRH','2027-03').includes('destination='))
+ assert.ok(fallback.originPricesUrl('ZRH','2027-03','chf','2027-04').includes('departure_at=2027-03&return_at=2027-04&'))
 })
 
 test('without AI the cheapest real round trips per known destination are proposed, budget first',()=>{

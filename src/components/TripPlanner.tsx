@@ -2,10 +2,12 @@
 import { useEffect, useRef, useState } from 'react'
 import FlightCard from './FlightCard'
 import HotelCard from './HotelCard'
+import LivePrice from './LivePrice'
 import { useI18n } from './I18nProvider'
 import { requestJson, loadHotels } from '@/lib/search-client'
 import { flightQuery, hotelQuery } from '@/lib/trip-search'
 import { hotelCityName } from '@/lib/city-lookup'
+import { localCityName } from '@/lib/city-names'
 import { isFlightOffer, record, type FlightOffer } from '@/lib/flight-offers'
 import type { HotelOffer } from '@/lib/hotel-offers'
 import { isTour, type Tour } from '@/lib/viator'
@@ -161,12 +163,11 @@ export default function TripPlanner({ origin, people, disabled, request, onSave,
         <ul className="advisor-list">
           {ideas.ideas.map(idea => <li key={idea.code} className="watch-item">
             <div>
-              <strong>{idea.city}</strong> ({idea.code}, {idea.country}){tip === idea.code && <span className="recommend-badge">{t('tp.tip')}</span>}
+              <strong>{localCityName(idea.code, idea.city, locale)}</strong> ({idea.code}, {idea.country}){tip === idea.code && <span className="recommend-badge">{t('tp.tip')}</span>}
               <p className="subtle-note">{idea.reason || t('tp.cheapIdea')}</p>
               <p className="subtle-note">{day(idea.date)} – {day(idea.returnDate)} · {idea.datesFrom === 'prices' ? t('tp.datesPrices') : idea.datesFrom === 'wish' ? t('tp.datesWish') : t('tp.datesProposal')}</p>
-              {idea.flight
-                ? <p className="advisor-price">{t('tp.flightFrom', { amount: money(idea.flight.price, idea.flight.currency) })}{ideas.budget && fitsBudget(idea.flight.price, idea.flight.currency, ideas.budget) !== null ? ` · ${fitsBudget(idea.flight.price, idea.flight.currency, ideas.budget) ? t('tp.flightFits') : t('tp.flightOver')}` : ''}</p>
-                : <p className="subtle-note">{t('tp.noPrice')}</p>}
+              {/* Cached prices only chose this idea; the number shown is a live, bookable price. */}
+              {ideas.origin && <LivePrice compact origin={ideas.origin} destination={idea.code} date={idea.date} returnDate={idea.returnDate}/>}
             </div>
             <div className="watch-actions">
               <button type="button" className="secondary-button" disabled={disabled || loading || !ideas.origin} onClick={() => void compose(idea, ideas)}>{t('tp.build')}</button>
@@ -177,7 +178,7 @@ export default function TripPlanner({ origin, people, disabled, request, onSave,
       </div>}
 
       {build && ideas && <div className="trip-package" aria-live="polite">
-        <h3>{t('tp.packageTitle', { city: build.idea.city })}</h3>
+        <h3>{t('tp.packageTitle', { city: localCityName(build.idea.code, build.idea.city, locale) })}</h3>
         <p className="subtle-note">{day(build.idea.date)} – {day(build.idea.returnDate)} · {nightsText(nightsBetween(build.idea.date, build.idea.returnDate))} · {peopleText(ideas.people)}</p>
         <ul className="planner-steps">{(Object.keys(stepLabel) as Step[]).map(step => <li key={step} data-state={build.steps[step]}>{build.steps[step] === 'done' ? '✓' : build.steps[step] === 'running' ? '…' : '○'} {stepLabel[step]}</li>)}</ul>
         {build.empty && <p role="status" className="notice notice-warning">{t('tp.incomplete')}</p>}
@@ -195,7 +196,7 @@ export default function TripPlanner({ origin, people, disabled, request, onSave,
             <div className="offer-wrap"><FlightCard flight={pkg.flight} adults={ideas.people}/></div>
             {pkg.hotel
               ? <HotelCard hotel={pkg.hotel} stay={{ nights: nightsBetween(build.idea.date, build.idea.returnDate), adults: ideas.people }}/>
-              : <div className="offer-wrap hotel-fallback"><p>{t('tp.noHotel', { city: build.idea.city })}</p><BookingLink url={bookingHotelLink(hotelCityName(build.idea.city), { city: hotelCityName(build.idea.city), checkin: build.idea.date, checkout: build.idea.returnDate, adults: ideas.people })} label={t('tp.hotelSearch')}/></div>}
+              : <div className="offer-wrap hotel-fallback"><p>{t('tp.noHotel', { city: localCityName(build.idea.code, build.idea.city, locale) })}</p><BookingLink url={bookingHotelLink(hotelCityName(build.idea.city), { city: hotelCityName(build.idea.city), checkin: build.idea.date, checkout: build.idea.returnDate, adults: ideas.people })} label={t('tp.hotelSearch')}/></div>}
           </div>
           {pkg.tours.length > 0 && <div>
             <h4>{t('tp.activities')}</h4>

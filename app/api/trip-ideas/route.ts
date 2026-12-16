@@ -9,7 +9,7 @@ import { travelpayoutsConfig } from '@/lib/affiliate'
 import { aiInputFailure, safeReason } from '@/lib/provider-errors'
 import { aiLanguage, requestLocale } from '@/lib/ai-language'
 import { AI_CACHE_MS, cacheKey, readCache, writeCache } from '@/lib/provider-cache'
-import { AI_MODELS } from '@/lib/ai-models'
+import { AI_MODELS, AI_REASONING } from '@/lib/ai-models'
 import type { Locale } from '@/lib/i18n'
 import { allowRequest, routeClient, RATE_LIMIT_MESSAGE } from '@/lib/rate-limit'
 
@@ -94,7 +94,7 @@ export async function POST(req: NextRequest) {
   if (!parsed) try {
     if (!allowRequest('ai', routeClient(req))) return NextResponse.json({ error: RATE_LIMIT_MESSAGE }, { status: 429 })
     const response = await new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 30000, maxRetries: 0 }).chat.completions.create({
-      model: AI_MODELS.write, response_format: { type: 'json_object' }, temperature: 0.4, max_tokens: 1200,
+      model: AI_MODELS.write, reasoning_effort: AI_REASONING.write, response_format: { type: 'json_object' }, temperature: 0.4, max_completion_tokens: 1200,
       messages: [{ role: 'system', content: system(language, today) }, { role: 'user', content: JSON.stringify({ wunsch: input.request.wish, abflug_formular: input.request.origin, ziele: DESTINATIONS }) }],
     })
     try { parsed = JSON.parse(response.choices[0]?.message.content || '') } catch { parsed = null }

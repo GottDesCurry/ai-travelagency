@@ -1,10 +1,11 @@
 import { unstable_cache } from 'next/cache'
 import { travelpayoutsConfig, viatorApiKey } from './affiliate'
 import { safeReason } from './provider-errors'
-import { monthPricesUrl, nextMonths, normalizeMonthPrices, type RoutePrice, type SeoRoute } from './seo-routes'
+import { monthPricesUrl, nextMonths, normalizeMonthPrices, type RoutePrice } from './seo-routes'
+import { englishName, type SeoCity, type SeoLang, type SeoRoute } from './seo-catalog'
 import { searchTours, type Tour } from './viator'
 
-// Data for the route landing pages, kept in Vercel's data cache so a page view (or Google's
+// Data for the route and destination pages, kept in Vercel's data cache so a page view (or Google's
 // crawler) does not call the partner APIs every time. Travelpayouts and Viator are free;
 // RapidAPI and SerpApi are never called from these pages.
 const SIX_HOURS = 6 * 60 * 60
@@ -29,17 +30,19 @@ const loadPrices = unstable_cache(async (origin: string, destination: string): P
 /** Cached Aviasales prices for the next three months, or null without Travelpayouts or on errors. */
 export async function routePrices(route: SeoRoute): Promise<RoutePrices | null> {
   try { return await loadPrices(route.origin.code, route.destination.code) }
-  catch (error) { console.warn(`[route-page] prices failed for ${route.slug}: ${safeReason(error)}`); return null }
+  catch (error) { console.warn(`[route-page] prices failed for ${route.key}: ${safeReason(error)}`); return null }
 }
 
-const loadTours = unstable_cache(async (city: string, iata: string): Promise<Tour[]> => {
+const loadTours = unstable_cache(async (city: string, iata: string, locale: SeoLang): Promise<Tour[]> => {
   const key = viatorApiKey()
   if (!key) return []
-  return searchTours(key, { city, iata, locale: 'de' })
+  return searchTours(key, { city, iata, locale })
 }, ['route-tours-v1'], { revalidate: ONE_DAY })
 
-/** Popular Viator activities at the destination, or [] without Viator or on errors. */
-export async function routeTours(route: SeoRoute): Promise<Tour[]> {
-  try { return await loadTours(route.destination.en, route.destination.code) }
-  catch (error) { console.warn(`[route-page] tours failed for ${route.slug}: ${safeReason(error)}`); return [] }
+/** Popular Viator activities at a destination, or [] without Viator or on errors. */
+export async function destinationTours(place: SeoCity, lang: SeoLang): Promise<Tour[]> {
+  try { return await loadTours(englishName(place), place.code, lang) }
+  catch (error) { console.warn(`[route-page] tours failed for ${place.code}: ${safeReason(error)}`); return [] }
 }
+/** Popular Viator activities at the route's destination (same cache as the destination page). */
+export const routeTours = (route: SeoRoute, lang: SeoLang): Promise<Tour[]> => destinationTours(route.destination, lang)

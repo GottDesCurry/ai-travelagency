@@ -46,6 +46,8 @@ Wir arbeiten mit diesen Dienstleistern. Sie erhalten nur die Daten, die für ihr
 
 Bilder von Hotels, Airlines und Touren werden direkt von den Servern der jeweiligen Anbieter geladen. Dabei erhält dieser Server Ihre IP-Adresse.
 
+Wenn Sie die Hotelkarte öffnen, lädt Ihr Browser die Kartenbilder von den Servern der **OpenStreetMap Foundation** (Vereinigtes Königreich). Dabei erhält sie Ihre IP-Adresse, die Browserangaben und den sichtbaren Kartenausschnitt. Ohne Öffnen der Karte wird nichts geladen. Mehr dazu in der Datenschutzerklärung der OpenStreetMap Foundation (https://osmfoundation.org/wiki/Privacy_Policy).
+
 Einige Empfänger sitzen in den USA oder anderen Ländern ohne gleichwertigen Datenschutz. Wir stützen uns dafür, soweit verfügbar, auf den Swiss-U.S. bzw. EU-U.S. Data Privacy Framework oder auf die Standardvertragsklauseln der Anbieter. Wenn Sie über einen Link zu einem Anbieter wechseln, gilt ab dort dessen Datenschutzerklärung.
 
 ## 6. Cookies, Partnerlinks und Partnerskript

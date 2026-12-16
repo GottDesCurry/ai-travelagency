@@ -13,7 +13,7 @@ function load(file, deps = {}) {
 }
 const deeplinks = load('src/lib/booking-deeplinks.ts'), flights = load('src/lib/flight-offers.ts'), hotels = load('src/lib/hotel-offers.ts', { './flight-offers': flights })
 const trip = load('src/lib/trip-search.ts'), calendar = load('src/lib/flight-calendar.ts', { './flight-offers': flights, './trip-search': trip })
-const duffel = load('src/lib/duffel.ts', { './flight-offers': flights }), lite = load('src/lib/liteapi.ts', { './flight-offers': flights })
+const duffel = load('src/lib/duffel.ts', { './flight-offers': flights }), lite = load('src/lib/liteapi.ts', { './flight-offers': flights, './hotel-offers': hotels })
 const HOST = 'booking-com15.p.rapidapi.com' // RapidAPI «Booking COM» by DataCrawler
 const secrets = [process.env.RAPIDAPI_KEY, process.env.OPENAI_API_KEY, process.env.DUFFEL_ACCESS_TOKEN, process.env.LITEAPI_KEY].filter(Boolean)
 const redact = text => secrets.reduce((out, secret) => out.split(secret).join('[redacted]'), String(text))
@@ -87,7 +87,7 @@ async function main() {
   if (process.argv.includes('--openai')) {
     if (!process.env.OPENAI_API_KEY) console.log('\nOPENAI_API_KEY fehlt, OpenAI-Test übersprungen.')
     else {
-      const response = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', signal: AbortSignal.timeout(20000), headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'gpt-4o', max_tokens: 1, messages: [{ role: 'user', content: 'ok' }] }) })
+      const response = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', signal: AbortSignal.timeout(20000), headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'gpt-6-luna', reasoning_effort: 'none', max_completion_tokens: 16, messages: [{ role: 'user', content: 'ok' }] }) })
       let body = null; try { body = await response.json() } catch { /* not JSON */ }
       console.log(`\n## OpenAI: HTTP ${response.status}${response.status === 200 ? '' : ' ' + redact(JSON.stringify(body?.error?.code ?? body)).slice(0, 200)}`)
     }

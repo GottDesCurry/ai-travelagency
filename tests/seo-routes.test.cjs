@@ -3,25 +3,64 @@ function load(p,deps={}){const m=new Module(p);m.require=name=>deps[name]||requi
 const offers=load('src/lib/flight-offers.ts')
 const aff=load('src/lib/affiliate.ts')
 const seo=load('src/lib/seo-routes.ts',{'./flight-offers':offers,'./affiliate':aff})
+const cat=load('src/lib/seo-catalog.ts')
+const texts=load('src/lib/seo-texts.ts')
 const site=load('src/lib/site.ts')
 const cities=require('../src/data/iata-codes.json')
 
-test('route catalogue: unique URL-safe slugs, known airport codes, no self-routes',()=>{
- const slugs=new Set()
- for(const route of seo.SEO_ROUTES){
-  assert.match(route.slug,/^[a-z]+(?:-[a-z]+)+$/)
-  assert.ok(!slugs.has(route.slug),route.slug);slugs.add(route.slug)
-  assert.notEqual(route.origin.code,route.destination.code)
-  for(const code of [route.origin.code,route.destination.code])assert.ok(cities.some(entry=>entry.code===code),code)
-  assert.equal(seo.routeBySlug(route.slug),route)
+test('route catalogue: unique slugs in every language, known airport codes, old German URLs kept',()=>{
+ assert.ok(cat.SEO_ROUTES.length>=80)
+ for(const lang of cat.SEO_LANGS){
+  const slugs=new Set()
+  for(const route of cat.SEO_ROUTES){
+   const slug=cat.routeSlug(route,lang)
+   assert.match(slug,/^[a-z0-9]+(?:-[a-z0-9]+)+$/,slug)
+   assert.ok(!slugs.has(slug),lang+' '+slug);slugs.add(slug)
+   assert.equal(cat.routeBySlug(slug,lang),route)
+  }
  }
- assert.ok(seo.SEO_ROUTES.length>=30)
- assert.equal(seo.routeBySlug('zuerich-atlantis'),null)
- const route=seo.routeBySlug('zuerich-berlin')
- assert.equal(seo.searchHref(route),'/?von=ZRH&nach=BER#reise-suche')
- const related=seo.relatedRoutes(route)
+ const keys=new Set()
+ for(const route of cat.SEO_ROUTES){
+  assert.notEqual(route.origin.code,route.destination.code)
+  assert.ok(!keys.has(route.key),route.key);keys.add(route.key)
+  for(const code of [route.origin.code,route.destination.code])assert.ok(cities.some(entry=>entry.code===code),code)
+  for(const lang of cat.SEO_LANGS){assert.ok(cat.cityName(route.destination,lang));assert.ok(cat.countryName(route.destination,lang))}
+ }
+ // URLs from the first release (already submitted to Google) must keep working.
+ for(const slug of ['zuerich-berlin','zuerich-mallorca','zuerich-malaga','zuerich-new-york','zuerich-kopenhagen','genf-lissabon','basel-london'])assert.ok(cat.routeBySlug(slug,'de'),slug)
+ assert.equal(cat.routeBySlug('zuerich-atlantis'),null)
+ const route=cat.routeBySlug('zuerich-barcelona','de')
+ assert.equal(cat.routePath(route,'fr'),'/fr/vols/zurich-barcelone')
+ assert.equal(cat.routePath(route,'it'),'/it/voli/zurigo-barcellona')
+ assert.equal(cat.routePath(route,'en'),'/en/flights/zurich-barcelona')
+ assert.equal(cat.searchHref(route),'/?von=ZRH&nach=BCN#reise-suche')
+ const related=cat.relatedRoutes(route)
  assert.ok(related.length>0&&!related.includes(route))
- assert.equal(related[0].destination.code,'BER')
+ assert.equal(related[0].destination.code,'BCN')
+})
+
+test('language switch on route pages goes to the same route; other paths are left alone',()=>{
+ assert.equal(cat.seoPageLang('/fr/vols/geneve-londres'),'fr')
+ assert.equal(cat.seoPageLang('/fluege'),'de')
+ assert.equal(cat.seoPageLang('/fluegex'),null)
+ assert.equal(cat.seoPageLang('/hilfe'),null)
+ assert.equal(cat.seoPathFor('/fluege/genf-london','fr'),'/fr/vols/geneve-londres')
+ assert.equal(cat.seoPathFor('/fr/vols/geneve-londres','it'),'/it/voli/ginevra-londra')
+ assert.equal(cat.seoPathFor('/it/voli/ginevra-londra','es'),'/en/flights/geneva-london','Spanish and Dutch get English')
+ assert.equal(cat.seoPathFor('/en/flights','de'),'/fluege')
+ assert.equal(cat.seoPathFor('/meine-reise','fr'),null)
+ assert.equal(cat.seoHubFor('nl'),'/en/flights')
+ assert.equal(cat.slugify('Zürich'),'zuerich');assert.equal(cat.slugify('Genève'),'geneve');assert.equal(cat.slugify('New York'),'new-york')
+})
+
+test('route texts: every language has every text and never a number of its own',()=>{
+ const keys=Object.keys(texts.ROUTE_TEXTS.de).sort()
+ for(const lang of cat.SEO_LANGS){
+  const text=texts.ROUTE_TEXTS[lang]
+  assert.deepEqual(Object.keys(text).sort(),keys,lang)
+  assert.ok(!/\d{2,}/.test(text.title('A','B')+text.intro('A','AAA','B','C','BBB',true,'site')+text.noPrices),lang)
+  assert.equal(text.tips('B').length,4)
+ }
 })
 
 test('month helpers and Aviasales month URL',()=>{
@@ -56,4 +95,65 @@ test('site URL comes from Vercel production domain, with a safe fallback',()=>{
  assert.equal(site.siteUrl({}),'https://ai-travelagency.vercel.app')
  assert.equal(site.siteUrl({VERCEL_PROJECT_PRODUCTION_URL:'book-repeat.ch'}),'https://book-repeat.ch')
  assert.equal(site.siteUrl({VERCEL_PROJECT_PRODUCTION_URL:'evil.example/path?x'}),'https://ai-travelagency.vercel.app')
+})
+
+const destTexts=load('src/lib/seo-destination-texts.ts')
+
+test('destination pages: every route destination once, unique slugs per language, language switch',()=>{
+ const codes=new Set(cat.SEO_ROUTES.map(route=>route.destination.code))
+ assert.equal(cat.SEO_DESTINATIONS.length,codes.size)
+ for(const lang of cat.SEO_LANGS){
+  const slugs=new Set()
+  for(const place of cat.SEO_DESTINATIONS){
+   const slug=cat.destinationSlug(place,lang)
+   assert.match(slug,/^[a-z0-9]+(?:-[a-z0-9]+)*$/,slug)
+   assert.ok(!slugs.has(slug),lang+' '+slug);slugs.add(slug)
+   assert.equal(cat.destinationBySlug(slug,lang),place)
+   assert.ok(cat.routesTo(place).length>0)
+   assert.ok(!cat.relatedDestinations(place).includes(place))
+  }
+ }
+ const bcn=cat.destinationBySlug('barcelona','de')
+ assert.deepEqual(cat.routesTo(bcn).map(route=>route.origin.code),['ZRH','GVA','BSL'])
+ assert.equal(cat.destinationPath(bcn,'fr'),'/fr/voyages/barcelone')
+ assert.equal(cat.destinationPath(bcn,'it'),'/it/viaggi/barcellona')
+ assert.equal(cat.destinationPath(bcn,'en'),'/en/travel/barcelona')
+ assert.equal(cat.destinationSearchHref(bcn),'/?nach=BCN#reise-suche')
+ assert.equal(cat.destinationBySlug('atlantis','de'),null)
+ assert.equal(cat.relatedDestinations(cat.destinationBySlug('madrid','de'))[0].country,'ES','same country first')
+ assert.equal(cat.seoPageLang('/reisen/barcelona'),'de')
+ assert.equal(cat.seoPageLang('/reiseziele'),null,'the budget explorer keeps the visitor language')
+ assert.equal(cat.seoPageLang('/en/travel'),'en')
+ assert.equal(cat.seoPathFor('/reisen/lissabon','fr'),'/fr/voyages/lisbonne')
+ assert.equal(cat.seoPathFor('/it/viaggi/londra','nl'),'/en/travel/london')
+ assert.equal(cat.seoPathFor('/fr/voyages','de'),'/reisen')
+ assert.equal(cat.seoPathFor('/reisen/atlantis','it'),'/it/viaggi')
+ assert.equal(cat.destinationHubFor('es'),'/en/travel')
+ // Route URLs are unchanged by the destination pages.
+ assert.equal(cat.seoPathFor('/fluege/genf-london','fr'),'/fr/vols/geneve-londres')
+})
+
+test('destination texts: every language has every text and never a number of its own',()=>{
+ const keys=Object.keys(destTexts.DESTINATION_TEXTS.de).sort()
+ for(const lang of cat.SEO_LANGS){
+  const text=destTexts.DESTINATION_TEXTS[lang]
+  assert.deepEqual(Object.keys(text).sort(),keys,lang)
+  const sample=text.title('B')+text.intro('B','C','BBB','A',true,'site')+text.metaDescription('B','C','A',null)+text.metaTitle('B',null)+text.noPrices+text.hotelsBody('B')+text.tips('B').flat().join(' ')
+  assert.ok(!/\d{2,}/.test(sample),lang)
+  assert.ok(!sample.includes('undefined'),lang)
+  assert.equal(text.tips('B').length,4)
+ }
+})
+
+test('weekend ideas: only Friday and Saturday departures, cheapest first',()=>{
+ const price=(date,value)=>({date,price:value,currency:'CHF',airline:'LX',transfers:0,link:'https://www.aviasales.com/search/x'})
+ // 2027-01-15 Fri, 2027-01-16 Sat, 2027-01-17 Sun, 2027-01-22 Fri
+ const list=[price('2027-01-15',90),price('2027-01-16',70),price('2027-01-17',20),price('2027-01-22',80)]
+ assert.deepEqual(seo.weekendDepartures(list,2).map(p=>p.date),['2027-01-16','2027-01-22'])
+ assert.deepEqual(seo.weekendDepartures([price('2027-01-17',10)]),[])
+ // Weekend ideas come back on the Sunday after the Friday or Saturday departure.
+ assert.equal(seo.weekendReturn('2027-01-15'),'2027-01-17')
+ assert.equal(seo.weekendReturn('2027-01-16'),'2027-01-17')
+ assert.equal(seo.weekendReturn('2027-01-29'),'2027-01-31')
+ assert.equal(seo.weekendReturn('2027-02-27'),'2027-02-28')
 })

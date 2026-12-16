@@ -1,21 +1,28 @@
 # Besucher über Google (SEO)
 
-Stand 09.12.2026.
+Stand 15.12.2026.
 
 ## Was es gibt
 
-- **Routenseiten** `/fluege/<von>-<nach>` (z. B. `/fluege/zuerich-berlin`), 32 Strecken ab Zürich, Genf und Basel. Liste in `src/lib/seo-routes.ts`.
+- **Routenseiten** in vier Sprachen, 80 Strecken ab Zürich, Genf und Basel (Liste und Namen: `src/lib/seo-catalog.ts`, Texte: `src/lib/seo-texts.ts`, Seite: `src/components/seo/RoutePages.tsx`):
+  - Deutsch `/fluege/zuerich-barcelona`, Französisch `/fr/vols/zurich-barcelone`, Italienisch `/it/voli/zurigo-barcellona`, Englisch `/en/flights/zurich-barcelona`.
+  - `hreflang` in den Metadaten und in der Sitemap; `middleware.ts` setzt die Seitensprache (Menü, `<html lang>`) nach der URL. Der Sprachumschalter springt auf dieselbe Strecke in der neuen Sprache (Spanisch/Niederländisch: Englisch).
+  - Die deutschen URLs der ersten Version bleiben gleich (Test).
   - Preise nach Monat und günstigste Abflugtage: nur aus dem Aviasales-Zwischenspeicher (Travelpayouts Data API `prices_for_dates` mit Monat), einfache Strecke, 1 erwachsene Person, mit Abfragezeit. Ohne Daten steht «keine zwischengespeicherten Preise», nie eine erfundene Zahl.
   - Beliebte Aktivitäten am Ziel von Viator.
   - Knopf «Flüge … suchen» öffnet die normale Suche mit `?von=ZRH&nach=BER`.
   - Daten liegen 6 Std. (Preise) bzw. 24 Std. (Aktivitäten) im Vercel-Datencache (`src/lib/route-data.ts`). RapidAPI und SerpApi werden von diesen Seiten **nie** aufgerufen.
-- **Übersicht** `/fluege`, verlinkt im Footer («Beliebte Flugrouten»).
+- **Reiseziel-Seiten** (seit 15.12.2026) in vier Sprachen, eine pro Ziel der Routenseiten (50 Städte; Seite `src/components/seo/DestinationPages.tsx`, Texte `src/lib/seo-destination-texts.ts`):
+  - Deutsch `/reisen/barcelona`, Französisch `/fr/voyages/barcelone`, Italienisch `/it/viaggi/barcellona`, Englisch `/en/travel/barcelona`; Übersicht nach Land `/reisen`, `/fr/voyages`, `/it/viaggi`, `/en/travel`.
+  - Inhalt: günstigster Preis und günstigster Monat ab Zürich/Genf/Basel (gleicher Datencache wie die Routenseiten, also keine zusätzlichen Partner-Aufrufe), günstigste Hinflüge an Freitag/Samstag als Wochenend-Idee (einfache Strecke, Link zu `/wochenende`), Viator-Aktivitäten, Hotel-Suche (`/?nach=BCN`), Tipps, ähnliche Ziele (gleiches Land zuerst).
+  - Verlinkt von jeder Routenseite, von der Routen-Übersicht, im Footer («Reiseziele von A bis Z») und auf der Startseite («Beliebte Reiseziele»). `/reiseziele` (Reiseziele nach Budget) bleibt unverändert.
+- **Übersicht** `/fluege`, `/fr/vols`, `/it/voli`, `/en/flights`, verlinkt im Footer und auf der Startseite («Beliebte Flugrouten»).
 - `sitemap.xml`, `robots.txt` (sperrt `/api/` und `/meine-reise`), Canonical-Links, Open Graph, Brotkrumen (schema.org `BreadcrumbList`).
 - Adresse der Seite: `src/lib/site.ts` nimmt Vercels `VERCEL_PROJECT_PRODUCTION_URL` (heute `ai-travelagency.vercel.app`). Mit eigener Domain passt sich alles automatisch an.
 
-## Nicht live geprüft
+## Live geprüft
 
-- `prices_for_dates` mit nur einem Monat (`departure_at=YYYY-MM`) ist laut Travelpayouts-Doku erlaubt, die Antwort wurde aber noch nicht mit echten Daten gesehen. Nach dem Deploy `/fluege/zuerich-berlin` öffnen.
+- 09.12.2026: `/fluege/zuerich-berlin` zeigt echte Aviasales-Monatspreise (Partnercode im Link) und Viator-Aktivitäten.
 
 ## Google Search Console (macht der Betreiber, kostenlos)
 
@@ -27,6 +34,9 @@ Stand 09.12.2026.
 
 ## Nächste Schritte
 
-- Routenseiten auch auf Französisch, Italienisch und Englisch (eigene URLs + `hreflang`).
 - Zielseiten pro Stadt (Hotels + Aktivitäten).
 - Eigene Domain: Vercel-Adressen gelten bei Google als schwächer; Kauf nur nach Freigabe.
+
+## Search Console (eingerichtet 11.12.2026)
+
+- Bestätigung per HTML-Datei: `public/google5a51d5fe0b3a2259.html`. **Nicht löschen oder ändern**, sonst verliert Google die Bestätigung (der Smoke-Test prüft die Datei).
