@@ -41,6 +41,7 @@ import { flightQuery, hotelQuery, validateTravelDates, validTravelDate } from '@
 import { weekendFromWish, type WeekendDates } from '@/lib/weekend-dates'
 import { record, type FlightOffer } from '@/lib/flight-offers'
 import { normalizeParsedTrip } from '@/lib/parsed-trip'
+import { homeText } from '@/lib/i18n-home'
 
 import { requestJson, loadFlights, loadHotels, settleSearch } from '@/lib/search-client'
 
@@ -384,9 +385,15 @@ export default function Home() {
 
   return <>
     <section id="reise-suche" className="section-wrap search-first" aria-labelledby="search-title">
-      <div className="section-heading"><div><p className="eyebrow">{t('search.eyebrow')}</p><h1 id="search-title" tabIndex={-1}>{t('search.title')}</h1></div><p>{t('search.subtitle')}</p></div>
+      <div className="home-head">
+        <h1 id="search-title" tabIndex={-1}>{t('search.title')}</h1>
+        <p className="home-lead">{t('search.subtitle')}</p>
+        <ul className="trust-list" aria-label={homeText(locale, 'trustLabel')}>
+          {(['trust1', 'trust2', 'trust3'] as const).map(key => <li key={key}><span className="trust-mark" aria-hidden="true"/>{homeText(locale, key)}</li>)}
+        </ul>
+      </div>
       <ServiceNotice/>
-      <div className="planner-card planner-grid">
+      <div className="planner-card planner-grid home-card">
         <div>
           <form onSubmit={event => { event.preventDefault(); void handleSearch() }} className="planner-form">
             <fieldset disabled={loading} className="planner-form">
@@ -394,7 +401,12 @@ export default function Home() {
               <label htmlFor="trip-prompt"><span className="field-label">{t('search.prompt')}</span>
                 <textarea id="trip-prompt" maxLength={4000} value={prompt} onChange={event => setPrompt(event.target.value)} placeholder={t('search.promptPlaceholder')} className="travel-input prompt-field" rows={3}/>
               </label>
+              <div className="prompt-examples" role="group" aria-labelledby="prompt-examples-label">
+                <span id="prompt-examples-label">{homeText(locale, 'examples')}</span>
+                {(['ex1', 'ex2', 'ex3'] as const).map(key => <button key={key} type="button" className="example-chip" onClick={() => { setPrompt(homeText(locale, key)); document.getElementById('trip-prompt')?.focus() }}>{homeText(locale, key)}</button>)}
+              </div>
               <p className="form-note">{t('search.promptNote')}</p>
+              <p className="manual-divider"><span>{homeText(locale, 'manual')}</span></p>
               <div className="field-grid">
                 <label htmlFor="origin"><span className="field-label">{t('search.origin')}</span><input id="origin" {...fieldAccessibility('origin')} value={origin} maxLength={120} onChange={event => setOrigin(event.target.value)} placeholder="ZRH / Zürich" className="travel-input"/></label>
                 <label htmlFor="destination"><span className="field-label">{t('search.destination')}</span><input id="destination" {...fieldAccessibility('destination')} value={destination} maxLength={120} onChange={event => { setDestination(event.target.value); destinationChosen.current = true }} placeholder="BER / Berlin" className="travel-input"/></label>

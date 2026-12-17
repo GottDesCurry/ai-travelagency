@@ -13,11 +13,13 @@ import { siteUrl } from '@/lib/site'
 import { destinationHubFor, seoHubFor } from '@/lib/seo-catalog'
 import { exploreText } from '@/lib/i18n-explore'
 import { weekendText } from '@/lib/i18n-weekend'
-import { Geist, Geist_Mono, Noto_Sans_Tamil } from 'next/font/google'
+import { Bricolage_Grotesque, Geist, Geist_Mono, Noto_Sans_Tamil } from 'next/font/google'
 import './globals.css'
 
 const geistSans = Geist({ variable: '--font-geist-sans', subsets: ['latin'] })
 const geistMono = Geist_Mono({ variable: '--font-geist-mono', subsets: ['latin'] })
+// Display face for page and section headings only; running text stays in Geist.
+const display = Bricolage_Grotesque({ variable: '--font-display', subsets: ['latin', 'latin-ext'], axes: ['opsz', 'wdth'] })
 // Geist has no Tamil glyphs. The browser only downloads this font when Tamil text is on the page.
 const notoTamil = Noto_Sans_Tamil({ variable: '--font-tamil', subsets: ['tamil'], weight: ['400', '500', '600'], preload: false })
 
@@ -49,7 +51,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang={locale}>
       {drive && <head><script async src={drive} data-cmp-ab="2"/></head>}
-      <body className={`${geistSans.variable} ${geistMono.variable} ${notoTamil.variable}`}>
+      <body className={`${geistSans.variable} ${geistMono.variable} ${display.variable} ${notoTamil.variable}`}>
         <ServiceWorker/>
         <noscript><p className="notice">{t('noscript')}</p></noscript>
         <I18nProvider locale={locale}><FlightExperience>
@@ -61,9 +63,11 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             <Link href="/#entdecken">{t('nav.discover')}</Link>
             <Link href="/meine-reise">{t('nav.myTrip')}</Link>
             <Link href="/hilfe" className="help-nav">{t('nav.help')}</Link>
+          </nav>
+          <div className="header-tools">
             <span className="beta-label">BETA</span>
             <LanguageSwitcher/>
-          </nav>
+          </div>
         </header>
         <main id="main-content" tabIndex={-1}>{children}</main>
         <footer className="site-footer">
