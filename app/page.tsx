@@ -39,6 +39,7 @@ import PopularRoutes from '@/components/PopularRoutes'
 import type { HotelOffer } from '@/lib/hotel-offers'
 import { flightQuery, hotelQuery, validateTravelDates, validTravelDate } from '@/lib/trip-search'
 import { weekendFromWish, type WeekendDates } from '@/lib/weekend-dates'
+import { monthTripFromWish } from '@/lib/month-dates'
 import { record, type FlightOffer } from '@/lib/flight-offers'
 import { normalizeParsedTrip } from '@/lib/parsed-trip'
 import { homeText } from '@/lib/i18n-home'
@@ -218,11 +219,16 @@ export default function Home() {
           return
         }
         const weekendDates = weekend?.kind === 'dates' ? weekend.dates : null
-        if (!parsed.date && !weekendDates) notes.push(newDate ? t('prompt.noDateUsed', { value: newDate }) : t('prompt.noDate'))
+        // «Barcelona im Mai» names a month but no day: search the first Friday of that month,
+        // unless the form already holds a day in that month. The visitor sees which days.
+        const monthTrip = !parsed.date && !weekendDates ? monthTripFromWish(prompt, new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Zurich' })) : null
+        const monthDates = monthTrip && newDate.slice(0, 7) !== monthTrip.date.slice(0, 7) ? monthTrip : null
+        if (monthDates) notes.push(t('prompt.monthDates', { range: weekendLabel(monthDates), n: monthDates.nights }))
+        else if (!parsed.date && !weekendDates) notes.push(newDate ? t('prompt.noDateUsed', { value: newDate }) : t('prompt.noDate'))
         if (!parsed.people) notes.push(t('prompt.noPeople', { n: newPeople }))
 
-        const wishDate = weekendDates?.date ?? parsed.date ?? null
-        const wishReturn = weekendDates ? weekendDates.returnDate : parsed.returnDate
+        const wishDate = weekendDates?.date ?? parsed.date ?? monthDates?.date ?? null
+        const wishReturn = weekendDates ? weekendDates.returnDate : monthDates ? monthDates.returnDate : parsed.returnDate
         if (wishDate) {
           newDate = wishDate
           setDate(newDate)

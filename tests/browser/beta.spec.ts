@@ -892,6 +892,22 @@ test('«dieses Wochenende» fills the dates without asking',async({page})=>{
  expect(flightUrls[0]).toContain('2027-03-05');expect(flightUrls[0]).toContain('2027-03-07')
  await expect(page.getByRole('group',{name:'Welches Wochenende meinst du?'})).toHaveCount(0)
 })
+test('the start page example «Barcelona im Mai» searches the first Friday of May instead of stopping',async({page})=>{
+ // Thursday 17 December 2026: May 2027 starts on a Saturday, its first Friday is 7 May.
+ await page.clock.setFixedTime(new Date('2026-12-17T10:00:00+01:00'))
+ const flightUrls:string[]=[]
+ await page.route('**/api/parse-trip',route=>route.fulfill({json:{origin:null,destination:'Barcelona',date:null,returnDate:null,people:2}}))
+ await page.route('**/api/flights-aggregated?*',route=>{flightUrls.push(route.request().url());return route.fulfill({json:[]})})
+ await page.goto('/')
+ await page.getByLabel('Hotels suchen').uncheck()
+ await page.getByRole('button',{name:'Barcelona im Mai, 4 Nächte, 2 Erwachsene'}).click()
+ await page.getByRole('button',{name:'Suche starten'}).click()
+ await expect.poll(()=>flightUrls.length).toBe(1)
+ expect(flightUrls[0]).toContain('2027-05-07');expect(flightUrls[0]).toContain('2027-05-11')
+ await expect(page.getByLabel('Hinreise / Check-in')).toHaveValue('2027-05-07')
+ await expect(page.getByText(/Kein genauer Tag im Reisewunsch: Wir suchen Fr\., 7\.5\. – Di\., 11\.5\. \(4 Nächte\)/)).toBeVisible()
+ await expect(page.getByText(/Bitte das Datum im Formular wählen/)).toHaveCount(0)
+})
 test('route page checks a live round-trip price for the chosen days',async({page},testInfo)=>{
  await page.clock.setFixedTime(new Date('2027-03-02T10:00:00+01:00'))
  let liveQuery=''
