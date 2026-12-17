@@ -29,6 +29,13 @@ test('route catalogue: unique slugs in every language, known airport codes, old 
  // URLs from the first release (already submitted to Google) must keep working.
  for(const slug of ['zuerich-berlin','zuerich-mallorca','zuerich-malaga','zuerich-new-york','zuerich-kopenhagen','genf-lissabon','basel-london'])assert.ok(cat.routeBySlug(slug,'de'),slug)
  assert.equal(cat.routeBySlug('zuerich-atlantis'),null)
+ // Milan (all airports, for Ticino) as fourth origin, in every language.
+ const milan=cat.routeBySlug('mailand-london','de')
+ assert.equal(milan.origin.code,'MIL')
+ assert.equal(cat.routePath(milan,'it'),'/it/voli/milano-londra')
+ assert.equal(cat.routePath(milan,'fr'),'/fr/vols/milan-londres')
+ assert.equal(cat.searchHref(milan),'/?von=MIL&nach=LON#reise-suche')
+ assert.deepEqual(cat.SEO_ORIGINS.map(place=>place.code),['ZRH','GVA','BSL','MIL'])
  const route=cat.routeBySlug('zuerich-barcelona','de')
  assert.equal(cat.routePath(route,'fr'),'/fr/vols/zurich-barcelone')
  assert.equal(cat.routePath(route,'it'),'/it/voli/zurigo-barcellona')
@@ -114,7 +121,7 @@ test('destination pages: every route destination once, unique slugs per language
   }
  }
  const bcn=cat.destinationBySlug('barcelona','de')
- assert.deepEqual(cat.routesTo(bcn).map(route=>route.origin.code),['ZRH','GVA','BSL'])
+ assert.deepEqual(cat.routesTo(bcn).map(route=>route.origin.code),['ZRH','GVA','BSL','MIL'])
  assert.equal(cat.destinationPath(bcn,'fr'),'/fr/voyages/barcelone')
  assert.equal(cat.destinationPath(bcn,'it'),'/it/viaggi/barcellona')
  assert.equal(cat.destinationPath(bcn,'en'),'/en/travel/barcelona')
