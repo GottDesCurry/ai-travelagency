@@ -478,6 +478,7 @@ export const sq: Messages = {
   'prompt.noDestination': 'Nuk u gjet destinacioni në dëshirën tënde; përdoret «{value}» nga formulari.',
   'prompt.noDateUsed': 'Nuk u gjet data e udhëtimit në dëshirën tënde; përdoret {value} nga formulari.',
   'prompt.noDate': 'Nuk u gjet data e udhëtimit në dëshirën tënde. Zgjidh datën në formular.',
+  'prompt.monthDates': 'Asnjë ditë e saktë në dëshirën tënde të udhëtimit: kërkojmë {range} ({n} net). Mund t’i ndryshosh datat në formular; ditët më të lira shfaqen poshtë fluturimeve.',
   'prompt.noPeople': 'Nuk u gjet numri i udhëtarëve në dëshirën tënde; përdoret formulari (të rritur: {n}).',
   'prompt.failed': 'Dëshira jote e udhëtimit nuk mund të lexohej. Përdorim të dhënat në fushat e formularit. Kontrolloji para rezervimit.',
   'prompt.recognized': '{label} u njoh si «{value}»{code}.',
