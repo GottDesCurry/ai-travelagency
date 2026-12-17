@@ -920,3 +920,21 @@ test('route page checks a live round-trip price for the chosen days',async({page
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy()
  await box.screenshot({path:testInfo.outputPath('route-round-trip.png')})
 })
+test('small phones (320 px): no sideways scrolling in any language, fields do not trigger iOS zoom, all example wishes visible',async({browser})=>{
+ for (const locale of ['de-CH','es','sq','ta']) {
+  const context=await browser.newContext({viewport:{width:320,height:568},isMobile:true,hasTouch:true,locale})
+  await context.addInitScript(()=>sessionStorage.setItem('bookrepeat-flight-intro-v5','seen'))
+  const page=await context.newPage()
+  for (const path of ['/','/wochenende','/reiseziele','/meine-reise']) {
+   await page.goto(path)
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth),`${locale} ${path}`).toBeLessThanOrEqual(320)
+   const smallFonts=await page.evaluate(()=>[...document.querySelectorAll('input:not([type=checkbox]):not([type=radio]),select,textarea')].filter(el=>el.getBoundingClientRect().width>0&&parseFloat(getComputedStyle(el).fontSize)<16).map(el=>el.id||el.getAttribute('name')||el.tagName))
+   expect(smallFonts,`${locale} ${path}`).toEqual([])
+  }
+  await page.goto('/')
+  const chips=page.locator('.example-chip')
+  await expect(chips).toHaveCount(3)
+  for (let i=0;i<3;i++) { const box=await chips.nth(i).boundingBox(); expect(box&&box.x>=0&&box.x+box.width<=320).toBeTruthy() }
+  await context.close()
+ }
+})
