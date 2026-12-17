@@ -39,6 +39,8 @@ const ORIGINS = {
   ZRH: city('ZRH', 'CH', 'Zürich', 'Zurich', 'Zurigo', 'Zurich'),
   GVA: city('GVA', 'CH', 'Genf', 'Genève', 'Ginevra', 'Geneva'),
   BSL: city('BSL', 'CH', 'Basel', 'Bâle', 'Basilea', 'Basel'),
+  // Milan (all three airports: Malpensa, Linate, Bergamo) is the nearest big airport for Ticino.
+  MIL: city('MIL', 'IT', 'Mailand', 'Milan', 'Milano', 'Milan'),
 } as const
 const DESTINATIONS: Record<string, SeoCity> = Object.fromEntries([
   city('BER', 'DE', 'Berlin', 'Berlin', 'Berlino', 'Berlin'), city('LON', 'GB', 'London', 'Londres', 'Londra', 'London'), city('PAR', 'FR', 'Paris', 'Paris', 'Parigi', 'Paris'),
@@ -69,8 +71,12 @@ const PLAN: Record<keyof typeof ORIGINS, string[]> = {
   ZRH: ['BER', 'LON', 'PAR', 'BCN', 'MAD', 'LIS', 'OPO', 'ROM', 'AMS', 'VIE', 'PRG', 'BUD', 'CPH', 'ATH', 'IST', 'PMI', 'AGP', 'NYC', 'DXB', 'BKK',
     'NCE', 'SPU', 'DBV', 'HER', 'EDI', 'DUB', 'VLC', 'NAP', 'SVQ', 'MLA', 'LCA', 'KEF', 'OSL', 'STO', 'KRK', 'FAO', 'LPA', 'CTA', 'PMO', 'RHO',
     'HAM', 'RAK', 'MIA', 'LAX', 'SIN', 'TYO', 'HKT', 'MLE', 'MRU', 'CUN'],
-  GVA: ['LON', 'LIS', 'OPO', 'BCN', 'ROM', 'PMI', 'AMS', 'MAD', 'NCE', 'SPU', 'HER', 'NAP', 'VLC', 'LPA', 'MLA', 'RAK', 'DUB', 'BER'],
-  BSL: ['LON', 'BER', 'BCN', 'PMI', 'LIS', 'AGP', 'HER', 'NAP', 'SPU', 'LPA', 'RAK', 'PRG'],
+  GVA: ['LON', 'LIS', 'OPO', 'BCN', 'ROM', 'PMI', 'AMS', 'MAD', 'NCE', 'SPU', 'HER', 'NAP', 'VLC', 'LPA', 'MLA', 'RAK', 'DUB', 'BER',
+    'PAR', 'ATH', 'PRG', 'BUD', 'CPH', 'EDI', 'FAO', 'AGP', 'SVQ', 'CTA', 'PMO', 'IST', 'NYC', 'DXB', 'KRK', 'VIE'],
+  BSL: ['LON', 'BER', 'BCN', 'PMI', 'LIS', 'AGP', 'HER', 'NAP', 'SPU', 'LPA', 'RAK', 'PRG',
+    'MAD', 'OPO', 'ROM', 'AMS', 'VIE', 'ATH', 'IST', 'VLC', 'MLA', 'CTA', 'PMO', 'FAO', 'KRK', 'DUB', 'EDI', 'CPH'],
+  MIL: ['LON', 'PAR', 'BCN', 'MAD', 'LIS', 'OPO', 'AMS', 'BER', 'PRG', 'BUD', 'VIE', 'ATH', 'IST', 'PMI', 'AGP', 'VLC', 'NAP', 'CTA',
+    'PMO', 'HER', 'SPU', 'EDI', 'DUB', 'KEF', 'MLA', 'RAK', 'LPA', 'NYC', 'DXB', 'BKK', 'MLE', 'CUN'],
 }
 
 export interface SeoRoute { key: string; origin: SeoCity; destination: SeoCity }
@@ -128,7 +134,7 @@ for (const lang of SEO_LANGS) for (const place of SEO_DESTINATIONS) destinations
 export function destinationBySlug(slug: string, lang: SeoLang = 'de'): SeoCity | null {
   return destinationsBySlug[lang].get(slug) ?? null
 }
-/** Route pages to a destination, in the order of the origins (Zurich, Geneva, Basel). */
+/** Route pages to a destination, in the order of the origins (Zurich, Geneva, Basel, Milan). */
 export const routesTo = (place: SeoCity): SeoRoute[] => SEO_ROUTES.filter(route => route.destination.code === place.code)
 /** Destination page of a route's destination. */
 export const destinationOf = (route: SeoRoute): SeoCity => route.destination
