@@ -12,6 +12,10 @@ type Phase = 'checking' | 'loading' | 'playing' | 'exiting' | 'done'
 const PLAY_MS = 5600
 const EXIT_MS = 700
 const PLANE_SRC = '/visuals/aircraft-blue.webp'
+// On a slow phone the page is already readable long before this script runs. Covering it then
+// would interrupt the visitor (and push Google's Largest Contentful Paint back), so the intro only
+// starts while the page is still fresh and untouched.
+const LATE_START_MS = 3500
 
 // Story (5.6 s): a travel wish is typed at night, the AI ticks off flight, hotel and day plan,
 // the jet flies the route into the sunrise and the promise appears: one sentence, the whole trip.
@@ -47,7 +51,9 @@ export default function FlightExperience({ children }: { children: React.ReactNo
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
     let seen = false
     try { seen = sessionStorage.getItem(SESSION_KEY) === 'seen' } catch { /* Storage is optional. */ }
-    if (motion.matches || connection?.saveData || ['slow-2g', '2g'].includes(connection?.effectiveType || '') || seen) { setPhase('done'); return }
+    const late = performance.now() > LATE_START_MS
+    const touched = window.scrollY > 0 || (document.activeElement !== null && document.activeElement !== document.body)
+    if (motion.matches || connection?.saveData || ['slow-2g', '2g'].includes(connection?.effectiveType || '') || seen || late || touched) { setPhase('done'); return }
     try { sessionStorage.setItem(SESSION_KEY, 'seen') } catch { /* Playback still has a time limit. */ }
     setScene(window.matchMedia('(orientation: portrait)').matches ? PORTRAIT : LANDSCAPE)
     setPhase('loading')

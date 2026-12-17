@@ -575,3 +575,4 @@ h1,h2,.hero .hero-title,.planner-sidebar h3,.destination h3 { font-family:var(--
 }
 @media(max-width:600px) and (max-height:700px) { .intro-wish { top:30%; } }
 @media(max-width:380px) { .wordmark { font-size:17px; gap:6px; } .brand-icon { width:28px; height:28px; font-size:20px; } .header-tools { min-width:0; } .language-switcher select { max-width:118px; padding:6px 4px; text-overflow:ellipsis; } }
+@media(max-width:600px) { .site-footer nav { row-gap:2px; column-gap:20px; } }
