@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-:root { --ink:#edf6ff; --muted:#abc0d8; --paper:#050c1c; --border:#a7c9ff29; --cyan:#79e6ff; --blue:#4276ff; --panel:#0c1a32; }
+:root { --sun:#ffc46b; --sun-deep:#ff9a57; --sun-ink:#231304; --ink:#edf6ff; --muted:#abc0d8; --paper:#050c1c; --border:#a7c9ff29; --cyan:#79e6ff; --blue:#4276ff; --panel:#0c1a32; }
 @theme inline { --font-sans:var(--font-geist-sans),var(--font-tamil); --font-mono:var(--font-geist-mono); }
 * { box-sizing:border-box; }
 html { scroll-behavior:smooth; scroll-padding-top:28px; scroll-padding-bottom:120px; }
@@ -128,9 +128,9 @@ input[type=checkbox] { width:20px; height:20px; flex-shrink:0; }
 .prose { --tw-prose-body:var(--ink); --tw-prose-headings:var(--ink); --tw-prose-links:var(--cyan); --tw-prose-bold:var(--ink); --tw-prose-bullets:var(--muted); }
 main>section:not(.hero):not(.section-wrap),main>div.max-w-5xl { margin-top:30px; margin-bottom:30px; }
 
-/* Intro «Vom Reisewunsch zum Flug» (6.4 s): night sky, the wish is typed, the route appears,
+/* Intro «Vom Reisewunsch zum Flug» (5.6 s): night sky, the wish is typed, the route appears,
    the jet flies it into the sunrise. Only opacity/transform and SVG animation; no extra assets. */
-.flight-experience { position:fixed; inset:0; z-index:90; overflow:hidden; background:#030a1a; --intro-ms:6.4s; }
+.flight-experience { position:fixed; inset:0; z-index:90; overflow:hidden; background:#030a1a; --intro-ms:5.6s; }
 .intro-night, .intro-dawn, .intro-sun, .intro-clouds, .intro-stage { position:absolute; inset:0; }
 .intro-night { background:radial-gradient(ellipse 120% 80% at 50% 110%,#0b2350 0%,#061632 45%,#020814 100%); }
 .intro-stars { position:absolute; left:0; top:0; width:2px; height:2px; border-radius:50%; background:transparent;
@@ -155,31 +155,40 @@ main>section:not(.hero):not(.section-wrap),main>div.max-w-5xl { margin-top:30px;
 .flight-experience-playing .intro-stars, .flight-experience-exiting .intro-stars { animation:intro-stars var(--intro-ms) linear both; }
 .flight-experience-playing .intro-clouds, .flight-experience-exiting .intro-clouds { animation:intro-clouds var(--intro-ms) cubic-bezier(.3,.2,.2,1) both; }
 .flight-experience-playing .intro-wish-label, .flight-experience-exiting .intro-wish-label { animation:intro-wish-label var(--intro-ms) ease both; }
-.flight-experience-playing .intro-wish-text, .flight-experience-exiting .intro-wish-text { animation:intro-type 1.2s .35s steps(44,end) both, intro-caret .5s step-end 0s 4, intro-wish-out var(--intro-ms) ease both; }
+.flight-experience-playing .intro-wish-text, .flight-experience-exiting .intro-wish-text { animation:intro-type 1s .3s steps(44,end) both, intro-caret .5s step-end 0s 3; }
+.flight-experience-playing .intro-wish, .flight-experience-exiting .intro-wish { animation:intro-wish-out var(--intro-ms) ease both; }
+.flight-experience-playing .intro-chip, .flight-experience-exiting .intro-chip { animation:intro-chip .35s ease both; }
+.intro-chip:nth-child(1) { animation-delay:1.35s!important; }.intro-chip:nth-child(2) { animation-delay:1.55s!important; }.intro-chip:nth-child(3) { animation-delay:1.75s!important; }
 .flight-experience-playing .intro-route, .flight-experience-exiting .intro-route { animation:intro-route var(--intro-ms) ease both; }
 .flight-experience-playing .intro-city-from, .flight-experience-exiting .intro-city-from { animation:intro-city-from var(--intro-ms) ease both; }
 .flight-experience-playing .intro-city-to, .flight-experience-exiting .intro-city-to { animation:intro-city-to var(--intro-ms) ease both; }
 .flight-experience-playing .intro-ping { animation:intro-ping 1.2s 1.2s ease-out 2 both; }
-.flight-experience-playing .intro-attitude, .flight-experience-exiting .intro-attitude { animation:intro-attitude 4.3s 1.9s ease-in-out both; }
+.flight-experience-playing .intro-attitude, .flight-experience-exiting .intro-attitude { animation:intro-attitude 3.2s 1.8s ease-in-out both; }
 .flight-experience-playing .intro-heading, .flight-experience-exiting .intro-heading { animation:camera-caption var(--intro-ms) ease-out both; }
-@keyframes intro-dawn { 0%,28% { opacity:0; } 80%,100% { opacity:1; } }
+@keyframes intro-dawn { 0%,32% { opacity:0; } 82%,100% { opacity:1; } }
 @keyframes intro-sun { 0%,40% { opacity:0; transform:translateY(12%); } 90%,100% { opacity:1; transform:translateY(0); } }
-@keyframes intro-stars { 0%,30% { opacity:1; } 65%,100% { opacity:0; } }
-@keyframes intro-clouds { 0%,30% { opacity:0; transform:translateY(22%) scale(1.08); } 85%,100% { opacity:.92; transform:translateY(0) scale(1); } }
-@keyframes intro-wish-label { 0%,4% { opacity:0; } 10%,26% { opacity:1; } 34%,100% { opacity:0; } }
+@keyframes intro-stars { 0%,34% { opacity:1; } 68%,100% { opacity:0; } }
+@keyframes intro-clouds { 0%,34% { opacity:0; transform:translateY(22%) scale(1.08); } 85%,100% { opacity:.92; transform:translateY(0) scale(1); } }
+@keyframes intro-wish-label { 0%,3% { opacity:0; } 8%,100% { opacity:1; } }
 @keyframes intro-type { from { max-width:0; } to { max-width:46ch; } }
 @keyframes intro-caret { 50% { border-color:transparent; } }
-@keyframes intro-wish-out { 0%,26% { opacity:1; transform:translateY(0); border-color:#94eaff; } 34%,100% { opacity:0; transform:translateY(-24px); border-color:transparent; } }
-@keyframes intro-route { 0%,17% { opacity:0; } 25%,55% { opacity:.75; } 80%,100% { opacity:.12; } }
-@keyframes intro-city-from { 0%,15% { opacity:0; } 22%,60% { opacity:1; } 75%,100% { opacity:0; } }
-@keyframes intro-city-to { 0%,20% { opacity:0; } 27%,100% { opacity:1; } }
+@keyframes intro-wish-out { 0%,52% { opacity:1; translate:0 0; } 61%,100% { opacity:0; translate:0 -24px; } }
+@keyframes intro-chip { from { opacity:0; transform:translateY(8px) scale(.96); } to { opacity:1; transform:none; } }
+@keyframes intro-route { 0%,22% { opacity:0; } 30%,58% { opacity:.75; } 82%,100% { opacity:.12; } }
+@keyframes intro-city-from { 0%,20% { opacity:0; } 28%,58% { opacity:1; } 72%,100% { opacity:0; } }
+@keyframes intro-city-to { 0%,24% { opacity:0; } 32%,76% { opacity:1; } 88%,100% { opacity:0; } }
 @keyframes intro-ping { from { transform:scale(1); opacity:.9; } to { transform:scale(4); opacity:0; } }
-@keyframes intro-attitude { 0% { transform:rotate(-8deg); } 35% { transform:rotate(-4deg) translateY(-6px); } 60% { transform:rotate(-2deg) translateY(4px); } 100% { transform:rotate(2deg); } }
-@keyframes camera-caption { 0%,70% { opacity:0; transform:translateY(10px); } 85%,100% { opacity:1; transform:translateY(0); } }
+@keyframes intro-attitude { 0% { transform:rotate(-9deg); } 35% { transform:rotate(-4deg) translateY(-6px); } 60% { transform:rotate(-2deg) translateY(4px); } 100% { transform:rotate(2deg); } }
+@keyframes camera-caption { 0%,56% { opacity:0; transform:translateY(12px); } 70%,100% { opacity:1; transform:translateY(0); } }
 .intro-vignette { position:absolute; inset:0; background:linear-gradient(0deg,#020a1ce6,transparent 62%),radial-gradient(ellipse at center,transparent 45%,#01081733); }
 .intro-heading { position:absolute; bottom:12%; left:7%; right:7%; z-index:4; }
 .intro-kicker { font-family:var(--font-geist-mono),var(--font-tamil),monospace; letter-spacing:3px; font-size:10px; color:#b9e8ff; }
-.intro-heading p { font-size:clamp(25px,3vw,46px); font-weight:400; letter-spacing:-1px; margin:16px 0 22px; text-shadow:0 2px 15px #0008; }
+.intro-heading p { font-family:var(--font-display),var(--font-geist-sans),var(--font-tamil),sans-serif; font-size:clamp(34px,5.4vw,76px); font-weight:700; line-height:1.02; letter-spacing:-.018em; font-variation-settings:'wdth' 92; margin:16px 0 14px; text-shadow:0 2px 24px #000a; text-wrap:balance; }
+.intro-heading .intro-sub { font-family:inherit; font-size:clamp(15px,1.5vw,20px); font-weight:400; letter-spacing:0; line-height:1.5; color:#e4f1ff; max-width:46ch; margin:0 0 22px; font-variation-settings:normal; }
+.intro-wish { padding:28px 24px; background:radial-gradient(ellipse closest-side,#020817d9 55%,#02081700); }
+.intro-chips { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; }
+.intro-chip { opacity:0; border:1px solid #ffc46b77; background:#ffc46b1c; color:#fff1d9; border-radius:99px; padding:8px 14px; font-size:clamp(13px,1.3vw,16px); }
+.intro-chip span { color:var(--sun); }
 .intro-line { display:block; width:180px; height:1px; background:#b5dfff44; position:relative; overflow:hidden; }
 .intro-line:after { content:''; position:absolute; inset:0; transform:translateX(-100%); background:#94eaff; }
 .intro-skip { position:absolute; top:30px; right:5.5%; z-index:5; color:#e8f5ff; background:#0e244899; border:1px solid #c2e5ff55; backdrop-filter:blur(12px); border-radius:99px; padding:12px 18px; font-size:12px; display:flex; gap:18px; align-items:center; }
@@ -389,8 +398,6 @@ main>section:not(.hero):not(.section-wrap),main>div.max-w-5xl { margin-top:30px;
 .advisor-form { display:grid; gap:10px; margin-bottom:14px; }
 .advisor-price { margin:6px 0 0; font-weight:600; color:#7fe3a0; }
 .language-switcher select { background:#0b1d36; color:var(--ink); border:1px solid #8ec4ff44; border-radius:99px; padding:7px 10px; font:inherit; font-size:11px; min-height:36px; color-scheme:dark; }
-/* Phones: the header nav wraps instead of pushing the language switcher past the screen edge. */
-@media(max-width:600px) { .site-header nav { flex-wrap:wrap; justify-content:flex-start; column-gap:14px; row-gap:0; } .language-switcher { margin-left:auto; } }
 /* Affiliate partners (Aviasales, Viator): marked as partner links, same card language as offers. */
 .partner-card { display:flex; flex-direction:column; gap:12px; }
 .partner-card h2 { font-size:20px; }
@@ -502,3 +509,51 @@ html[lang="ta"] :is(.form-note,.subtle-note,.field-label,.site-footer p,.planner
   html[lang="ta"] h2 { font-size:22px; }
   html[lang="ta"] .hero .hero-title { font-size:28px; }
 }
+
+/* Start page head and design refresh (2026-12). The night-blue base stays; the sunrise from the
+   intro becomes the one warm accent, used only for the main action and the wish field. Headings
+   use the display face, running text stays in Geist. */
+h1,h2,.hero .hero-title,.planner-sidebar h3,.destination h3 { font-family:var(--font-display),var(--font-geist-sans),var(--font-tamil),sans-serif; font-optical-sizing:auto; }
+.site-header { display:grid; grid-template-columns:auto 1fr auto; }
+.site-header nav { justify-content:end; }
+.header-tools { display:flex; align-items:center; gap:14px; }
+.home-head { max-width:880px; margin:0 0 34px; }
+.home-head h1 { font-size:clamp(40px,6.2vw,84px); line-height:1; letter-spacing:-.018em; font-weight:700; font-variation-settings:'wdth' 92; margin:0 0 22px; text-wrap:balance; }
+.home-head h1:focus { outline:none; }
+.home-head h1:focus-visible { outline:3px solid var(--cyan); outline-offset:6px; }
+.home-lead { font-size:clamp(16px,1.5vw,19px); line-height:1.65; color:#c9dbef; max-width:60ch; margin:0 0 22px; }
+.trust-list { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:10px 26px; font-size:14px; color:#dcebfa; }
+.trust-list li { display:flex; align-items:center; gap:9px; }
+.trust-mark { width:18px; height:18px; flex:none; border-radius:50%; background:#ffc46b22; border:1px solid #ffc46b88; position:relative; }
+.trust-mark:after { content:''; position:absolute; left:6px; top:3px; width:4px; height:8px; border:solid var(--sun); border-width:0 2px 2px 0; transform:rotate(45deg); }
+.home-card .prompt-field { min-height:128px; font-size:18px; line-height:1.55; border-color:#ffc46b55; background:#0a1730; box-shadow:0 0 0 4px #ffc46b0d; }
+.home-card .prompt-field:focus-visible { outline-color:var(--sun); }
+.home-card label[for=trip-prompt] .field-label { font-size:13px; color:#ffe2b0; letter-spacing:.2px; font-weight:600; }
+.prompt-examples { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:-6px; }
+.prompt-examples > span { font-size:12px; color:var(--muted); margin-right:4px; }
+.example-chip { border:1px solid #9bcaff3d; background:#10223f; color:#d9ebff; border-radius:99px; padding:9px 14px; min-height:40px; font-size:13px; text-align:left; }
+.example-chip:hover { border-color:#ffc46b88; color:#fff3dd; }
+.manual-divider { display:flex; align-items:center; gap:14px; margin:6px 0 0; font-size:12px; color:var(--muted); }
+.manual-divider:before,.manual-divider:after { content:''; height:1px; background:var(--border); flex:1; }
+.manual-divider:before { flex:0 0 18px; }
+.primary-button,.hero-cta { background:linear-gradient(115deg,var(--sun),var(--sun-deep)); color:var(--sun-ink); border-color:#ffd9a066; font-weight:650; box-shadow:0 10px 30px #ff9a5722; }
+.primary-button { font-size:15px; padding:16px 22px; }
+.primary-button:hover,.hero-cta:hover { filter:brightness(1.06); }
+@media(forced-colors:active) { .primary-button,.hero-cta,.example-chip { border:1px solid ButtonText; } .trust-mark { border-color:CanvasText; } }
+@media(max-width:900px) { .site-header { grid-template-columns:auto auto; row-gap:6px; } .site-header nav { grid-column:1/-1; grid-row:2; justify-content:start; } .header-tools { justify-self:end; } }
+@media(max-width:600px) {
+  .site-header { padding:14px 5%; column-gap:12px; }
+  .site-header nav { gap:18px; font-size:13px; overflow-x:auto; flex-wrap:nowrap; scrollbar-width:none; margin:0 -5%; padding:0 5%; white-space:nowrap; }
+  .site-header nav::-webkit-scrollbar { display:none; }
+  .header-tools { gap:8px; }
+  .beta-label { padding:5px 8px; font-size:9px; }
+  .home-head { margin-bottom:24px; }
+  .home-head h1 { margin-bottom:16px; }
+  .trust-list { flex-direction:column; gap:8px; font-size:13px; }
+  .home-card .prompt-field { font-size:17px; }
+  .prompt-examples { flex-wrap:nowrap; overflow-x:auto; margin:-6px -20px 0; padding:0 20px 4px; scrollbar-width:none; }
+  .prompt-examples > span { display:none; }
+  .example-chip { white-space:nowrap; flex:none; }
+}
+.wordmark { white-space:nowrap; }
+@media(max-width:420px) { .header-tools .beta-label { display:none; } .wordmark { font-size:19px; gap:8px; } .brand-icon { width:31px; height:31px; font-size:23px; } }

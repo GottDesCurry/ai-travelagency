@@ -43,7 +43,7 @@ test('French, Italian, Spanish, Albanian and Tamil are complete, keep every plac
  assert.equal(i.pickLocale(undefined,'fr-CH,fr;q=0.9,en;q=0.8'),'fr')
  assert.equal(i.pickLocale(undefined,'it-CH'),'it')
  assert.equal(i.pickLocale(undefined,'es-ES,es;q=0.9'),'es')
- assert.equal(i.translate('fr','search.title'),'Où veux-tu aller ?')
+ assert.equal(i.translate('fr','search.title'),'Une phrase. Tout ton voyage.')
  assert.equal(i.pickLocale(undefined,'sq-AL,sq;q=0.9'),'sq')
  assert.equal(i.pickLocale(undefined,'ta-IN,ta;q=0.9,en;q=0.8'),'ta')
  assert.match(i.translate('ta','search.title'),/[\u0B80-\u0BFF]/)
