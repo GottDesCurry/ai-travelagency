@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import fs from 'node:fs'
+import { COMPANY } from '../../src/lib/brand'
 test.beforeEach(async ({page},testInfo) => {
  if (!testInfo.title.includes('flight intro')) await page.addInitScript(() => sessionStorage.setItem('bookrepeat-flight-intro-v5','seen'))
 })
@@ -41,7 +42,7 @@ test('a stalled search can be cancelled',async({page})=>{
 test('help and contact work and the contact page never pretends to send',async({page})=>{
  await page.goto('/hilfe');await expect(page.getByRole('heading',{name:'Hilfe',exact:true})).toBeVisible()
  await page.getByRole('link',{name:'Kontakt und Fehler melden'}).click()
- await expect(page.getByRole('link',{name:'E-Mail-Programm öffnen'})).toHaveAttribute('href','mailto:info@book-repeat.ch')
+ await expect(page.getByRole('link',{name:'E-Mail-Programm öffnen'})).toHaveAttribute('href',`mailto:${COMPANY.email}`)
  await expect(page.locator('form')).toHaveCount(0)
 })
 test('all offers remain visible when AI parsing and ranking fail',async({page})=>{
@@ -960,7 +961,7 @@ test('help and contact pages follow the interface language',async({browser})=>{
  await page.goto('/hilfe');await expect(page.getByRole('heading',{name:'Help',exact:true})).toBeVisible()
  await expect(page.getByText('Can I book and pay here?')).toBeVisible()
  await page.getByRole('link',{name:'Contact and report a problem'}).click()
- await expect(page.getByRole('link',{name:'Open email app'})).toHaveAttribute('href','mailto:info@book-repeat.ch')
+ await expect(page.getByRole('link',{name:'Open email app'})).toHaveAttribute('href',`mailto:${COMPANY.email}`)
  await context.close()
 })
 test('flight intro does not cover a page that was already readable for a while (slow phone)',async({page})=>{

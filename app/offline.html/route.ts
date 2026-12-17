@@ -1,10 +1,16 @@
-<!doctype html>
+import { BRAND } from '@/lib/brand'
+
+// Page the service worker (public/sw.js) shows without a connection. Built from BRAND so a new
+// name needs no change here. Static: generated once at build time.
+export const dynamic = 'force-static'
+
+const PAGE = `<!doctype html>
 <html lang="de">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#050c1c">
-<title>Offline – Book Repeat</title>
+<title>Offline – ${BRAND.name}</title>
 <style>
   body { margin:0; min-height:100vh; display:grid; place-items:center; background:#050c1c; color:#edf6ff; font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif; }
   main { max-width:520px; padding:32px 24px; }
@@ -16,10 +22,15 @@
 </head>
 <body>
 <main>
-  <span class="mark" aria-hidden="true">b.</span>
+  <span class="mark" aria-hidden="true">${BRAND.initial}</span>
   <h1>Keine Internetverbindung</h1>
   <p>Die Suche nach Flügen und Hotels braucht eine Verbindung. Deine gespeicherte Reise kannst du trotzdem ansehen, wenn du sie auf diesem Gerät schon einmal geöffnet hast.</p>
   <a href="/meine-reise">Meine Reise öffnen</a>
 </main>
 </body>
 </html>
+`
+
+export function GET() {
+  return new Response(PAGE, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })
+}

@@ -43,7 +43,7 @@ Wir arbeiten mit diesen Dienstleistern. Sie erhalten nur die Daten, die für ihr
 - **Functional Software, Inc.** («Sentry», USA): Fehlerüberwachung (siehe Ziffer 3). Die Daten werden in der EU (Deutschland) gespeichert.
 - **RapidAPI** (USA) mit der Schnittstelle «Booking COM»: Flug- und Hotelsuche (Suchangaben).
 - **SerpApi, LLC** (USA): Abfrage von Google Flights und Google Hotels (Suchangaben).
-- **Travelpayouts** (Partnernetzwerk, unter anderem für Aviasales, Economybookings, Kiwitaxi, Airalo, Tiqets, Go City, Radical Storage und AirHelp): zwischengespeicherte Flugpreise, Partnerlinks und das Skript «Drive» (Suchangaben, beim Skript auch IP-Adresse und Browserdaten).
+- **Travelpayouts** (Travelspark Limited, Hongkong; Partnernetzwerk, unter anderem für Aviasales, Economybookings, Kiwitaxi, Airalo, Tiqets, Go City, Radical Storage und AirHelp): zwischengespeicherte Flugpreise, Partnerlinks und das Skript «Drive» (Suchangaben, beim Skript auch IP-Adresse und Browserdaten).
 - **Viator** (Tripadvisor, USA): Aktivitäten und Touren am Reiseziel (Reiseziel und Daten).
 - **OpenAI** (USA): KI-Funktionen (siehe Ziffer 3).
 
