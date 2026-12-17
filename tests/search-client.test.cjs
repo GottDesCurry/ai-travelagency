@@ -11,7 +11,8 @@ test('HTTP errors and non-JSON responses remain visible',async()=>{
  const previous=global.fetch
  try{
  global.fetch=async()=>({ok:false,status:503,json:async()=>({error:'Missing provider key'})});await assert.rejects(client.requestJson('/api/test'),/Missing provider key/)
- global.fetch=async()=>({ok:true,json:async()=>{throw new Error('html')}});await assert.rejects(client.requestJson('/api/test'),/JSON/)
+ global.fetch=async()=>({ok:true,json:async()=>{throw new Error('html')}});await assert.rejects(client.requestJson('/api/test'),/nicht richtig geantwortet/)
+ global.fetch=async()=>{throw new TypeError('Failed to fetch')};await assert.rejects(client.requestJson('/api/test'),/Keine Internetverbindung/)
  }finally{global.fetch=previous}
 })
 test('a stalled request is aborted and returns a retry message',async()=>{

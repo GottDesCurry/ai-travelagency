@@ -305,7 +305,7 @@ export default function Home() {
         const cityName = destinationResult.ok ? hotelCityName(destinationResult.name) : newDestination
         tasks.push(settleSearch(
           () => loadHotels(hotelQuery(cityName, newDate, newReturnDate, newPeople), controller.signal),
-          offers => { setHotelResults(offers); setHotelDone(true) },
+          offers => { setHotelResults(offers); if (!offers.length) setHotelFallback({ city: cityName, checkin: newDate, checkout: newReturnDate, adults: newPeople }); setHotelDone(true) },
           message => { setHotelError(message); setHotelFallback({ city: cityName, checkin: newDate, checkout: newReturnDate, adults: newPeople }); setHotelDone(true) }
         ))
       }
@@ -434,8 +434,9 @@ export default function Home() {
             {hotelError && <p role="alert" className="notice">{t('search.hotelsLabel')}: {localizeError(hotelError, locale, t)}</p>}
             {hotelError && hotelFallback && <div className="hotel-fallback"><p className="subtle-note">{t('tp.noHotel', { city: hotelFallback.city })}</p><BookingLink url={bookingHotelLink(hotelFallback.city, hotelFallback)} label={t('tp.hotelSearch')}/></div>}
             {flightDone && !flightError && flightResults.length === 0 && <p role="status" className="empty-results">{t('search.noFlights')}</p>}
-            {searchedTrip && flightDone && !loading && (flightError || flightResults.length === 0) && <FlightSearchLinks query={{ origin: searchedTrip.origin, destination: searchedTrip.destination, date: searchedTrip.date, ...(searchedTrip.returnDate ? { returnDate: searchedTrip.returnDate } : {}), adults: searchedTrip.people }}/>}
+            {searchedTrip && flightDone && !loading && (flightError || flightResults.length === 0) && <FlightSearchLinks query={{ origin: searchedTrip.origin, destination: searchedTrip.destination, date: searchedTrip.date, ...(searchedTrip.returnDate ? { returnDate: searchedTrip.returnDate } : {}), adults: searchedTrip.people }} empty={!flightError}/>}
             {hotelDone && !hotelError && hotelResults.length === 0 && <p role="status" className="empty-results">{t('search.noHotels')}</p>}
+            {hotelDone && !loading && !hotelError && hotelResults.length === 0 && hotelFallback && <div className="hotel-fallback"><p className="subtle-note">{t('search.hotelFallbackEmpty')}</p><BookingLink url={bookingHotelLink(hotelFallback.city, hotelFallback)} label={t('tp.hotelSearch')}/></div>}
           </form>
           <SavedSearches current={{ origin, destination, date, returnDate, people, searchFlights, searchHotels }} disabled={loading} onRestore={value => {
             setOrigin(value.origin); setDestination(value.destination); destinationChosen.current = true; setDate(value.date); setReturnDate(value.returnDate)

@@ -68,6 +68,7 @@ export const siteDe = {
   'error.dateOrder': 'Das Enddatum muss nach dem Startdatum liegen (Hotels: mindestens eine Nacht).',
   'error.wishLength': 'Bitte deinen Reisewunsch in 3 bis 500 Zeichen beschreiben.',
   'error.noIdeas': 'Die KI hat keine passenden Ziele gefunden. Bitte den Wunsch anders formulieren.',
+  'error.offline': 'Keine Internetverbindung. Prüfe deine Verbindung und versuche es nochmals.',
   'error.generic': 'Etwas hat nicht geklappt. Bitte später erneut versuchen.',
 }
 export type SiteMessages = Record<keyof typeof siteDe, string>
@@ -140,6 +141,7 @@ export const siteEn: SiteMessages = {
   'error.dateOrder': 'The end date must be after the start date (hotels: at least one night).',
   'error.wishLength': 'Please describe your travel wish in 3 to 500 characters.',
   'error.noIdeas': 'The AI found no matching destinations. Please rephrase your wish.',
+  'error.offline': 'No internet connection. Check your connection and try again.',
   'error.generic': 'Something went wrong. Please try again later.',
 }
 export const siteNl: SiteMessages = {
@@ -210,6 +212,7 @@ export const siteNl: SiteMessages = {
   'error.dateOrder': 'De einddatum moet na de begindatum liggen (hotels: minstens één nacht).',
   'error.wishLength': 'Beschrijf je reiswens in 3 tot 500 tekens.',
   'error.noIdeas': 'De AI vond geen passende bestemmingen. Formuleer je wens anders.',
+  'error.offline': 'Geen internetverbinding. Controleer je verbinding en probeer het opnieuw.',
   'error.generic': 'Er ging iets mis. Probeer het later opnieuw.',
 }
 export const siteFr: SiteMessages = {
@@ -280,6 +283,7 @@ export const siteFr: SiteMessages = {
   'error.dateOrder': 'La date de fin doit suivre la date de début (hôtels : au moins une nuit).',
   'error.wishLength': 'Décris ton envie de voyage en 3 à 500 caractères.',
   'error.noIdeas': 'L’IA n’a trouvé aucune destination adaptée. Reformule ton envie.',
+  'error.offline': 'Pas de connexion Internet. Vérifie ta connexion et réessaie.',
   'error.generic': 'Quelque chose n’a pas fonctionné. Réessaie plus tard.',
 }
 export const siteIt: SiteMessages = {
@@ -350,6 +354,7 @@ export const siteIt: SiteMessages = {
   'error.dateOrder': 'La data di fine deve essere dopo quella di inizio (hotel: almeno una notte).',
   'error.wishLength': 'Descrivi il tuo desiderio di viaggio in 3–500 caratteri.',
   'error.noIdeas': 'L’IA non ha trovato mete adatte. Riformula il tuo desiderio.',
+  'error.offline': 'Nessuna connessione a Internet. Controlla la connessione e riprova.',
   'error.generic': 'Qualcosa non ha funzionato. Riprova più tardi.',
 }
 export const siteEs: SiteMessages = {
@@ -420,5 +425,6 @@ export const siteEs: SiteMessages = {
   'error.dateOrder': 'La fecha final debe ser posterior a la inicial (hoteles: al menos una noche).',
   'error.wishLength': 'Describe tu deseo de viaje en 3 a 500 caracteres.',
   'error.noIdeas': 'La IA no encontró destinos adecuados. Reformula tu deseo.',
+  'error.offline': 'Sin conexión a Internet. Comprueba tu conexión y vuelve a intentarlo.',
   'error.generic': 'Algo no ha funcionado. Vuelve a intentarlo más tarde.',
 }

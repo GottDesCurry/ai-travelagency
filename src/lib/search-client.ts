@@ -6,6 +6,8 @@ function errorMessage(data: unknown): string | undefined {
   return undefined
 }
 
+export const OFFLINE_MESSAGE = 'Keine Internetverbindung. Prüfe deine Verbindung und versuche es nochmals.'
+
 export async function requestJson(url: string, init: RequestInit = {}, timeoutMs = 20000): Promise<unknown> {
   const controller = new AbortController()
   const cancel = () => controller.abort()
@@ -15,12 +17,14 @@ export async function requestJson(url: string, init: RequestInit = {}, timeoutMs
   try {
     const response = await fetch(url, { ...init, signal: controller.signal })
     let data: unknown
-    try { data = await response.json() } catch { throw new Error('Der Dienst hat keine gültige JSON-Antwort geliefert.') }
+    try { data = await response.json() } catch { throw new Error('Der Dienst hat gerade nicht richtig geantwortet. Bitte versuche es gleich nochmals.') }
     if (!response.ok) throw new Error(errorMessage(data) ?? `Der Dienst meldet einen Fehler (${response.status}).`)
     return data
   } catch (error) {
     if (init.signal?.aborted) throw new Error('Die Suche wurde abgebrochen.')
     if (controller.signal.aborted) throw new Error('Die Anfrage hat zu lange gedauert. Bitte erneut versuchen.')
+    // fetch() itself failed (offline, connection dropped): Chrome «Failed to fetch», Safari «Load failed», Firefox «NetworkError …».
+    if (error instanceof TypeError) throw new Error(OFFLINE_MESSAGE)
     throw error
   } finally { clearTimeout(timer); init.signal?.removeEventListener('abort', cancel) }
 }
