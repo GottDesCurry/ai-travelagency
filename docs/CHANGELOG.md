@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-16 – Für Google und KI-Assistenten lesbar
+
+- Neu `/llms.txt` mit Fakten, Hauptseiten und allen Reiseziel-Seiten; `robots.txt` nennt die KI-Crawler (GPTBot, ClaudeBot, PerplexityBot u. a.) mit denselben Regeln wie alle.
+- schema.org `Organization`/`WebSite` auf jeder Seite, `FAQPage` auf `/hilfe` (Fragen jetzt in `src/lib/help-faq.ts`); Hilfe mit Beschreibung und höherer Priorität in der Sitemap.
+- Startseite: aussagekräftiger Titel und Beschreibung.
+- Tests `tests/ai-visibility.test.cjs`, Smoke-Test prüft `/llms.txt`, KI-Crawler und die Strukturdaten.
+
 ## 2026-12-16 – Fehlerüberwachung mit Sentry
 
 - `@sentry/nextjs` 11.27.0: Fehler aus Browser, API-Routen, Server-Komponenten und Middleware gehen an das Sentry-Projekt `visnujan-baskaran/ai-travelagency` (EU-Region Frankfurt, Gratisplan). Dazu Tracing (Browser 10 %, Server 20 %) und die vorhandenen Server-Logzeilen (`console.info/warn/error`) als Sentry-Logs.
