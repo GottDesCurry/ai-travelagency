@@ -15,6 +15,6 @@ export default function KontaktPage() {
       <p>Kopiere diese Vorlage in deine E-Mail. Ein Screenshot kann helfen; persönliche Daten bitte vorher entfernen.</p>
       <pre className="feedback-template">{'Gerät und Browser:\nDatum und Uhrzeit:\nWas wollte ich machen?\nWelche Schritte habe ich ausgeführt?\nWas habe ich erwartet?\nWas ist tatsächlich passiert?\nAngezeigte Fehlermeldung:\nWas würde die Planung einfacher machen?'}</pre>
     </section>
-    <Link href="/hilfe" className="text-blue-700 underline">Hilfe zur Suche</Link>
+    <Link href="/hilfe" className="inline-cta-link text-blue-700 underline">Hilfe zur Suche</Link>
   </section>
 }

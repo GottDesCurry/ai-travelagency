@@ -22,6 +22,6 @@ export default function HelpPage() {
     </ol>
   </section>
   {HELP_FAQ.map(([question,answer]) => <details key={question} className="rounded border p-4"><summary className="cursor-pointer font-medium">{question}</summary><p className="mt-3">{answer}</p></details>)}
-  <Link href="/kontakt" className="text-blue-700 underline">Kontakt und Fehler melden</Link>
+  <Link href="/kontakt" className="inline-cta-link text-blue-700 underline">Kontakt und Fehler melden</Link>
  </section>
 }

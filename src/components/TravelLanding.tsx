@@ -19,8 +19,8 @@ export default function TravelLanding() {
       <div className="hero-cloudscape"><Image src="/visuals/cloudscape-blue.webp" alt="" fill priority sizes="(max-width: 800px) 100vw, 55vw"/></div>
       <div className="hero-orbit orbit-a"/><div className="hero-orbit orbit-b"/>
       <div className="hero-plane"><Image src="/visuals/aircraft-blue.webp" alt="" width={1774} height={887} priority sizes="(max-width: 800px) 95vw, 50vw"/></div>
-      <div className="sky-ticket"><small>YOUR NEXT DESTINATION</small><strong>ZRH <span>──────── ✈</span> ANYWHERE</strong><span className="ticket-note">{t('landing.ticketNote')}</span></div>
-      <div className="sky-caption"><span>ABOVE THE ORDINARY.</span><span>FLIGHT / 001</span></div>
+      <div className="sky-ticket"><small>{t('landing.ticketKicker')}</small><strong>ZRH <span>──────── ✈</span> {t('landing.ticketTo')}</strong><span className="ticket-note">{t('landing.ticketNote')}</span></div>
+      <div className="sky-caption"><span>{t('landing.caption')}</span><span>FLIGHT / 001</span></div>
     </div>
   </section>
 }
