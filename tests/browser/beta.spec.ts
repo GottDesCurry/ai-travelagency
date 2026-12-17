@@ -938,3 +938,12 @@ test('small phones (320 px): no sideways scrolling in any language, fields do no
   await context.close()
  }
 })
+test('help and contact pages follow the interface language',async({browser})=>{
+ const context=await browser.newContext({locale:'en'})
+ const page=await context.newPage()
+ await page.goto('/hilfe');await expect(page.getByRole('heading',{name:'Help',exact:true})).toBeVisible()
+ await expect(page.getByText('Can I book and pay here?')).toBeVisible()
+ await page.getByRole('link',{name:'Contact and report a problem'}).click()
+ await expect(page.getByRole('link',{name:'Open email app'})).toHaveAttribute('href','mailto:info@book-repeat.ch')
+ await context.close()
+})
