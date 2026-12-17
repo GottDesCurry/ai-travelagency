@@ -43,6 +43,8 @@ export const fr: Messages = {
   'search.searching': 'Recherche des offres …',
   'search.cancel': 'Annuler la recherche',
   'search.noFlights': 'Aucun vol correspondant trouvé.',
+  'search.flightFallbackEmpty': 'Nos sources n’ont trouvé aucun vol pour ces dates. Essaie une autre date ou cherche directement ici :',
+  'search.hotelFallbackEmpty': 'Nos sources n’ont trouvé aucun hôtel pour ces dates. Tu trouveras des hébergements directement sur Booking.com :',
   'search.flightFallback': 'Les prix des vols en direct ne sont pas disponibles pour le moment. Tu peux chercher directement ici :',
   'search.noHotels': 'Aucun hôtel correspondant trouvé.',
   'search.flightsLabel': 'Vols',
