@@ -947,3 +947,10 @@ test('help and contact pages follow the interface language',async({browser})=>{
  await expect(page.getByRole('link',{name:'Open email app'})).toHaveAttribute('href','mailto:info@book-repeat.ch')
  await context.close()
 })
+test('flight intro does not cover a page that was already readable for a while (slow phone)',async({page})=>{
+ await page.addInitScript(()=>{const now=performance.now.bind(performance);performance.now=()=>now()+4000})
+ await page.goto('/');await expect(page.getByRole('heading',{level:1})).toBeVisible()
+ await page.waitForTimeout(500)
+ await expect(page.getByRole('dialog',{name:'Flugintro'})).toHaveCount(0)
+ expect(await page.locator('.site-content').evaluate(element=>element.hasAttribute('inert'))).toBe(false)
+})
