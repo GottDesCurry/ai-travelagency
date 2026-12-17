@@ -18,6 +18,12 @@ Stand 15.12.2026.
   - Verlinkt von jeder Routenseite, von der Routen-Übersicht, im Footer («Reiseziele von A bis Z») und auf der Startseite («Beliebte Reiseziele»). `/reiseziele` (Reiseziele nach Budget) bleibt unverändert.
 - **Übersicht** `/fluege`, `/fr/vols`, `/it/voli`, `/en/flights`, verlinkt im Footer und auf der Startseite («Beliebte Flugrouten»).
 - `sitemap.xml`, `robots.txt` (sperrt `/api/` und `/meine-reise`), Canonical-Links, Open Graph, Brotkrumen (schema.org `BreadcrumbList`).
+- **KI-Assistenten** (seit 16.12.2026, `src/lib/ai-visibility.ts`):
+  - `robots.txt` nennt die Crawler von ChatGPT/OpenAI, Claude, Perplexity, Google-Extended, Apple und Bing ausdrücklich, mit denselben Regeln wie alle anderen. So sperrt eine spätere Pauschalregel sie nicht aus Versehen aus. Die Vercel-Firewall hat keine eigene Regel (geprüft 16.12.2026).
+  - `/llms.txt` (llmstxt.org): kurze Beschreibung in Klartext, Fakten aus der Hilfe-Seite und dem Impressum, Hauptseiten und alle Reiseziel-Seiten. Keine Preise, keine Anweisungen an KI-Systeme (Test).
+  - schema.org `Organization` + `WebSite` auf jeder Seite (Name, Firma, Adresse, E-Mail wie im Impressum; keine Bewertungen), `FAQPage` auf `/hilfe` mit genau den sichtbaren Fragen (`src/lib/help-faq.ts`).
+  - Startseite: Titel «Book Repeat – Flüge und Hotels vergleichen, Reise mit KI planen» und eine Beschreibung mit den Quellen.
+  - Wichtig: Das macht die Seite lesbar und die Fakten richtig zitierbar. Ob ChatGPT oder Google sie empfiehlt, lässt sich nicht steuern; Änderungen zeigen sich frühestens nach etwa 30 Tagen.
 - Adresse der Seite: `src/lib/site.ts` nimmt Vercels `VERCEL_PROJECT_PRODUCTION_URL` (heute `ai-travelagency.vercel.app`). Mit eigener Domain passt sich alles automatisch an.
 
 ## Live geprüft

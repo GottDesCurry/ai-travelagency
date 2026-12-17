@@ -1,4 +1,3 @@
-// Cleaned AI Reiseplaner Layout (visually refined, type-safe)
 import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import { cookies, headers } from 'next/headers'
@@ -10,6 +9,7 @@ import SiteAnalytics from '@/components/SiteAnalytics'
 import { travelpayoutsDriveScript } from '@/lib/affiliate'
 import { BRAND, COMPANY } from '@/lib/brand'
 import { siteUrl } from '@/lib/site'
+import { jsonLd, siteJsonLd } from '@/lib/ai-visibility'
 import { destinationHubFor, seoHubFor } from '@/lib/seo-catalog'
 import { exploreText } from '@/lib/i18n-explore'
 import { weekendText } from '@/lib/i18n-weekend'
@@ -23,14 +23,18 @@ const display = Bricolage_Grotesque({ variable: '--font-display', subsets: ['lat
 // Geist has no Tamil glyphs. The browser only downloads this font when Tamil text is on the page.
 const notoTamil = Noto_Sans_Tamil({ variable: '--font-tamil', subsets: ['tamil'], weight: ['400', '500', '600'], preload: false })
 
+// Title and description of the start page; pages without their own title use them too.
+const HOME_TITLE = `${BRAND.name} – Flüge und Hotels vergleichen, Reise mit KI planen`
+const HOME_DESCRIPTION = 'Flüge und Hotels ab der Schweiz aus mehreren Quellen vergleichen, darunter Google Flights und Booking.com. Mit KI-Reiseplaner und Tagesplan. Gebucht wird direkt beim Anbieter.'
+
 export const metadata = {
   metadataBase: new URL(siteUrl()),
-  title: `${BRAND.name} – AI Reiseplaner`,
-  description: `${BRAND.name} – Dein smarter KI-gestützter Reiseplaner für Flüge & Hotels`,
+  title: HOME_TITLE,
+  description: HOME_DESCRIPTION,
   keywords: ['Reise', 'Flugsuche', 'Hotelsuche', 'KI', 'AI', 'Travelplanner'],
   openGraph: {
-    title: `${BRAND.name} – AI Reiseplaner`,
-    description: 'Nutze künstliche Intelligenz für optimale Flug- und Hotelangebote.',
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
     url: siteUrl(),
     siteName: BRAND.name,
     locale: 'de_CH'
@@ -52,6 +56,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html lang={locale}>
       {drive && <head><script async src={drive} data-cmp-ab="2"/></head>}
       <body className={`${geistSans.variable} ${geistMono.variable} ${display.variable} ${notoTamil.variable}`}>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(siteJsonLd(siteUrl())) }}/>
         <ServiceWorker/>
         <noscript><p className="notice">{t('noscript')}</p></noscript>
         <I18nProvider locale={locale}><FlightExperience>

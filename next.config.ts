@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 // Security headers for every page and API route. Next.js renders small inline scripts without a
 // nonce, so script-src keeps 'unsafe-inline'; everything else is restricted to this site.
@@ -32,6 +33,13 @@ export const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Sentry DSN for the browser SDK (instrumentation-client.ts). A DSN only allows sending events to
+  // our Sentry project, it is not a secret key (Sentry docs). Browser events go through our own
+  // server (tunnel), so the CSP needs no Sentry host.
+  env: {
+    SENTRY_DSN: process.env.SENTRY_DSN ?? "",
+    SENTRY_ENVIRONMENT: process.env.VERCEL_ENV ?? process.env.NODE_ENV ?? "development",
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
@@ -41,4 +49,14 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default withSentryConfig(nextConfig, {
+  org: "visnujan-baskaran",
+  project: "ai-travelagency",
+  // Readable stack traces: source maps are uploaded only when SENTRY_AUTH_TOKEN is set (build env),
+  // then deleted from the public build output.
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN, deleteSourcemapsAfterUpload: true },
+  widenClientFileUpload: true,
+  silent: !process.env.CI,
+  telemetry: false,
+});

@@ -12,7 +12,7 @@ AI TravelAgency (Arbeitsmarke «Book Repeat»): KI-gestützte Reisesuche. Next.j
 2. Bestehende OpenAI-Funktionen nie entfernen: `/api/parse-trip`, `/api/ai-correct-city`, `/api/ai` (Ranking), `/api/itinerary` (Tagesplan).
 3. Keine erfundenen Angebote, Preise, Verfügbarkeiten, Tags, Bewertungen oder Buchungslinks. Die KI wählt nur vorhandene Angebots-IDs; Originaldaten werden serverseitig zugeordnet.
 4. Kein `any`, keine abgeschalteten ESLint-/TS-Regeln, Laufzeitvalidierung für alle externen Daten (`unknown` + Type Guards).
-5. Keine Schlüssel im Code, in Logs, Docs oder mit `NEXT_PUBLIC_`. Nur `RAPIDAPI_KEY`, `OPENAI_API_KEY`, `DUFFEL_ACCESS_TOKEN` (Test), `LITEAPI_KEY` (Sandbox), `TRAVELPAYOUTS_MARKER`, `TRAVELPAYOUTS_TOKEN`, `TRAVELPAYOUTS_TRS`, `TRAVELPAYOUTS_DRIVE` (on/off), `VIATOR_API_KEY` und `SERPAPI_KEY`, serverseitig.
+5. Keine Schlüssel im Code, in Logs, Docs oder mit `NEXT_PUBLIC_`. Nur `RAPIDAPI_KEY`, `OPENAI_API_KEY`, `DUFFEL_ACCESS_TOKEN` (Test), `LITEAPI_KEY` (Sandbox), `TRAVELPAYOUTS_MARKER`, `TRAVELPAYOUTS_TOKEN`, `TRAVELPAYOUTS_TRS`, `TRAVELPAYOUTS_DRIVE` (on/off), `VIATOR_API_KEY` und `SERPAPI_KEY`, serverseitig. Dazu Fehlerüberwachung (Sentry, Gratisplan, am 16.12.2026 freigegeben): `SENTRY_DSN` ist kein Geheimnis (darf ins Browser-Bundle, über `next.config.ts`), `SENTRY_AUTH_TOKEN` (Quellcode-Karten) nur im Build. Keine Personendaten an Sentry, kein Session Replay (`src/lib/sentry-privacy.ts`).
 6. Vor Kosten, neuen Konten/Abos, Löschungen, Domains oder nicht umkehrbaren Schritten den Betreiber fragen.
 7. Kleine, nachvollziehbare Commits auf einem Branch, PR statt direktem Push auf `main`.
 8. Nie behaupten, etwas funktioniere, ohne es getestet zu haben. Mock-Tests belegen keine Live-Fähigkeit.
@@ -41,4 +41,5 @@ npm run e2e         # Playwright, alle APIs gemockt
 - `src/lib/serpapi.ts`, `src/lib/airport-time.ts` – Google Flights (SerpApi) und Ortszeit pro Flughafen für Aviasales-Ankünfte
 - `src/lib/rate-limit.ts` – Kosten-/Missbrauchsschutz (pro Instanz, nicht global)
 - `src/lib/provider-errors.ts` – Fehlerklassen ohne Upstream-Details
+- `instrumentation*.ts`, `sentry.*.config.ts`, `src/lib/sentry-privacy.ts` – Fehlerüberwachung mit Sentry (EU-Region), Browser-Ereignisse über eigenen Tunnel
 - `docs/` – Status, Architektur, Entscheidungen, Tests, Deployment
