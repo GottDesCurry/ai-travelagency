@@ -40,10 +40,10 @@ export async function routeMetadata(lang: SeoLang, { params }: RouteParams): Pro
   const description = text.metaDescription(from, route.origin.code, to, route.destination.code, null)
   const url = `${siteUrl()}${routePath(route, lang)}`
   return {
-    title: `${heading} | ${BRAND.wordmark}`,
+    title: `${heading} | ${BRAND.name}`,
     description,
     alternates: { canonical: url, languages: languages(other => routePath(route, other)) },
-    openGraph: { title: heading, description, url, siteName: BRAND.wordmark, locale: text.ogLocale, type: 'website', images: [SHARE_IMAGE] },
+    openGraph: { title: heading, description, url, siteName: BRAND.name, locale: text.ogLocale, type: 'website', images: [SHARE_IMAGE] },
   }
 }
 
@@ -75,7 +75,7 @@ export async function RouteLanding({ lang, params }: { lang: SeoLang } & RoutePa
       <nav aria-label={text.breadcrumbs} className="breadcrumbs"><Link href="/">{text.home}</Link> › <Link href={SEO_BASE[lang]}>{text.routes}</Link> › <span>{from}–{to}</span></nav>
       <p className="eyebrow">{route.origin.code} → {route.destination.code}</p>
       <h1>{text.title(from, to)}</h1>
-      <p className="route-intro">{text.intro(from, route.origin.code, to, countryName(route.destination, lang), route.destination.code, prices.length > 0, BRAND.wordmark)}</p>
+      <p className="route-intro">{text.intro(from, route.origin.code, to, countryName(route.destination, lang), route.destination.code, prices.length > 0, BRAND.name)}</p>
       <p><Link href={searchHref(route)} className="primary-button">{text.searchButton(from, to)}</Link></p>
       <p className="route-destination-link"><Link href={destinationPath(route.destination, lang)} className="text-link">{DESTINATION_TEXTS[lang].routePageLink(to)}</Link></p>
       <OtherLanguages lang={lang} path={other => routePath(route, other)}/>
@@ -131,9 +131,9 @@ export async function RouteLanding({ lang, params }: { lang: SeoLang } & RoutePa
 export function hubMetadata(lang: SeoLang): Metadata {
   const text = ROUTE_TEXTS[lang], url = `${siteUrl()}${SEO_BASE[lang]}`
   return {
-    title: `${text.hubTitle} | ${BRAND.wordmark}`, description: text.hubDescription,
+    title: `${text.hubTitle} | ${BRAND.name}`, description: text.hubDescription,
     alternates: { canonical: url, languages: languages(other => SEO_BASE[other]) },
-    openGraph: { title: text.hubTitle, description: text.hubDescription, url, siteName: BRAND.wordmark, locale: text.ogLocale, type: 'website', images: [SHARE_IMAGE] },
+    openGraph: { title: text.hubTitle, description: text.hubDescription, url, siteName: BRAND.name, locale: text.ogLocale, type: 'website', images: [SHARE_IMAGE] },
   }
 }
 

@@ -40,10 +40,10 @@ export async function destinationMetadata(lang: SeoLang, { params }: Destination
   const description = text.metaDescription(to, countryName(place, lang), originList(place, lang), null)
   const url = `${siteUrl()}${destinationPath(place, lang)}`
   return {
-    title: `${title} | ${BRAND.wordmark}`,
+    title: `${title} | ${BRAND.name}`,
     description,
     alternates: { canonical: url, languages: languages(other => destinationPath(place, other)) },
-    openGraph: { title, description, url, siteName: BRAND.wordmark, locale: ROUTE_TEXTS[lang].ogLocale, type: 'website', images: [SHARE_IMAGE] },
+    openGraph: { title, description, url, siteName: BRAND.name, locale: ROUTE_TEXTS[lang].ogLocale, type: 'website', images: [SHARE_IMAGE] },
   }
 }
 
@@ -73,7 +73,7 @@ export async function DestinationLanding({ lang, params }: { lang: SeoLang } & D
       <nav aria-label={shared.breadcrumbs} className="breadcrumbs"><Link href="/">{shared.home}</Link> › <Link href={DEST_BASE[lang]}>{text.destinations}</Link> › <span>{to}</span></nav>
       <p className="eyebrow">{country} · {place.code}</p>
       <h1>{text.title(to)}</h1>
-      <p className="route-intro">{text.intro(to, country, place.code, originList(place, lang), hasPrices, BRAND.wordmark)}</p>
+      <p className="route-intro">{text.intro(to, country, place.code, originList(place, lang), hasPrices, BRAND.name)}</p>
       <p><Link href={destinationSearchHref(place)} className="primary-button">{text.searchButton(to)}</Link></p>
       <OtherLanguages lang={lang} path={other => destinationPath(place, other)}/>
     </section>
@@ -145,9 +145,9 @@ export async function DestinationLanding({ lang, params }: { lang: SeoLang } & D
 export function destinationHubMetadata(lang: SeoLang): Metadata {
   const text = DESTINATION_TEXTS[lang], url = `${siteUrl()}${DEST_BASE[lang]}`
   return {
-    title: `${text.hubTitle} | ${BRAND.wordmark}`, description: text.hubDescription,
+    title: `${text.hubTitle} | ${BRAND.name}`, description: text.hubDescription,
     alternates: { canonical: url, languages: languages(other => DEST_BASE[other]) },
-    openGraph: { title: text.hubTitle, description: text.hubDescription, url, siteName: BRAND.wordmark, locale: ROUTE_TEXTS[lang].ogLocale, type: 'website', images: [SHARE_IMAGE] },
+    openGraph: { title: text.hubTitle, description: text.hubDescription, url, siteName: BRAND.name, locale: ROUTE_TEXTS[lang].ogLocale, type: 'website', images: [SHARE_IMAGE] },
   }
 }
 
