@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import OpenAI from 'openai'
 import { readAdvice } from '@/lib/advisor'
-import { addDays, cheapestStay, DEFAULT_NIGHTS, MAX_NIGHTS, monthPricesUrl, proposedDate, readWishFacts, targetMonth, validatePlannerRequest, type Assumed, type PlannerRequest, type TripIdea } from '@/lib/trip-planner'
+import { addDays, cheapestStay, DEFAULT_NIGHTS, MAX_NIGHTS, monthPart, monthPricesUrl, proposedDate, readWishFacts, targetMonth, validatePlannerRequest, type Assumed, type MonthPart, type PlannerRequest, type TripIdea } from '@/lib/trip-planner'
 import { INTERESTS } from '@/lib/itinerary'
 import { airportCode, airports, resolveCity } from '@/lib/city-lookup'
 import { cheapestDestinations, originPricesUrl, readWishLocally } from '@/lib/trip-fallback'
@@ -29,16 +29,16 @@ type Stay = { date: string; returnDate: string; flight: TripIdea['flight'] }
 const isStay = (value: unknown): value is Stay | { none: true } => !!value && typeof value === 'object'
 
 // Cheapest cached round trip (Aviasales, free) per idea. Failures only drop the price.
-async function stayFor(origin: string, code: string, month: string, nights: number, today: string): Promise<Stay | null> {
+async function stayFor(origin: string, code: string, month: string, nights: number, today: string, part: MonthPart | null): Promise<Stay | null> {
   const config = travelpayoutsConfig()
   if (!config?.token) return null
-  const key = cacheKey('planner-month', { origin, code, month, nights })
+  const key = cacheKey('planner-month', { origin, code, month, nights, part: part ?? '' })
   const hit = readCache(key, isStay)
   if (hit) return 'none' in hit ? null : hit
   try {
     const response = await fetch(monthPricesUrl(origin, code, month), { headers: { 'X-Access-Token': config.token, Accept: 'application/json' }, signal: AbortSignal.timeout(8000) })
     if (!response.ok) throw new Error(`Travelpayouts HTTP ${response.status}`)
-    const stay = cheapestStay(await response.json(), origin, code, nights, today, config.marker)
+    const stay = cheapestStay(await response.json(), origin, code, nights, today, config.marker, part)
     writeCache(key, stay ?? { none: true })
     return stay
   } catch (error) { console.warn(`[trip-ideas] prices failed: ${safeReason(error)}`); return null }
@@ -122,15 +122,16 @@ export async function POST(req: NextRequest) {
   const nights = facts.nights ?? DEFAULT_NIGHTS
   const people = facts.people ?? input.request.people ?? 1
   const month = facts.date ? facts.date.slice(0, 7) : targetMonth(advice.month, today)
+  const part = facts.date ? null : monthPart(input.request.wish)
   const ideas = await Promise.all(advice.suggestions.slice(0, MAX_IDEAS).map(async (item): Promise<TripIdea> => {
     // An exact date from the wish is kept; prices then only help when they match that date.
-    const stay = origin ? await stayFor(origin, item.code, month, nights, today) : null
+    const stay = origin ? await stayFor(origin, item.code, month, nights, today, part) : null
     if (facts.date) {
       const returnDate = addDays(facts.date, nights)
       return { ...item, date: facts.date, returnDate, datesFrom: 'wish', flight: stay && stay.date === facts.date && stay.returnDate === returnDate ? stay.flight : null }
     }
     if (stay) return { ...item, date: stay.date, returnDate: stay.returnDate, datesFrom: 'prices', flight: stay.flight }
-    const date = proposedDate(month, today)
+    const date = proposedDate(month, today, part)
     return { ...item, date, returnDate: addDays(date, nights), datesFrom: 'proposal', flight: null }
   }))
   console.info(`[trip-ideas] ${ideas.length} ideas, ${ideas.filter(idea => idea.flight).length} with cached prices`)

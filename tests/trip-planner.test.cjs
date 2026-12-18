@@ -176,3 +176,26 @@ test('trip-ideas falls back to the cheapest real trips when the AI has no credit
   assert.ok(urls[0].includes('origin=ZRH')&&!urls[0].includes('destination='))
  } finally { global.fetch=realFetch; for(const k of ['OPENAI_API_KEY','TRAVELPAYOUTS_MARKER','TRAVELPAYOUTS_TOKEN']){ if(env[k]===undefined) delete process.env[k]; else process.env[k]=env[k] } }
 })
+
+test('part of the month: «Ende Februar» picks late departures and proposals',()=>{
+ assert.equal(planner.monthPart('Eine Woche ans Meer Ende Februar'),'late')
+ assert.equal(planner.monthPart('early May, 4 nights'),'early')
+ assert.equal(planner.monthPart('Anfang März nach Lissabon'),'early')
+ assert.equal(planner.monthPart('mi-mars à Rome'),'mid')
+ assert.equal(planner.monthPart('a finales de abril'),'late')
+ assert.equal(planner.monthPart('4 Tage Sonne im März'),null)
+ assert.equal(planner.monthPart('Wochenende in Rom'),null)
+ assert.equal(planner.proposedDate('2027-02','2026-12-18','late'),'2027-02-22')
+ assert.equal(planner.proposedDate('2027-02','2026-12-18'),'2027-02-10')
+ const row=(date,price)=>({origin:'ZRH',destination:'LIS',price,departure_at:`${date}T10:00:00+01:00`,return_at:`${planner.addDays(date,7)}T10:00:00+00:00`,link:'/search/x'})
+ const payload={success:true,currency:'chf',data:[row('2027-02-12',90),row('2027-02-20',140)]}
+ assert.equal(planner.cheapestStay(payload,'ZRH','LIS',7,'2026-12-18','m').date,'2027-02-12')
+ assert.equal(planner.cheapestStay(payload,'ZRH','LIS',7,'2026-12-18','m','late').date,'2027-02-20')
+ assert.equal(planner.cheapestStay(payload,'ZRH','LIS',7,'2026-12-18','m','early'),null)
+})
+test('part of the month: weekend words are not «end of month»',()=>{
+ assert.equal(planner.monthPart('fine settimana a Roma'),null)
+ assert.equal(planner.monthPart('un fin de semaine à Paris'),null)
+ assert.equal(planner.monthPart('fine aprile al mare'),'late')
+ assert.equal(planner.monthPart('Nächstes Wochenende nach Rom'),null)
+})
