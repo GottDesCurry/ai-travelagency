@@ -608,6 +608,24 @@ test('one sentence becomes a whole trip from real offers and goes into «Meine R
  await expect(page.locator('.trip-bar')).toContainText('Flug · Hotel · Tagesplan')
  await expect(page.locator('.trip-bar')).toContainText(/510[.,]00 CHF/)
 })
+test('after a wish with a destination, the next wish without one still goes to the planner',async({page})=>{
+ let flightCalls=0,ideasCalls=0
+ await page.route('**/api/parse-trip',route=>{const prompt=String(JSON.parse(route.request().postData()||'{}').prompt);return route.fulfill({json:prompt.includes('Barcelona')?{origin:'Zürich',destination:'Barcelona',date:'2099-05-07',returnDate:'2099-05-11',people:2}:{origin:'Zürich',date:null,returnDate:null}})})
+ await page.route('**/api/flights-aggregated?*',route=>{flightCalls++;return route.fulfill({json:[]})})
+ await page.route('**/api/trip-ideas',route=>{ideasCalls++;return route.fulfill({json:{intro:'Sonnige Ziele im März.',budget:600,month:3,nights:4,people:1,origin:'ZRH',interests:[],assumed:[],ideas:[]}})})
+ await page.goto('/')
+ await page.getByLabel('Hotels suchen').uncheck()
+ const wish=page.getByLabel('Deine Reise in einem Satz')
+ await wish.fill('Barcelona, 7. bis 11. Mai 2099, zu zweit')
+ await page.getByRole('button',{name:'Suche starten'}).click()
+ await expect.poll(()=>flightCalls).toBe(1)
+ await expect(page.getByRole('textbox',{name:'Reiseziel'})).toHaveValue('Barcelona')
+ await wish.fill('4 Tage Sonne im März, unter 600 CHF ab Zürich')
+ await page.getByRole('button',{name:'Suche starten'}).click()
+ await expect(page.getByText(/Du hast kein konkretes Reiseziel genannt/)).toBeVisible()
+ await expect.poll(()=>ideasCalls).toBe(1)
+ expect(flightCalls).toBe(1)
+})
 test('a wish without a destination in the main search goes to the trip planner instead of the form default',async({page})=>{
  let flightCalls=0;let ideasBody:unknown=null
  await page.route('**/api/parse-trip',route=>route.fulfill({json:{origin:'Zürich',date:'2099-03-01',returnDate:'2099-03-05'}}))
