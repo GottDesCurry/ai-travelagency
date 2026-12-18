@@ -199,3 +199,10 @@ test('part of the month: weekend words are not «end of month»',()=>{
  assert.equal(planner.monthPart('fine aprile al mare'),'late')
  assert.equal(planner.monthPart('Nächstes Wochenende nach Rom'),null)
 })
+test('budget for several travellers counts for all of them unless it says per person',()=>{
+ assert.equal(fallback.budgetPerPerson('zu zweit ab Genf, höchstens 1400 CHF',2),700)
+ assert.equal(fallback.budgetPerPerson('zu zweit, 800 CHF pro Person',2),800)
+ assert.equal(fallback.budgetPerPerson('two of us, EUR 600 each',2),600)
+ assert.equal(fallback.budgetPerPerson('unter 600 CHF ab Zürich',1),600)
+ assert.equal(fallback.budgetPerPerson('Sonne im März',2),null)
+})
