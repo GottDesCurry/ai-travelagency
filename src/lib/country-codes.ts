@@ -11,3 +11,12 @@ const CODES: Record<string, string> = {
 export function countryCode(country: string): string | null {
   return CODES[country] ?? null
 }
+
+const regionNames = new Map<string, Intl.DisplayNames | null>()
+/** Country name in the visitor's language (Intl, e.g. «Spain» → «Spanien»); unknown names stay as they are. */
+export function localCountryName(country: string, format: string): string {
+  const code = countryCode(country)
+  if (!code) return country
+  if (!regionNames.has(format)) regionNames.set(format, typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames([format], { type: 'region' }) : null)
+  return regionNames.get(format)?.of(code) || country
+}

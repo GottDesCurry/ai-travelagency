@@ -4,6 +4,7 @@ import FlightCard from './FlightCard'
 import HotelCard from './HotelCard'
 import LivePrice from './LivePrice'
 import { useI18n } from './I18nProvider'
+import { localCountryName } from '@/lib/country-codes'
 import FlightSearchLinks from './FlightSearchLinks'
 import { requestJson, loadHotels, FLIGHT_SEARCH_TIMEOUT_MS } from '@/lib/search-client'
 import { flightQuery, hotelQuery } from '@/lib/trip-search'
@@ -164,7 +165,7 @@ export default function TripPlanner({ origin, people, disabled, request, onSave,
         <ul className="advisor-list">
           {ideas.ideas.map(idea => <li key={idea.code} className="watch-item">
             <div>
-              <strong>{localCityName(idea.code, idea.city, locale)}</strong> ({idea.code}, {idea.country}){tip === idea.code && <span className="recommend-badge">{t('tp.tip')}</span>}
+              <strong>{localCityName(idea.code, idea.city, locale)}</strong> ({idea.code}, {localCountryName(idea.country, format)}){tip === idea.code && <span className="recommend-badge">{t('tp.tip')}</span>}
               <p className="subtle-note">{idea.reason || t('tp.cheapIdea')}</p>
               <p className="subtle-note">{day(idea.date)} – {day(idea.returnDate)} · {idea.datesFrom === 'prices' ? t('tp.datesPrices') : idea.datesFrom === 'wish' ? t('tp.datesWish') : t('tp.datesProposal')}</p>
               {/* Cached prices only chose this idea; the number shown is a live, bookable price. */}

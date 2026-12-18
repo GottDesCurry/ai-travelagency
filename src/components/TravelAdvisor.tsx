@@ -5,6 +5,8 @@ import { isCalendarDay, type CalendarDay } from '@/lib/flight-calendar'
 import { requestJson } from '@/lib/search-client'
 import { flightQuery } from '@/lib/trip-search'
 import { useI18n } from './I18nProvider'
+import { localCountryName } from '@/lib/country-codes'
+import { localCityName } from '@/lib/city-names'
 import { localizeError } from '@/lib/error-i18n'
 
 type PriceState = { state: 'loading' } | { state: 'done'; day: CalendarDay | null } | { state: 'error'; message: string }
@@ -55,7 +57,7 @@ export default function TravelAdvisor({ origin, date, returnDate, people, disabl
           {advice.suggestions.map(item => {
             const price = prices[item.code]
             return <li key={item.code} className="watch-item">
-              <div><strong>{item.city}</strong> ({item.code}, {item.country})<p className="subtle-note">{item.reason}</p>
+              <div><strong>{localCityName(item.code, item.city, locale)}</strong> ({item.code}, {localCountryName(item.country, format)})<p className="subtle-note">{item.reason}</p>
                 {price?.state === 'done' && (price.day
                   ? <p className="advisor-price">{t('adv.flightFrom', { amount: `${price.day.currency} ${Math.round(price.day.price).toLocaleString(format)}`, date: price.day.date })}{advice.budget ? ` · ${price.day.price <= advice.budget ? t('adv.inBudget') : t('adv.overBudget')}` : ''}</p>
                   : <p className="subtle-note">{t('adv.noPrice')}</p>)}
