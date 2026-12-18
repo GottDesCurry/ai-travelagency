@@ -17,6 +17,11 @@ export const WEEKEND_COUNT = 8
  */
 export const WEEKEND_MAX_MONTHS = 5
 export const MAX_WEEKEND_RESULTS = 40
+/**
+ * A weekend trip needs at least this much time between the outbound and the return departure.
+ * Shorter entries (e.g. out Saturday 20:30, back Sunday 06:25) are cheap but no real weekend.
+ */
+export const MIN_STAY_HOURS = 24
 const CODE = /^[A-Z]{3}$/
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 const TIME = /^\d{4}-\d{2}-\d{2}T(\d{2}:\d{2})/
@@ -102,12 +107,21 @@ export function weekendOf(date: string, returnDate: string): string | null {
 
 const time = (value: string) => value.match(TIME)?.[1]
 
+/** Hours between two Aviasales timestamps with offset; null when one has no time of day. */
+export function stayHours(departureAt: string, returnAt: string): number | null {
+  if (!TIME.test(departureAt) || !TIME.test(returnAt)) return null
+  const out = Date.parse(departureAt), back = Date.parse(returnAt)
+  return Number.isFinite(out) && Number.isFinite(back) ? (back - out) / 3_600_000 : null
+}
+
 /**
  * Cheapest weekend round trip per destination over the given weekends, then split by the budget
  * (flight per person, CHF only). Only entries the price list really has; nothing filled in.
  */
 export function weekendTrips(payloads: unknown[], origin: string, weekends: string[], today: string, marker: string, destinations: Destination[], budget: number | null): { trips: WeekendTrip[]; aboveBudget: number } {
   const known = new Map(destinations.map(item => [item.code, item]))
+  // A weekend abroad: destinations in the origin's own country (Zurich → Geneva) are left out.
+  const homeCountry = known.get(origin)?.country
   const wanted = new Set(weekends)
   const best = new Map<string, WeekendTrip>()
   for (const payload of payloads) {
@@ -116,9 +130,11 @@ export function weekendTrips(payloads: unknown[], origin: string, weekends: stri
     const currency = payloadCurrency(body)
     for (const raw of body.data) {
       const entry = readOriginPrice(raw, origin, today, marker, known)
-      if (!entry) continue
+      if (!entry || (homeCountry && entry.place.country === homeCountry)) continue
       const weekend = weekendOf(entry.date, entry.returnDate)
       if (!weekend || !wanted.has(weekend)) continue
+      const hours = stayHours(entry.departureAt, entry.returnAt)
+      if (hours !== null && hours < MIN_STAY_HOURS) continue
       const departureTime = time(entry.departureAt), returnTime = time(entry.returnAt)
       const trip: WeekendTrip = {
         code: entry.code, city: entry.place.city, country: entry.place.country, weekend,
