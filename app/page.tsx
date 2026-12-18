@@ -204,7 +204,9 @@ export default function Home() {
 
         if (parsed.origin) { newOrigin = parsed.origin; setOrigin(parsed.origin) }
         else if (searchFlights) notes.push(t('prompt.noOrigin', { value: newOrigin }))
-        if (parsed.destination) { newDestination = parsed.destination; setDestination(parsed.destination); destinationChosen.current = true }
+        // A destination read from an earlier wish does not count as chosen: «4 Tage Sonne im März»
+        // after «Barcelona im Mai» goes to the planner instead of searching Barcelona again.
+        if (parsed.destination) { newDestination = parsed.destination; setDestination(parsed.destination) }
         else if (!destinationChosen.current) toPlanner = true
         else notes.push(t('prompt.noDestination', { value: newDestination }))
         // «Dieses / nächstes Wochenende» is decided by fixed rules, not by the AI: the AI sometimes
