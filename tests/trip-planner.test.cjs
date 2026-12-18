@@ -86,7 +86,7 @@ test('AI composition is accepted only with offered IDs, no amounts or links and 
 
 const server={'next/server':{NextResponse:{json:(body,options={})=>Response.json(body,options)}}}
 const rate={allowRequest:()=>true,routeClient:()=>'t',RATE_LIMIT_MESSAGE:'limit'}
-const city={airports:destinations.map(d=>({...d,airport:''}))}
+const city={airports:[...destinations,{code:'GVA',city:'Genf',country:'Schweiz'}].map(d=>({...d,airport:''})),resolveCity:text=>text==='Genf'?{kind:'found',code:'GVA'}:{kind:'none'},airportCode:r=>r.kind==='found'?r.code:null}
 function client(answer,box){return class{constructor(){this.chat={completions:{create:async request=>{box.sent=request;return {choices:[{message:{content:JSON.stringify(answer)}}]}}}}}}}
 
 test('trip-ideas route: AI picks destinations, free cached prices give dates, missing facts are flagged',async()=>{
@@ -110,6 +110,11 @@ test('trip-ideas route: AI picks destinations, free cached prices give dates, mi
   assert.ok(urls.every(u=>u.startsWith('https://api.travelpayouts.com/aviasales/v3/prices_for_dates?')),'only the free Aviasales cache is used')
   assert.ok(!JSON.stringify(box.sent.messages[1].content).includes(process.env.TRAVELPAYOUTS_TOKEN))
   assert.ok(planner.isTripIdeas(body))
+  // A departure place in the wish wins over the form's airport, even when the AI leaves origin empty.
+  const fromGeneva=await route.POST({json:async()=>({wish:'Eine Woche ans Meer im März, zu zweit ab Genf',origin:'ZRH',language:'de'})})
+  const geneva=await fromGeneva.json()
+  assert.equal(geneva.origin,'GVA');assert.deepEqual(geneva.assumed,[])
+  assert.match(box.sent.messages[0].content,/auch wenn abflug_formular etwas anderes sagt/)
   class Failing{constructor(){this.chat={completions:{create:async()=>{throw {status:429,code:'insufficient_quota',message:'private billing detail'}}}}}}
   const denied=await load('app/api/trip-ideas/route.ts',deps(Failing)).POST({json:async()=>({wish:'Sonne'})})
   assert.equal(denied.status,503);assert.ok(!JSON.stringify(await denied.json()).includes('private'))
