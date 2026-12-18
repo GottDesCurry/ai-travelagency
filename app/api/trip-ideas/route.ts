@@ -4,7 +4,7 @@ import { readAdvice } from '@/lib/advisor'
 import { addDays, cheapestStay, DEFAULT_NIGHTS, MAX_NIGHTS, monthPart, monthPricesUrl, proposedDate, readWishFacts, targetMonth, validatePlannerRequest, type Assumed, type MonthPart, type PlannerRequest, type TripIdea } from '@/lib/trip-planner'
 import { INTERESTS } from '@/lib/itinerary'
 import { airportCode, airports, resolveCity } from '@/lib/city-lookup'
-import { cheapestDestinations, originPricesUrl, readWishLocally } from '@/lib/trip-fallback'
+import { budgetPerPerson, cheapestDestinations, originPricesUrl, readWishLocally } from '@/lib/trip-fallback'
 import { travelpayoutsConfig } from '@/lib/affiliate'
 import { aiInputFailure, safeReason } from '@/lib/provider-errors'
 import { aiLanguage, requestLocale } from '@/lib/ai-language'
@@ -54,6 +54,8 @@ async function withoutAi(request: PlannerRequest, today: string, client: string)
   const origin = named ?? request.origin
   if (!config?.token || !origin) return NextResponse.json({ error: UNAVAILABLE }, { status: 503 })
   const nights = wish.nights ?? DEFAULT_NIGHTS
+  const people = wish.people ?? request.people ?? 1
+  const budget = budgetPerPerson(request.wish, people)
   const month = targetMonth(wish.month, today)
   const key = cacheKey('planner-origin', { origin, month })
   let payload = readCache(key, (value): value is object => !!value && typeof value === 'object')
@@ -67,7 +69,7 @@ async function withoutAi(request: PlannerRequest, today: string, client: string)
     } catch (error) { console.warn(`[trip-ideas] fallback prices failed: ${safeReason(error)}`); return NextResponse.json({ error: UNAVAILABLE }, { status: 503 }) }
   }
   let found
-  try { found = cheapestDestinations(payload, origin, nights, today, config.marker, DESTINATIONS, wish.budget) }
+  try { found = cheapestDestinations(payload, origin, nights, today, config.marker, DESTINATIONS, budget) }
   catch (error) { console.warn(`[trip-ideas] fallback prices unreadable: ${safeReason(error)}`); return NextResponse.json({ error: UNAVAILABLE }, { status: 503 }) }
   console.info(`[trip-ideas] without AI: ${found.length} cheapest destinations from ${origin} in ${month}`)
   if (!found.length) return NextResponse.json({ error: UNAVAILABLE }, { status: 503 })
@@ -77,7 +79,7 @@ async function withoutAi(request: PlannerRequest, today: string, client: string)
   if (!wish.month) assumed.push('month')
   if (!wish.people && !request.people) assumed.push('people')
   const ideas: TripIdea[] = found.map(item => ({ ...item, reason: '', datesFrom: 'prices' }))
-  return NextResponse.json({ intro: '', budget: wish.budget, month: Number(month.slice(5, 7)), nights, people: wish.people ?? request.people ?? 1, origin, interests: [], assumed, ideas, aiDown: true }, { headers: { 'Cache-Control': 'no-store' } })
+  return NextResponse.json({ intro: '', budget, month: Number(month.slice(5, 7)), nights, people, origin, interests: [], assumed, ideas, aiDown: true }, { headers: { 'Cache-Control': 'no-store' } })
 }
 
 export async function POST(req: NextRequest) {
@@ -135,5 +137,7 @@ export async function POST(req: NextRequest) {
     return { ...item, date, returnDate: addDays(date, nights), datesFrom: 'proposal', flight: null }
   }))
   console.info(`[trip-ideas] ${ideas.length} ideas, ${ideas.filter(idea => idea.flight).length} with cached prices`)
-  return NextResponse.json({ intro: advice.intro, budget: advice.budget, month: advice.month ?? Number(month.slice(5, 7)), nights, people, origin, interests: facts.interests, assumed, ideas }, { headers: { 'Cache-Control': 'no-store' } })
+  // A written amount is read by rules too: the AI often keeps «zu zweit, 1400 CHF» as 1400 per person.
+  const budget = budgetPerPerson(input.request.wish, people) ?? advice.budget
+  return NextResponse.json({ intro: advice.intro, budget, month: advice.month ?? Number(month.slice(5, 7)), nights, people, origin, interests: facts.interests, assumed, ideas }, { headers: { 'Cache-Control': 'no-store' } })
 }

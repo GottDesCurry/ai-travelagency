@@ -33,6 +33,17 @@ export interface LocalWish { budget: number | null; month: number | null; nights
 const count = (value: string) => /^\d+$/.test(value) ? Number(value) : NUMBER_WORDS[value.toLowerCase()] ?? null
 const range = (value: number | null, min: number, max: number) => value !== null && Number.isInteger(value) && value >= min && value <= max ? value : null
 
+const PER_PERSON = /\b(?:pro person|pro kopf|p\.\s?p\.|pp\b|per person|per head|each|par personne|chacun|a persona|a testa|cada uno|por persona|per persoon|p\.p\.)/iu
+/**
+ * Budget per person from a wish: an amount for several travellers without «pro Person» counts for
+ * all of them together («zu zweit, höchstens 1400 CHF» = 700 per person). Null without an amount.
+ */
+export function budgetPerPerson(wish: string, people: number): number | null {
+  const { budget } = readWishLocally(wish)
+  if (budget === null) return null
+  return people > 1 && !PER_PERSON.test(wish) ? Math.round(budget / people) : budget
+}
+
 /** Reads budget, month, length, travellers and the origin's name from a wish, without AI. */
 export function readWishLocally(wish: string): LocalWish {
   const text = wish.toLowerCase()
