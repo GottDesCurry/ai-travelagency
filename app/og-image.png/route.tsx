@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { ImageResponse } from 'next/og'
 import { BRAND } from '@/lib/brand'
 import { SHARE_IMAGE } from '@/lib/share-image'
+import { BRAND_IMAGE_CACHE } from '@/lib/brand-icon'
 
 // Share picture (1200×630), built once at build time. Colours follow the start page:
 // night blue, the warm sunrise accent and the round «b.» logo.
@@ -10,7 +11,7 @@ export const dynamic = 'force-static'
 
 export async function GET() {
   const display = await readFile(join(process.cwd(), 'assets/fonts/BricolageGrotesque-ExtraBold.ttf'))
-  return new ImageResponse(
+  const response = new ImageResponse(
     (
       <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '72px 80px', background: 'linear-gradient(160deg, #050c1c 0%, #0a1d3f 62%, #1b2f5c 100%)', color: '#f3f6ff', fontFamily: 'sans-serif' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 22 }}>
@@ -32,4 +33,6 @@ export async function GET() {
     ),
     { width: SHARE_IMAGE.width, height: SHARE_IMAGE.height, fonts: [{ name: 'Display', data: display, weight: 800, style: 'normal' }] },
   )
+  response.headers.set('Cache-Control', BRAND_IMAGE_CACHE)
+  return response
 }

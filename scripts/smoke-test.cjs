@@ -40,6 +40,8 @@ async function run() {
   const gsc=await fetch(base+'/google5a51d5fe0b3a2259.html');assert.equal(gsc.status,200);assert.equal(await gsc.text(),'google-site-verification: google5a51d5fe0b3a2259.html','Search Console file must stay unchanged')
   const robots=await (await fetch(base+'/robots.txt')).text();assert.ok(robots.includes('Disallow: /api/'));assert.ok(robots.includes('Sitemap:'));assert.ok(robots.includes('User-Agent: GPTBot'));assert.ok(robots.includes('User-Agent: ClaudeBot'))
   const offline=await fetch(base+'/offline.html');assert.equal(offline.status,200);assert.ok((await offline.text()).includes(`<title>Offline – ${BRAND_NAME}</title>`),'offline page for the service worker')
+  for(const icon of ['/icons/icon-192.png','/icons/icon-512.png','/icons/icon-maskable-512.png','/icons/apple-touch-icon.png']){const res=await fetch(base+icon);assert.equal(res.status,200,icon);assert.equal(res.headers.get('content-type'),'image/png',icon)}
+  const iconHtml=await (await fetch(base+'/')).text();assert.match(iconHtml,/<link rel="icon" href="\/icons\/icon-192.png"/,'tab icon')
   const og=await fetch(base+'/og-image.png');assert.equal(og.status,200);assert.equal(og.headers.get('content-type'),'image/png');assert.ok((await og.arrayBuffer()).byteLength>10000,'share picture must be drawn')
   const shareHtml=await (await fetch(base+'/fluege/zuerich-barcelona')).text();assert.match(shareHtml,/<meta property="og:image" content="[^"]+\/og-image\.png"/,'route pages keep the share picture')
   const llms=await fetch(base+'/llms.txt');assert.equal(llms.status,200);assert.ok((llms.headers.get('content-type')??'').startsWith('text/plain'));assert.ok((await llms.text()).startsWith(`# ${BRAND_NAME}`))

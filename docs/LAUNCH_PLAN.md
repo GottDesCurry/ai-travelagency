@@ -13,7 +13,7 @@ Stand 17.12.2026. Ziel: Bis zum 2. Januar ist alles erledigt, was ohne Entscheid
 ## B. Claude danach (ein PR, am selben Tag)
 
 1. `src/lib/brand.ts`: `BRAND.name`, `BRAND.wordmark`, `BRAND.initial`, `COMPANY.email`. Alle Texte in 8 Sprachen, Rechtstexte, `llms.txt`, Vorschaubild (`/og-image.png`), Offline-Seite und Tests lesen diese Werte. Probelauf am 17.12.2026 mit einem anderen Namen und einer anderen Adresse: Unit-Tests, Build und Smoke-Test grün, keine alte Bezeichnung in den erzeugten Seiten.
-2. Neue Logo-Icons erzeugen (`public/icons/*.png`, `public/logo-b-icon.png`, `app/favicon.ico`); das sind die einzigen Bilder mit dem Buchstaben «b.».
+2. Logo-Icons (`/icons/*.png`, Tab-Icon) und Vorschaubild werden beim Build aus `BRAND.initial` und `BRAND.name` gezeichnet (`src/lib/brand-icon.tsx`); keine Bilddateien zu ersetzen. Nur `public/logo-b-icon.png` (nicht eingebunden) kann weg.
 3. Domain im Vercel-Projekt als Hauptdomain, `ai-travelagency.vercel.app` leitet weiter. `src/lib/site.ts` übernimmt die Adresse automatisch (`VERCEL_PROJECT_PRODUCTION_URL`): Canonical, Sitemap, hreflang, Open Graph.
 4. Google Search Console: neue Domain-Property (DNS-Eintrag), Sitemap einreichen, Adressänderung melden.
 5. Travelpayouts und Viator: neue Website-Adresse im Partnerkonto eintragen (Betreiber, Login nötig).

@@ -7,7 +7,7 @@ const planner=load('src/lib/trip-planner.ts',{'./flight-offers':offers,'./adviso
 const fallback=load('src/lib/trip-fallback.ts',{'./flight-offers':offers,'./affiliate':affiliate,'./trip-planner':planner})
 const weekends=load('src/lib/weekends.ts',{'./flight-offers':offers,'./trip-fallback':fallback,'./trip-planner':planner})
 const texts=load('src/lib/i18n-weekend.ts')
-const places=[{code:'ZRH',city:'Zürich',country:'Switzerland'},{code:'LIS',city:'Lissabon',country:'Portugal'},{code:'BCN',city:'Barcelona',country:'Spain'},{code:'MLA',city:'Malta',country:'Malta'}]
+const places=[{code:'ZRH',city:'Zürich',country:'Switzerland'},{code:'GVA',city:'Genf',country:'Switzerland'},{code:'MXP',city:'Mailand',country:'Italy'},{code:'LIS',city:'Lissabon',country:'Portugal'},{code:'BCN',city:'Barcelona',country:'Spain'},{code:'MLA',city:'Malta',country:'Malta'}]
 const entry=(destination,price,date,ret,extra={})=>({origin:'ZRH',destination,price,departure_at:`${date}T18:05:00+01:00`,return_at:`${ret}T21:40:00+01:00`,link:`/search/ZRH${destination}?t=1`,...extra})
 const payload=data=>({success:true,currency:'chf',data})
 const TODAY='2026-12-11' // a Friday
@@ -110,4 +110,18 @@ test('weekend texts: every language has every key and the same placeholders',()=
   for(const key of Object.keys(de)) assert.deepEqual((messages[key].match(/\{\w+\}/g)||[]).sort(),(de[key].match(/\{\w+\}/g)||[]).sort(),`${lang} ${key}`)
  }
  assert.equal(texts.weekendText('en','count',{n:3,origin:'Zurich'}),'3 weekend destinations from Zurich')
+})
+
+test('weekend trips: no trips within the home country, no stays shorter than a day',()=>{
+ const dec=payload([
+  entry('GVA',30,'2026-12-18','2026-12-20'), // Zurich → Geneva: same country
+  entry('MXP',40,'2026-12-19','2026-12-20',{departure_at:'2026-12-19T20:30:00+01:00',return_at:'2026-12-20T06:25:00+01:00'}), // 10 hours
+  entry('MXP',70,'2026-12-25','2026-12-27'),
+  entry('BCN',50,'2026-12-19','2026-12-20',{departure_at:'2026-12-19T07:00:00+01:00',return_at:'2026-12-20T21:00:00+01:00'}), // 38 hours
+ ])
+ const found=weekends.weekendTrips([dec],'ZRH',weekends.upcomingWeekends(TODAY),TODAY,'819144',places,null)
+ assert.deepEqual(found.trips.map(t=>[t.code,t.flight.price]),[['BCN',50],['MXP',70]])
+ assert.equal(found.aboveBudget,0)
+ assert.equal(weekends.stayHours('2026-12-19T20:30:00+01:00','2026-12-20T06:25:00+01:00')<24,true)
+ assert.equal(weekends.stayHours('2026-12-19','2026-12-20'),null)
 })
