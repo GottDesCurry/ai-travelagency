@@ -53,5 +53,5 @@ test('brand name comes from one place and fills {site} in every language',()=>{
  const brand=load('src/lib/brand.ts')
  for(const code of i.LOCALES)assert.ok(i.translate(code,'partner.disclosure').includes(brand.BRAND.name),code)
  assert.equal(brand.fillBrand('{site} · {email}'),`${brand.BRAND.name} · ${brand.COMPANY.email}`)
- for(const file of ['src/lib/i18n.ts','src/lib/i18n-tools.ts','src/lib/i18n-trip.ts','src/lib/locales/fr.ts','src/lib/locales/it.ts','src/lib/locales/es.ts','src/lib/locales/sq.ts','src/lib/locales/ta.ts','src/content/datenschutz.md','src/content/agb.md'])assert.doesNotMatch(fs.readFileSync(file,'utf8'),/Book Repeat/,file)
+ for(const file of ['src/lib/i18n.ts','src/lib/i18n-tools.ts','src/lib/i18n-trip.ts','src/lib/locales/fr.ts','src/lib/locales/it.ts','src/lib/locales/es.ts','src/lib/locales/sq.ts','src/lib/locales/ta.ts','src/content/datenschutz.md','src/content/agb.md'])assert.ok(!fs.readFileSync(file,'utf8').includes(/name: '([^']+)'/.exec(fs.readFileSync('src/lib/brand.ts','utf8'))[1]),file)
 })

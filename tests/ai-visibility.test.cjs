@@ -14,7 +14,7 @@ test('AI crawlers are named and get the same rules as everyone else',()=>{
 
 test('llms.txt: facts from the site, every destination page, no prices and no instructions to assistants',()=>{
  const text=ai.llmsText(base)
- assert.match(text,/^# Book Repeat\n\n> /)
+ assert.ok(text.startsWith(`# ${brand.BRAND.name}\n\n> `))
  assert.ok(text.includes(base+'/reiseziele'));assert.ok(text.includes(base+'/wochenende'));assert.ok(text.includes(base+'/hilfe'))
  for(const place of cat.SEO_DESTINATIONS){assert.ok(text.includes(base+cat.destinationPath(place,'en')),place.code);assert.ok(text.includes(base+cat.destinationPath(place,'de')),place.code)}
  assert.ok(text.includes(brand.COMPANY.email))
@@ -25,7 +25,7 @@ test('llms.txt: facts from the site, every destination page, no prices and no in
 test('structured data: organization as in the imprint, FAQ equals the help page',()=>{
  const site=ai.siteJsonLd(base)
  const org=site['@graph'].find(item=>item['@type']==='Organization')
- assert.equal(org.name,'Book Repeat');assert.equal(org.legalName,brand.COMPANY.name);assert.equal(org.email,brand.COMPANY.email)
+ assert.equal(org.name,brand.BRAND.name);assert.equal(org.legalName,brand.COMPANY.name);assert.equal(org.email,brand.COMPANY.email)
  assert.deepEqual(org.address,{'@type':'PostalAddress',streetAddress:'Spechtenstrasse 28',postalCode:'6036',addressLocality:'Dierikon',addressCountry:'CH'})
  assert.ok(!('aggregateRating' in org)&&!('review' in org),'no ratings that do not exist')
  const faqLd=ai.faqJsonLd()

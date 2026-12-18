@@ -4,6 +4,7 @@ import Link from 'next/link'
 import LivePrice from '@/components/LivePrice'
 import { notFound } from 'next/navigation'
 import { BRAND } from '@/lib/brand'
+import { SHARE_IMAGE } from '@/lib/share-image'
 import { cityName, countryName, DEST_BASE, destinationBySlug, destinationPath, destinationSearchHref, destinationSlug, relatedDestinations, routePath, routesTo, SEO_BASE, SEO_DESTINATIONS, type SeoCity, type SeoLang } from '@/lib/seo-catalog'
 import { cityText } from '@/lib/seo-city-facts'
 import { DESTINATION_TEXTS } from '@/lib/seo-destination-texts'
@@ -42,7 +43,7 @@ export async function destinationMetadata(lang: SeoLang, { params }: Destination
     title: `${title} | ${BRAND.wordmark}`,
     description,
     alternates: { canonical: url, languages: languages(other => destinationPath(place, other)) },
-    openGraph: { title, description, url, siteName: BRAND.wordmark, locale: ROUTE_TEXTS[lang].ogLocale, type: 'website' },
+    openGraph: { title, description, url, siteName: BRAND.wordmark, locale: ROUTE_TEXTS[lang].ogLocale, type: 'website', images: [SHARE_IMAGE] },
   }
 }
 
@@ -146,7 +147,7 @@ export function destinationHubMetadata(lang: SeoLang): Metadata {
   return {
     title: `${text.hubTitle} | ${BRAND.wordmark}`, description: text.hubDescription,
     alternates: { canonical: url, languages: languages(other => DEST_BASE[other]) },
-    openGraph: { title: text.hubTitle, description: text.hubDescription, url, siteName: BRAND.wordmark, locale: ROUTE_TEXTS[lang].ogLocale, type: 'website' },
+    openGraph: { title: text.hubTitle, description: text.hubDescription, url, siteName: BRAND.wordmark, locale: ROUTE_TEXTS[lang].ogLocale, type: 'website', images: [SHARE_IMAGE] },
   }
 }
 

@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation'
 import LivePrice from '@/components/LivePrice'
 import RoundTripCheck from '@/components/RoundTripCheck'
 import { BRAND } from '@/lib/brand'
+import { SHARE_IMAGE } from '@/lib/share-image'
 import { cityName, countryName, DEST_BASE, destinationPath, relatedRoutes, routeBySlug, routePath, searchHref, SEO_BASE, SEO_LANGS, SEO_ORIGINS, SEO_ROUTES, slugify, type SeoLang, type SeoRoute } from '@/lib/seo-catalog'
 import { cheapestDays, cheapestPerMonth, type RoutePrice } from '@/lib/seo-routes'
 import { DESTINATION_TEXTS } from '@/lib/seo-destination-texts'
@@ -42,7 +43,7 @@ export async function routeMetadata(lang: SeoLang, { params }: RouteParams): Pro
     title: `${heading} | ${BRAND.wordmark}`,
     description,
     alternates: { canonical: url, languages: languages(other => routePath(route, other)) },
-    openGraph: { title: heading, description, url, siteName: BRAND.wordmark, locale: text.ogLocale, type: 'website' },
+    openGraph: { title: heading, description, url, siteName: BRAND.wordmark, locale: text.ogLocale, type: 'website', images: [SHARE_IMAGE] },
   }
 }
 
@@ -132,7 +133,7 @@ export function hubMetadata(lang: SeoLang): Metadata {
   return {
     title: `${text.hubTitle} | ${BRAND.wordmark}`, description: text.hubDescription,
     alternates: { canonical: url, languages: languages(other => SEO_BASE[other]) },
-    openGraph: { title: text.hubTitle, description: text.hubDescription, url, siteName: BRAND.wordmark, locale: text.ogLocale, type: 'website' },
+    openGraph: { title: text.hubTitle, description: text.hubDescription, url, siteName: BRAND.wordmark, locale: text.ogLocale, type: 'website', images: [SHARE_IMAGE] },
   }
 }
 

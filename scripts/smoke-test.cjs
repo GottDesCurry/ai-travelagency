@@ -3,6 +3,10 @@ const { spawn } = require('node:child_process')
 const assert = require('node:assert/strict')
 const { setTimeout: delay } = require('node:timers/promises')
 const net = require('node:net')
+// Name and contact address come from src/lib/brand.ts, so a rename needs no change here.
+const brandSource = require('node:fs').readFileSync(require('node:path').join(__dirname,'../src/lib/brand.ts'),'utf8')
+const BRAND_NAME = brandSource.match(/name: '([^']+)'/)[1]
+const CONTACT_EMAIL = brandSource.match(/email: '([^']+)'/)[1]
 async function run() {
  const probe = net.createServer()
  await new Promise((resolve,reject)=>{probe.once('error',reject);probe.listen(0,'127.0.0.1',resolve)})
@@ -35,9 +39,12 @@ async function run() {
   const sitemap=await (await fetch(base+'/sitemap.xml')).text();assert.ok(sitemap.includes('/fluege/zuerich-berlin'));assert.ok(sitemap.includes('/it/voli/zurigo-berlino'));assert.ok(sitemap.includes('/reisen/barcelona'));assert.ok(sitemap.includes('/en/travel/barcelona'))
   const gsc=await fetch(base+'/google5a51d5fe0b3a2259.html');assert.equal(gsc.status,200);assert.equal(await gsc.text(),'google-site-verification: google5a51d5fe0b3a2259.html','Search Console file must stay unchanged')
   const robots=await (await fetch(base+'/robots.txt')).text();assert.ok(robots.includes('Disallow: /api/'));assert.ok(robots.includes('Sitemap:'));assert.ok(robots.includes('User-Agent: GPTBot'));assert.ok(robots.includes('User-Agent: ClaudeBot'))
-  const llms=await fetch(base+'/llms.txt');assert.equal(llms.status,200);assert.ok((llms.headers.get('content-type')??'').startsWith('text/plain'));assert.ok((await llms.text()).startsWith('# Book Repeat'))
+  const offline=await fetch(base+'/offline.html');assert.equal(offline.status,200);assert.ok((await offline.text()).includes(`<title>Offline – ${BRAND_NAME}</title>`),'offline page for the service worker')
+  const og=await fetch(base+'/og-image.png');assert.equal(og.status,200);assert.equal(og.headers.get('content-type'),'image/png');assert.ok((await og.arrayBuffer()).byteLength>10000,'share picture must be drawn')
+  const shareHtml=await (await fetch(base+'/fluege/zuerich-barcelona')).text();assert.match(shareHtml,/<meta property="og:image" content="[^"]+\/og-image\.png"/,'route pages keep the share picture')
+  const llms=await fetch(base+'/llms.txt');assert.equal(llms.status,200);assert.ok((llms.headers.get('content-type')??'').startsWith('text/plain'));assert.ok((await llms.text()).startsWith(`# ${BRAND_NAME}`))
   const help=await (await fetch(base+'/hilfe')).text();assert.ok(help.includes('"@type":"FAQPage"'));assert.ok((await (await fetch(base)).text()).includes('"@type":"Organization"'))
-  const contact=await (await fetch(base+'/kontakt')).text();assert.ok(!contact.includes('<form'));assert.ok(contact.includes('mailto:info@book-repeat.ch'))
+  const contact=await (await fetch(base+'/kontakt')).text();assert.ok(!contact.includes('<form'));assert.ok(contact.includes(`mailto:${CONTACT_EMAIL}`))
   const home=await (await fetch(base)).text();for(const path of ['/partner','/firmeninfo'])assert.ok(!home.includes('href="'+path+'"'))
   const status=await (await fetch(base+'/api/status')).json();assert.deepEqual(status,{search:false,ai:false,testMode:false,partners:{flightPrices:false,links:false,activities:false},flightSources:{booking:false,googleFlights:false,aviasalesCached:false,duffelTest:false}})
   const go=await fetch(base+'/api/go?u='+encodeURIComponent('https://evil.example/'),{redirect:'manual'});assert.equal(go.status,400)

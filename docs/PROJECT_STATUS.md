@@ -1,60 +1,46 @@
 # Projektstatus
 
-Stand: 8. Dezember 2026. GitHub `main` ist massgeblich und wird nach jedem gemergten PR automatisch auf Vercel (Production) deployt.
+Stand: 17. Dezember 2026. GitHub `main` ist massgeblich und wird nach jedem gemergten PR automatisch auf Vercel (Production, `ai-travelagency.vercel.app`) deployt. Öffentlicher Start geplant am 11. Januar 2027, Ablauf in [LAUNCH_PLAN.md](LAUNCH_PLAN.md).
 
 ## Kurzfassung
 
-Die Beta ist live und sucht echte Flüge und Hotels über RapidAPI «Booking COM» von DataCrawler (`booking-com15.p.rapidapi.com`). Flug- und Hotelkarten haben Buchungslinks zu Booking.com. Am 8.12.2026 ist das Monatskontingent des Plans BASIC aufgebraucht (HTTP 429); bis zur Erneuerung liefert die Live-Suche keine Ergebnisse. Entscheid des Betreibers: vorerst kein Upgrade, zuerst alles ohne Live-Anfragen fertigstellen.
+Die Beta ist live, in 8 Sprachen (DE, EN, FR, IT, ES, NL, SQ, TA). Ein Satz genügt: Die KI liest Abflug, Ziel, Daten und Personen, die Seite sucht echte Flüge und Hotels aus mehreren Quellen und stellt Flug, Hotel, Aktivitäten und Tagesplan zusammen. Gebucht wird beim Anbieter; die Seite verdient über Partnerlinks.
 
-## Wichtige PRs
+## Datenquellen
 
-| PR | Inhalt |
-|---|---|
-| #14 | Wechsel auf booking-com15 (Flüge `flights/searchFlights`, Hotels `hotels/searchDestination` → `searchHotels`), live bestätigt 7.12.2026 |
-| #15, #16 | Buchungslinks: Flüge `flights.booking.com/flights/…/<token>/`, Hotels `booking.com/searchresults.html`; Live-Check 15/15 Flüge mit Link |
-| #16 | Neue Flugkarte mit Airline-Logo (vom Anbieter), Zeiten, Dauer, Stopps, Details |
-| #17 | Bis 20 Hotels pro Suche, Sortierung, Hotelkarte mit Sternen, Bewertung, Foto |
-| #18 | Zwischenspeicher: gleiche Suche 15 min ohne neue API-Anfrage, CDN-Header |
-| #19 | Flüge: Reiter Beste/Günstigste/Schnellste, Filter Airline, Abflugzeit, Direktflug |
-| #21 | Hotels: Filter Sterne, Gästebewertung, Höchstpreis |
-| #20 (Entwurf) | Aktivitäten am Reiseziel und in «Meine Reise»; wartet auf Live-Prüfung von `attraction/searchAttractions` |
+| Quelle | Wofür | Stand |
+|---|---|---|
+| Google Flights / Google Hotels über SerpApi | Flüge und Hotels mit Live-Preisen | live, Gratisplan 250 Suchen/Monat, rationiert (`serpapi-budget.ts`) |
+| RapidAPI «Booking COM» (booking-com15) | Flüge und Hotels | live, Basic-Kontingent bis zur Erneuerung aufgebraucht |
+| Aviasales (Travelpayouts) | Zwischengespeicherte Flugpreise: Wochenenden, Reiseziele nach Budget, flexible Daten, Routenseiten | live, gratis |
+| Viator | Touren und Aktivitäten | live (Partnerlinks) |
+| Travelpayouts-Partner | Mietwagen, Transfer, eSIM, Eintritte, City Pass, Gepäck, Flugverspätung | live (Partnerlinks) |
+| OpenAI (gpt-6-luna) | Reisewunsch lesen, Auswahl, Reiseplaner, Tagesplan, Berater | live |
+| Duffel / LiteAPI | nur Sandbox | ohne Schlüssel inaktiv |
 
-## Prüfungen
-
-Lokal und in CI (`verify`): `npx tsc --noEmit`, `npm run lint`, `npm test` (Node-Tests), `npm run build`, `npm run smoke`, Playwright `npx playwright test --trace off` (Desktop + Mobil, alle APIs gemockt). Bekannt: Der Test «flight intro supports skip and Escape» schlägt beim ersten Kaltstart gelegentlich fehl, auch auf `main`.
-
-Live: Workflow «Live check (manual)» (Repository-Secret `RAPIDAPI_KEY`, optional `OPENAI_API_KEY`), Inputs `openai` und (auf PR #20) `activities`. Verbraucht Kontingent.
-
-## Offene Punkte beim Betreiber
-
-1. **RapidAPI-Kontingent**: Erneuerungsdatum im RapidAPI-Dashboard; danach PR #20 live prüfen und mergen.
-2. **Alter RapidAPI-Schlüssel** stand früher im Quellcode (öffentliche Git-Historie) und muss rotiert werden.
-3. **OpenAI-Guthaben**: ohne Guthaben laufen KI-Suche, KI-Ranking und Tagesplan nicht; die normale Suche funktioniert weiter.
-4. **Duffel / Nuitée**: nur Sandbox freigegeben; Sandbox-Schlüssel fehlen noch.
-5. Vor echtem Verkauf: Schweizer Pauschalreiserecht prüfen.
-6. **Partnerprogramme**: Konten bei Travelpayouts und Viator anlegen, Variablen in Vercel setzen (siehe [AFFILIATE_SETUP.md](AFFILIATE_SETUP.md)); danach Live-Prüfung der Felder.
-
-## Funktionsstand
+## Funktionen
 
 | Funktion | Stand |
 |---|---|
-| Suche Flug / Hotel / beides, KI-Reisewunsch, Stadterkennung | live |
-| Flugkarten mit Logo, Buchungslink, Hin-/Rückflug, Details | live |
-| Flug-Reiter und -Filter | live (im Browser, ohne API-Kosten) |
-| Gepäck auf der Flugkarte und Gepäckfilter | umgesetzt; Booking- und Google-Felder noch nicht live geprüft |
-| Hotelkarten mit Sternen, Bewertung, Foto, Buchungslink | live |
-| Hotelfilter und Sortierung | live (im Browser) |
-| Zwischenspeicher für gleiche Suchen | live |
-| Preis-Check (Einordnung, Direktflug-Aufpreis) und Nachbarflughäfen | live (im Browser, ohne API-Kosten) |
-| Preiskalender ±Tage, Stadtsuche `XXX.CITY` | umgesetzt, Live-Prüfung offen (Kontingent) |
-| Einzelflüge vergleichen, Preis beobachten (lokal) | live (Einzelflüge: 2 Suchen auf Klick) |
-| KI-Reiseberater (Ziele aus eigener Liste, Preise vom Anbieter) | umgesetzt, braucht OpenAI-Guthaben |
-| Mehrquellen-Vergleich Booking + Duffel | umgesetzt, aktiv sobald Duffel-Testschlüssel gesetzt |
-| Merkliste, gespeicherte Suchen, günstigste Kombination | live (lokal im Browser) |
-| Reiseziele für dein Budget (`/reiseziele`) | live (Aviasales-Zwischenspeicher, gratis) |
-| Wochenend-Trips (`/wochenende`, Fr/Sa hin, So/Mo zurück, nächste 8 Wochenenden) | umgesetzt, gleicher Aviasales-Zwischenspeicher, Live-Prüfung nach dem Merge |
-| «Meine Reise» (Flug, Hotel, Tagesplan) | live (lokal im Browser) |
-| Aktivitäten (Touren, Tickets) inkl. «Meine Reise» | fertig, Entwurf PR #20, Live-Prüfung offen |
-| KI-Tagesplan | umgesetzt, braucht OpenAI-Guthaben |
-| Duffel / Nuitée Sandbox | umgesetzt, Sandbox-Schlüssel fehlen |
-| Ferienwohnungen, Mietwagen, Flughafentransfer | offen (Anbieter und Kosten klären; Airbnb hat keine offene API) |
+| Suche aus einem Satz, Stadterkennung, «dieses/nächstes Wochenende» und «im Mai» nach festen Regeln | live |
+| Flugkarten, Reiter Beste/Günstigste/Schnellste, Filter (Stopps, Gepäck, Zeit, Airline), Preis-Check, Nachbarflughäfen, Einzelflüge | live |
+| Hotelkarten, Filter, Kartenansicht | live |
+| Flexible Daten (±3 Tage, günstigste Monate), beste Reisezeit | live (Aviasales-Zwischenspeicher, oft lückenhaft) |
+| KI-Reiseplaner: ganze Reise aus einem Satz, mit Ausweichlösung ohne KI | live |
+| Wochenend-Trips (`/wochenende`), Reiseziele nach Budget (`/reiseziele`) | live |
+| «Meine Reise», Merkliste, gespeicherte Suchen, Kalenderdatei, Teilen-Link | live (nur im Browser gespeichert) |
+| SEO: 144 Routenseiten in 4 Sprachen, 50 Reiseziel-Seiten, Sitemap, `llms.txt`, Vorschaubild beim Teilen | live, Search Console bestätigt |
+| Fehlerüberwachung Sentry (EU), Vercel Web Analytics, tägliche Live-Prüfung | live |
+| Rechtstexte: Impressum, Datenschutz, AGB, Hilfe, Kontakt | live; Kontakt-Adresse existiert erst nach dem Domainkauf |
+
+## Prüfungen
+
+Lokal und in CI (`verify`): `npm audit`, `npm test`, `npx tsc --noEmit`, `npx eslint .`, `npm run build`, `npm run smoke`, Playwright Desktop + Mobil (alle APIs gemockt). Mock-Tests belegen keine Live-Fähigkeit; Live-Prüfungen stehen in den PR-Beschreibungen.
+
+## Offen beim Betreiber
+
+1. 2. Januar 2027: Name, Domain, E-Mail-Postfach (siehe [LAUNCH_PLAN.md](LAUNCH_PLAN.md)).
+2. Starttag: Vercel Pro und SerpApi Starter (Kosten).
+3. Sentry: `SENTRY_AUTH_TOKEN` für lesbare Browser-Fehler, GitHub-Verknüpfung (optional).
+4. Ab 1000 Besuchern pro Monat während 3 Monaten: Booking.com- und Agoda-Programm bei Travelpayouts erneut beantragen.
+5. Vor eigenem Verkauf (Stufe 2/3): Firma, Pauschalreiserecht, Zahlungsanbieter.

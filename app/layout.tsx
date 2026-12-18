@@ -9,6 +9,7 @@ import SiteAnalytics from '@/components/SiteAnalytics'
 import { travelpayoutsDriveScript } from '@/lib/affiliate'
 import { BRAND, COMPANY } from '@/lib/brand'
 import { siteUrl } from '@/lib/site'
+import { SHARE_IMAGE } from '@/lib/share-image'
 import { jsonLd, siteJsonLd } from '@/lib/ai-visibility'
 import { destinationHubFor, seoHubFor } from '@/lib/seo-catalog'
 import { exploreText } from '@/lib/i18n-explore'
@@ -37,8 +38,10 @@ export const metadata = {
     description: HOME_DESCRIPTION,
     url: siteUrl(),
     siteName: BRAND.name,
-    locale: 'de_CH'
+    locale: 'de_CH',
+    images: [SHARE_IMAGE],
   } satisfies Partial<Metadata['openGraph']>,
+  twitter: { card: 'summary_large_image', images: [SHARE_IMAGE.url] },
   appleWebApp: { capable: true, title: BRAND.name, statusBarStyle: 'black-translucent' },
   icons: { apple: '/icons/apple-touch-icon.png' }
 } satisfies Metadata
