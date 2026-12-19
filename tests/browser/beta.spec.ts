@@ -272,6 +272,11 @@ test('a beta notice explains before searching when the provider is not switched 
  await page.reload();await page.waitForLoadState('networkidle')
  await expect(page.locator('.service-notice')).toHaveCount(0)
 })
+test('the day plan heading shows the city name in the interface language',async({page})=>{
+ await page.goto('/');await fillTrip(page)
+ await page.getByLabel('Reiseziel',{exact:true}).fill('Rom')
+ await expect(page.getByRole('heading',{name:'KI-Tagesplan für Rom'})).toBeVisible()
+})
 test('the AI day plan uses the trip data and shows a validated plan',async({page})=>{
  let sent:Record<string,unknown>={}
  const day=(n:number)=>({day:n,title:`Tag ${n} in Berlin`,morning:'Spaziergang an der Spree',afternoon:'Museumsinsel',evening:'Abendessen in Kreuzberg'})

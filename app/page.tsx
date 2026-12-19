@@ -18,6 +18,7 @@ import PriceWatchList from '@/components/PriceWatchList'
 import TripPlanner from '@/components/TripPlanner'
 import Tours, { type ToursQuery } from '@/components/Tours'
 import TripExtras from '@/components/TripExtras'
+import { localCityName } from '@/lib/city-names'
 import { usePriceWatch } from '@/components/usePriceWatch'
 import { watchId } from '@/lib/price-watch'
 import HotelResultsControls from '@/components/HotelResultsControls'
@@ -440,7 +441,7 @@ export default function Home() {
             <p role="status" aria-atomic="true" className="loading-state">{loading ? t(searchFlights && searchHotels ? 'search.searchingBoth' : searchFlights ? 'search.searchingFlights' : 'search.searchingHotels') : flightDone || hotelDone ? [t('search.done'), ...(flightDone ? [t('search.doneFlights', { n: flightResults.length })] : []), ...(hotelDone ? [t('search.doneHotels', { n: hotelResults.length })] : [])].join(' ') : ''}</p>
             {flightError && <p role="alert" className="notice">{t('search.flightsLabel')}: {localizeError(flightError, locale, t)}</p>}
             {hotelError && <p role="alert" className="notice">{t('search.hotelsLabel')}: {localizeError(hotelError, locale, t)}</p>}
-            {hotelError && hotelFallback && <div className="hotel-fallback"><p className="subtle-note">{t('tp.noHotel', { city: hotelFallback.city })}</p><BookingLink url={bookingHotelLink(hotelFallback.city, hotelFallback)} label={t('tp.hotelSearch')}/></div>}
+            {hotelError && hotelFallback && <div className="hotel-fallback"><p className="subtle-note">{t('tp.noHotel', { city: toursQuery?.iata ? localCityName(toursQuery.iata, hotelFallback.city, locale) : hotelFallback.city })}</p><BookingLink url={bookingHotelLink(hotelFallback.city, hotelFallback)} label={t('tp.hotelSearch')}/></div>}
             {flightDone && !flightError && flightResults.length === 0 && <p role="status" className="empty-results">{t('search.noFlights')}</p>}
             {searchedTrip && flightDone && !loading && (flightError || flightResults.length === 0) && <FlightSearchLinks query={{ origin: searchedTrip.origin, destination: searchedTrip.destination, date: searchedTrip.date, ...(searchedTrip.returnDate ? { returnDate: searchedTrip.returnDate } : {}), adults: searchedTrip.people }} empty={!flightError}/>}
             {hotelDone && !hotelError && hotelResults.length === 0 && <p role="status" className="empty-results">{t('search.noHotels')}</p>}
