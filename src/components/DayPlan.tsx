@@ -2,10 +2,9 @@
 import { useRef, useState } from 'react'
 import { requestJson } from '@/lib/search-client'
 import { useI18n } from './I18nProvider'
-import { resolveCity } from '@/lib/city-lookup'
-import { localCityName } from '@/lib/city-names'
 import { localizeError } from '@/lib/error-i18n'
 import { INTERESTS, MAX_PLAN_DAYS, isItinerary, planDays, type Interest, type Itinerary } from '@/lib/itinerary'
+import { displayCity } from '@/lib/display-city'
 
 export default function DayPlan({ destination, date, returnDate, people, onSave, saved = false }: { destination: string; date: string; returnDate: string; people: number; onSave?: (plan: Itinerary) => void; saved?: boolean }) {
   const { t, locale } = useI18n()
@@ -14,8 +13,7 @@ export default function DayPlan({ destination, date, returnDate, people, onSave,
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const active = useRef<AbortController | null>(null)
-  const found = resolveCity(destination)
-  const shownDestination = found.kind === 'found' ? localCityName(found.code, destination, locale) : destination
+  const shownDestination = displayCity(destination, locale)
   const ready = Boolean(destination.trim() && date && returnDate && returnDate > date)
   const toggle = (item: Interest) => setInterests(list => list.includes(item) ? list.filter(value => value !== item) : [...list, item])
 

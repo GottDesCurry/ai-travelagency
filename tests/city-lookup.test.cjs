@@ -49,3 +49,10 @@ test('country names follow the page language, every airport country has a code',
  const data=require('../src/data/iata-codes.json')
  for(const item of Array.isArray(data)?data:Object.values(data)) assert.ok(countryCode(item.country),item.country)
 })
+test('stored city names are shown in the interface language', () => {
+ const load = (file, deps) => { const mod = new Module(file); mod.require = name => deps[name] || require(name); mod._compile(ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true } }).outputText, file); return mod.exports }
+ const names = load('src/lib/city-names.ts', {})
+ const { displayCity } = load('src/lib/display-city.ts', { './city-lookup': m.exports, './city-names': names })
+ assert.equal(displayCity('Rome', 'de'), 'Rom'); assert.equal(displayCity('Rome', 'it'), 'Roma'); assert.equal(displayCity('Rome', 'en'), 'Rome')
+ assert.equal(displayCity('Lisbon', 'de'), 'Lissabon'); assert.equal(displayCity('Berlin', 'fr'), 'Berlin'); assert.equal(displayCity('Kleinstadt', 'de'), 'Kleinstadt')
+})
