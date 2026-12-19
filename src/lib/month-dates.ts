@@ -1,10 +1,11 @@
 import { readWishLocally } from './trip-fallback'
-import { MAX_NIGHTS } from './trip-planner'
+import { MAX_NIGHTS, monthPart } from './trip-planner'
 import type { WeekendDates } from './weekend-dates'
 
 // «Barcelona im Mai, 4 Nächte» names a month but no day. The AI rightly leaves the date empty,
 // and the search used to stop with «Bitte ein Datum wählen». Fixed rule instead: the first Friday
-// of that month (from tomorrow on, if the month has begun), for the nights in the wish or 3.
+// of that month, or of its named part («Ende Februar»: from the 20th; «Mitte»: from the 11th)
+// (from tomorrow on, if the month has begun), for the nights in the wish or 3.
 // The visitor is told which days were searched and can change them; the flexible-dates box under
 // the flights then shows the cheapest day of the month. No price or offer is assumed here.
 
@@ -32,12 +33,13 @@ export function monthTripFromWish(text: string, today: string): MonthTrip | null
   const [year, month] = today.split('-').map(Number)
   const tomorrow = addDays(today, 1)
   let targetYear = wish.month < month ? year + 1 : year
-  let first = `${targetYear}-${String(wish.month).padStart(2, '0')}-01`
+  const startDay = { early: '01', mid: '11', late: '20' }[monthPart(text) ?? 'early']
+  let first = `${targetYear}-${String(wish.month).padStart(2, '0')}-${startDay}`
   let friday = firstFridayFrom(first < tomorrow ? tomorrow : first)
   // The month has (almost) run out this year: take it next year.
   if (friday.slice(0, 7) !== first.slice(0, 7)) {
     targetYear += 1
-    first = `${targetYear}-${String(wish.month).padStart(2, '0')}-01`
+    first = `${targetYear}-${String(wish.month).padStart(2, '0')}-${startDay}`
     friday = firstFridayFrom(first)
   }
   const nightsFromWish = wish.nights !== null
