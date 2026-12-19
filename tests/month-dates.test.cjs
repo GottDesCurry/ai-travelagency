@@ -30,3 +30,11 @@ test('no month, or English «may» as a verb, gives nothing',()=>{
   assert.equal(monthTripFromWish('I may fly to Rome with 2 adults','2026-12-17'),null)
   assert.equal(monthTripFromWish('Rome in May','2026-12-17').date,'2027-05-07')
 })
+
+test('part of the month: «Ende Februar» searches a late Friday, «Mitte» a middle one',()=>{
+  // February 2027: Fridays 5, 12, 19, 26.
+  assert.equal(monthTripFromWish('Lissabon Ende Februar, 4 Nächte','2026-12-17').date,'2027-02-26')
+  assert.equal(monthTripFromWish('Rome mid February','2026-12-17').date,'2027-02-12')
+  assert.equal(monthTripFromWish('Anfang Februar nach Rom','2026-12-17').date,'2027-02-05')
+  assert.equal(monthTripFromWish('Rom im Februar','2026-12-17').date,'2027-02-05')
+})
