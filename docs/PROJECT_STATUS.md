@@ -1,6 +1,6 @@
 # Projektstatus
 
-Stand: 17. Dezember 2026. GitHub `main` ist massgeblich und wird nach jedem gemergten PR automatisch auf Vercel (Production, `ai-travelagency.vercel.app`) deployt. Öffentlicher Start geplant am 11. Januar 2027, Ablauf in [LAUNCH_PLAN.md](LAUNCH_PLAN.md).
+Stand: 19. Dezember 2026. GitHub `main` ist massgeblich und wird nach jedem gemergten PR automatisch auf Vercel (Production, `ai-travelagency.vercel.app`) deployt. Öffentlicher Start geplant am 11. Januar 2027, Ablauf in [LAUNCH_PLAN.md](LAUNCH_PLAN.md).
 
 ## Kurzfassung
 
@@ -22,14 +22,14 @@ Die Beta ist live, in 8 Sprachen (DE, EN, FR, IT, ES, NL, SQ, TA). Ein Satz gen�
 
 | Funktion | Stand |
 |---|---|
-| Suche aus einem Satz, Stadterkennung, «dieses/nächstes Wochenende» und «im Mai» nach festen Regeln | live |
+| Suche aus einem Satz, Stadterkennung, «dieses/nächstes Wochenende», «im Mai» und «Ende Februar» nach festen Regeln | live |
 | Flugkarten, Reiter Beste/Günstigste/Schnellste, Filter (Stopps, Gepäck, Zeit, Airline), Preis-Check, Nachbarflughäfen, Einzelflüge | live |
 | Hotelkarten, Filter, Kartenansicht | live |
 | Flexible Daten (±3 Tage, günstigste Monate), beste Reisezeit | live (Aviasales-Zwischenspeicher, oft lückenhaft) |
-| KI-Reiseplaner: ganze Reise aus einem Satz, mit Ausweichlösung ohne KI | live |
-| Wochenend-Trips (`/wochenende`), Reiseziele nach Budget (`/reiseziele`) | live |
+| KI-Reiseplaner: ganze Reise aus einem Satz, mit Ausweichlösung ohne KI; Abflugort («ab Genf»), Monatsteil und Budget für mehrere Reisende nach festen Regeln | live |
+| Wochenend-Trips (`/wochenende`, ohne Inlandziele und unter 24 h), Reiseziele nach Budget (`/reiseziele`) | live |
 | «Meine Reise», Merkliste, gespeicherte Suchen, Kalenderdatei, Teilen-Link | live (nur im Browser gespeichert) |
-| SEO: 144 Routenseiten in 4 Sprachen, 50 Reiseziel-Seiten, Sitemap, `llms.txt`, Vorschaubild beim Teilen | live, Search Console bestätigt |
+| SEO: 144 Routenseiten in 4 Sprachen, 50 Reiseziel-Seiten, Sitemap, `llms.txt`, Vorschaubild und App-Icons aus `brand.ts` | live, Search Console bestätigt |
 | Fehlerüberwachung Sentry (EU), Vercel Web Analytics, tägliche Live-Prüfung | live |
 | Rechtstexte: Impressum, Datenschutz, AGB, Hilfe, Kontakt | live; Kontakt-Adresse existiert erst nach dem Domainkauf |
 
