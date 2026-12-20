@@ -543,7 +543,7 @@ h1,h2,.hero .hero-title,.planner-sidebar h3,.destination h3 { font-family:var(--
 @media(max-width:900px) { .site-header { grid-template-columns:auto auto; row-gap:6px; } .site-header nav { grid-column:1/-1; grid-row:2; justify-content:start; } .header-tools { justify-self:end; } }
 @media(max-width:600px) {
   .site-header { padding:14px 5%; column-gap:12px; }
-  .site-header nav { gap:18px; font-size:13px; overflow-x:auto; flex-wrap:nowrap; scrollbar-width:none; margin:0 -5%; padding:0 5%; white-space:nowrap; }
+  .site-header nav { gap:12px; font-size:13px; -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 16px),transparent); mask-image:linear-gradient(to right,#000 calc(100% - 16px),transparent); overflow-x:auto; flex-wrap:nowrap; scrollbar-width:none; margin:0 -5%; padding:0 5%; white-space:nowrap; }
   .site-header nav::-webkit-scrollbar { display:none; }
   .header-tools { gap:8px; }
   .beta-label { padding:5px 8px; font-size:9px; }
