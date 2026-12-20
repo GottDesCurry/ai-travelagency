@@ -98,7 +98,7 @@ export default function WeekendPage() {
           {result.trips.map(item => <li key={item.code} className="explore-card weekend-card">
             <div>
               <h2>{city(item.code, item.city)}</h2>
-              <p className="subtle-note">{country(item.country)} · {item.code}</p>
+              <p className="subtle-note">{country(item.country) === city(item.code, item.city) ? item.code : `${country(item.country)} · ${item.code}`}</p>
             </div>
             <LivePrice origin={result.origin} destination={item.code} date={item.date} returnDate={item.returnDate}/>
             <p className="weekend-dates">{w('stay', { from: weekdayDay(item.date, item.departureTime), to: weekdayDay(item.returnDate, item.returnTime), nights: nightsText(item.nights) })}</p>

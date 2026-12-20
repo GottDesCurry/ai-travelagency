@@ -102,7 +102,7 @@ export default function ExplorePage() {
           {result.destinations.map(item => <li key={item.code} className="explore-card">
             <div>
               <h2>{city(item.code, item.city)}</h2>
-              <p className="subtle-note">{country(item.country)} · {item.code}</p>
+              <p className="subtle-note">{country(item.country) === city(item.code, item.city) ? item.code : `${country(item.country)} · ${item.code}`}</p>
             </div>
             <LivePrice origin={result.origin} destination={item.code} date={item.date} returnDate={item.returnDate}/>
             <p className="subtle-note">{x('stay', { from: day(item.date), to: day(item.returnDate), nights: nightsText(item.nights) })}</p>
