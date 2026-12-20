@@ -1,7 +1,7 @@
 import { BRAND, COMPANY } from '@/lib/brand'
 import { GermanOnlyNotice } from '@/components/LegalText'
 
-export const metadata = { title: `Impressum – ${BRAND.name}` }
+export const metadata = { title: `Impressum – ${BRAND.name}`, description: `Impressum von ${BRAND.name}: Betreiber, Adresse und Kontakt. Angaben gemäss Schweizer Recht.` }
 
 export default function ImpressumPage() {
   return (
