@@ -4,6 +4,10 @@ import type { SeoLang } from './seo-catalog'
 // Shared words (home, languages, Viator notes) come from ROUTE_TEXTS. Only facts the site really
 // offers; every number is passed in from partner data.
 
+/** City-states (Singapur, Hongkong, Monaco …): the country is not repeated after the city. */
+const inParens = (to: string, country: string) => to === country ? to : `${to} (${country})`
+const withComma = (to: string, country: string) => to === country ? to : `${to}, ${country}`
+
 export interface DestinationTexts {
   title: (to: string) => string
   metaTitle: (to: string, lowest: string | null) => string
@@ -49,9 +53,9 @@ export const DESTINATION_TEXTS: Record<SeoLang, DestinationTexts> = {
   de: {
     title: to => `Reisen nach ${to}`,
     metaTitle: (to, lowest) => `Reisen nach ${to}: Flüge${lowest ? ` ab ${lowest}` : ''}, Aktivitäten und Hotels`,
-    metaDescription: (to, country, origins, lowest) => `Reise nach ${to} (${country}) planen: ${lowest ? `zuletzt gefundene Flugpreise ab ${lowest}` : 'Flugpreise'} ab ${origins}, günstigste Monate, Wochenend-Ideen, Aktivitäten und Hotels.`,
+    metaDescription: (to, country, origins, lowest) => `Reise nach ${inParens(to, country)} planen: ${lowest ? `zuletzt gefundene Flugpreise ab ${lowest}` : 'Flugpreise'} ab ${origins}, günstigste Monate, Wochenend-Ideen, Aktivitäten und Hotels.`,
     destinations: 'Reiseziele',
-    intro: (to, country, code, origins, hasPrices, site) => `${to}, ${country}: Flughafen-Code ${code}. Flüge nach ${to} findest du ab ${origins}. ${hasPrices ? 'Unten siehst du die günstigsten Preise, die Reisende in letzter Zeit bei Aviasales gefunden haben, und die günstigsten Monate. ' : ''}Für deine Daten vergleicht ${site} Flüge und Hotels mehrerer Anbieter in einer Liste.`,
+    intro: (to, country, code, origins, hasPrices, site) => `${withComma(to, country)}: Flughafen-Code ${code}. Flüge nach ${to} findest du ab ${origins}. ${hasPrices ? 'Unten siehst du die günstigsten Preise, die Reisende in letzter Zeit bei Aviasales gefunden haben, und die günstigsten Monate. ' : ''}Für deine Daten vergleicht ${site} Flüge und Hotels mehrerer Anbieter in einer Liste.`,
     searchButton: to => `Flug und Hotel nach ${to} suchen`,
     flightsEyebrow: 'Flüge ab der Schweiz und Mailand', flightsTitle: to => `Günstige Flüge nach ${to}`,
     thOrigin: 'Ab', thCheapest: 'Günstigster Tag', thMonth: 'Günstigster Monat', thMore: 'Mehr',
@@ -84,9 +88,9 @@ export const DESTINATION_TEXTS: Record<SeoLang, DestinationTexts> = {
   fr: {
     title: to => `Voyager à ${to}`,
     metaTitle: (to, lowest) => `Voyager à ${to} : vols${lowest ? ` dès ${lowest}` : ''}, activités et hôtels`,
-    metaDescription: (to, country, origins, lowest) => `Préparer un voyage à ${to} (${country}) : ${lowest ? `derniers prix de vol trouvés dès ${lowest}` : 'prix des vols'} au départ de ${origins}, mois les moins chers, idées de week-end, activités et hôtels.`,
+    metaDescription: (to, country, origins, lowest) => `Préparer un voyage à ${inParens(to, country)} : ${lowest ? `derniers prix de vol trouvés dès ${lowest}` : 'prix des vols'} au départ de ${origins}, mois les moins chers, idées de week-end, activités et hôtels.`,
     destinations: 'Destinations',
-    intro: (to, country, code, origins, hasPrices, site) => `${to}, ${country} : code d'aéroport ${code}. Des vols pour ${to} partent de ${origins}. ${hasPrices ? 'Ci-dessous, les prix les plus bas trouvés récemment par des voyageurs sur Aviasales et les mois les moins chers. ' : ''}Pour tes dates, ${site} compare les vols et hôtels de plusieurs fournisseurs dans une seule liste.`,
+    intro: (to, country, code, origins, hasPrices, site) => `${withComma(to, country)} : code d'aéroport ${code}. Des vols pour ${to} partent de ${origins}. ${hasPrices ? 'Ci-dessous, les prix les plus bas trouvés récemment par des voyageurs sur Aviasales et les mois les moins chers. ' : ''}Pour tes dates, ${site} compare les vols et hôtels de plusieurs fournisseurs dans une seule liste.`,
     searchButton: to => `Rechercher vol et hôtel pour ${to}`,
     flightsEyebrow: 'Vols depuis la Suisse et Milan', flightsTitle: to => `Vols pas chers pour ${to}`,
     thOrigin: 'Départ', thCheapest: 'Jour le moins cher', thMonth: 'Mois le moins cher', thMore: 'Plus',
@@ -119,9 +123,9 @@ export const DESTINATION_TEXTS: Record<SeoLang, DestinationTexts> = {
   it: {
     title: to => `Viaggio a ${to}`,
     metaTitle: (to, lowest) => `Viaggio a ${to}: voli${lowest ? ` da ${lowest}` : ''}, attività e hotel`,
-    metaDescription: (to, country, origins, lowest) => `Organizza un viaggio a ${to} (${country}): ${lowest ? `ultimi prezzi dei voli trovati da ${lowest}` : 'prezzi dei voli'} da ${origins}, mesi più economici, idee per il weekend, attività e hotel.`,
+    metaDescription: (to, country, origins, lowest) => `Organizza un viaggio a ${inParens(to, country)}: ${lowest ? `ultimi prezzi dei voli trovati da ${lowest}` : 'prezzi dei voli'} da ${origins}, mesi più economici, idee per il weekend, attività e hotel.`,
     destinations: 'Destinazioni',
-    intro: (to, country, code, origins, hasPrices, site) => `${to}, ${country}: codice aeroporto ${code}. I voli per ${to} partono da ${origins}. ${hasPrices ? 'Qui sotto trovi i prezzi più bassi trovati di recente dai viaggiatori su Aviasales e i mesi più economici. ' : ''}Per le tue date, ${site} confronta voli e hotel di più fornitori in un unico elenco.`,
+    intro: (to, country, code, origins, hasPrices, site) => `${withComma(to, country)}: codice aeroporto ${code}. I voli per ${to} partono da ${origins}. ${hasPrices ? 'Qui sotto trovi i prezzi più bassi trovati di recente dai viaggiatori su Aviasales e i mesi più economici. ' : ''}Per le tue date, ${site} confronta voli e hotel di più fornitori in un unico elenco.`,
     searchButton: to => `Cerca volo e hotel per ${to}`,
     flightsEyebrow: 'Voli dalla Svizzera e da Milano', flightsTitle: to => `Voli economici per ${to}`,
     thOrigin: 'Da', thCheapest: 'Giorno più economico', thMonth: 'Mese più economico', thMore: 'Altro',
@@ -154,9 +158,9 @@ export const DESTINATION_TEXTS: Record<SeoLang, DestinationTexts> = {
   en: {
     title: to => `Travel to ${to}`,
     metaTitle: (to, lowest) => `Travel to ${to}: flights${lowest ? ` from ${lowest}` : ''}, things to do and hotels`,
-    metaDescription: (to, country, origins, lowest) => `Plan a trip to ${to} (${country}): ${lowest ? `recently found flight prices from ${lowest}` : 'flight prices'} from ${origins}, cheapest months, weekend ideas, things to do and hotels.`,
+    metaDescription: (to, country, origins, lowest) => `Plan a trip to ${inParens(to, country)}: ${lowest ? `recently found flight prices from ${lowest}` : 'flight prices'} from ${origins}, cheapest months, weekend ideas, things to do and hotels.`,
     destinations: 'Destinations',
-    intro: (to, country, code, origins, hasPrices, site) => `${to}, ${country}: airport code ${code}. Flights to ${to} leave from ${origins}. ${hasPrices ? 'Below are the lowest prices travellers recently found on Aviasales and the cheapest months. ' : ''}For your dates, ${site} compares flights and hotels from several providers in one list.`,
+    intro: (to, country, code, origins, hasPrices, site) => `${withComma(to, country)}: airport code ${code}. Flights to ${to} leave from ${origins}. ${hasPrices ? 'Below are the lowest prices travellers recently found on Aviasales and the cheapest months. ' : ''}For your dates, ${site} compares flights and hotels from several providers in one list.`,
     searchButton: to => `Search flight and hotel to ${to}`,
     flightsEyebrow: 'Flights from Switzerland and Milan', flightsTitle: to => `Cheap flights to ${to}`,
     thOrigin: 'From', thCheapest: 'Cheapest day', thMonth: 'Cheapest month', thMore: 'More',
