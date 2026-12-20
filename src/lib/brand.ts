@@ -13,13 +13,11 @@ export const BRAND = {
 } as const
 
 export const COMPANY = {
-  name: 'Baskaran & Beck Partners KLG',
-  legalForm: 'Kollektivgesellschaft',
+  /** Operator: a private person since 20.12.2026 (the former company is being dissolved). */
+  name: 'Visnujan Baskaran',
   street: 'Spechtenstrasse 28',
   city: '6036 Dierikon',
   country: 'Schweiz',
-  uid: 'CHE-184.357.425',
-  representatives: ['Visnujan Baskaran', 'Kenyatta Lorenzo Beck'],
   /** Contact address shown in the imprint, privacy policy and contact page. Must be a mailbox that is read. */
   email: 'info@book-repeat.ch',
 } as const

@@ -2,7 +2,7 @@
 
 ## 1. Geltungsbereich
 
-Diese AGB regeln die Nutzung der Website {site}. Betreiberin ist die {company}, {address} (nachfolgend «wir»).
+Diese AGB regeln die Nutzung der Website {site}. Betreiber ist {company}, {address} (nachfolgend «wir»).
 
 ## 2. Was {site} ist
 
