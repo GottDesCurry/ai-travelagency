@@ -30,7 +30,7 @@ async function run() {
   assert.equal((await fetch(base+'/fluege/zuerich-atlantis')).status,404)
   const fr=await fetch(base+'/fr/vols/zurich-barcelone',{headers:{cookie:'lang=de'}});assert.equal(fr.status,200);const frHtml=await fr.text();assert.ok(frHtml.includes('<html lang="fr"'),'page language wins over the saved language');assert.ok(frHtml.includes('Vols pas chers Zurich–Barcelone'));assert.ok(frHtml.includes('hrefLang="it"')||frHtml.includes('hreflang="it"'))
   for(const path of ['/it/voli/zurigo-barcellona','/en/flights/zurich-barcelona','/fr/vols','/it/voli','/en/flights'])assert.equal((await fetch(base+path)).status,200,path)
-  assert.equal((await fetch(base+'/fr/vols/zuerich-berlin')).status,404)
+  const frMissing=await fetch(base+'/fr/vols/zuerich-berlin',{headers:{cookie:'lang=de'}});assert.equal(frMissing.status,404);assert.ok((await frMissing.text()).includes('Cette page n’existe pas'),'404 under /fr/ follows the URL language')
   assert.equal((await fetch(base+'/fluege')).status,200)
   const dest=await fetch(base+'/reisen/barcelona',{headers:{cookie:'lang=fr'}});assert.equal(dest.status,200);const destHtml=await dest.text();assert.ok(destHtml.includes('<html lang="de"'),'destination page language follows the URL');assert.ok(destHtml.includes('Reisen nach Barcelona'));assert.ok(destHtml.includes('keine zwischengespeicherten Preise'),'no invented prices without Travelpayouts');assert.ok(destHtml.includes('href="/fluege/zuerich-barcelona"'));assert.ok(destHtml.includes('hrefLang="fr"')||destHtml.includes('hreflang="fr"'))
   for(const path of ['/reisen','/fr/voyages/barcelone','/it/viaggi/barcellona','/en/travel/barcelona','/fr/voyages','/it/viaggi','/en/travel'])assert.equal((await fetch(base+path)).status,200,path)
