@@ -1,6 +1,7 @@
 import { decodeMyTrip, encodeMyTrip, type MyTrip } from './my-trip'
 import { trustedProviderLink } from './flight-offers'
 import type { Favorite } from './favorites'
+import { BRAND } from './brand'
 
 // Export «Meine Reise» without a server: an iCalendar file (all-day entries; exact flight times are
 // not stored in the trip) and a share link that carries the trip in the URL fragment, which
@@ -43,7 +44,7 @@ export function tripCalendarEntries(trip: MyTrip): CalendarEntry[] {
 }
 
 export function tripToIcs(trip: MyTrip, now = new Date()): string {
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Book Repeat//Meine Reise//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH']
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//${BRAND.name}//Meine Reise//DE`, 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH']
   for (const entry of tripCalendarEntries(trip)) {
     lines.push('BEGIN:VEVENT', `UID:${entry.uid}@book-repeat`, `DTSTAMP:${stamp(now)}`, `DTSTART;VALUE=DATE:${compactDate(entry.start)}`, `DTEND;VALUE=DATE:${compactDate(entry.end)}`, `SUMMARY:${escapeText(entry.summary)}`)
     if (entry.description) lines.push(`DESCRIPTION:${escapeText(entry.description)}`)
