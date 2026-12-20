@@ -9,6 +9,7 @@ Stand 17.12.2026. Ziel: Bis zum 2. Januar ist alles erledigt, was ohne Entscheid
 3. **E-Mail-Postfach** für die Domain einrichten (z. B. `hallo@<domain>`) und eine Testmail senden und empfangen. Ohne funktionierende Adresse kein öffentlicher Start (UWG Art. 3 Abs. 1 lit. s).
 4. Gleichen Namen auf Instagram und TikTok sichern.
 5. Claude den Namen, die Domain und die E-Mail-Adresse mitteilen.
+6. Seit 20.12.2026 betreibt Visnujan Baskaran die Seite als Privatperson (die frühere KLG wird aufgelöst). Vor den ersten Provisionen bei der SVA Luzern klären, ob eine Anmeldung als Selbständigerwerbender (AHV) nötig ist. Handelsregister und Mehrwertsteuer erst ab CHF 100'000 Umsatz pro Jahr.
 
 ## B. Claude danach (ein PR, am selben Tag)
 
