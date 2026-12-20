@@ -181,3 +181,17 @@ test('destination pages: a short factual text for every destination in every lan
  assert.equal(facts.cityText('XXX','de','X'),null)
  assert.equal(facts.cityText('BCN','fr','Barcelone').title,'Barcelone en bref')
 })
+test('destination texts do not repeat the country for city-states',()=>{
+ for(const lang of cat.SEO_LANGS){
+  const text=destTexts.DESTINATION_TEXTS[lang]
+  const meta=text.metaDescription('Singapur','Singapur','Zürich',null)
+  assert.ok(!meta.includes('Singapur (Singapur)'),lang)
+  assert.ok(!text.intro('Singapur','Singapur','SIN','Zürich',false,'X').startsWith('Singapur, Singapur'),lang)
+  assert.ok(text.metaDescription('Rom','Italien','Zürich',null).includes('Rom (Italien)'),lang)
+ }
+})
+test('long-haul destinations get no weekend ideas',()=>{
+ assert.equal(cat.isLongHaul(cat.destinationBySlug('singapur','de')),true)
+ assert.equal(cat.isLongHaul(cat.destinationBySlug('barcelona','de')),false)
+ for(const place of cat.SEO_DESTINATIONS)if(['NYC','SIN','TYO','MLE'].includes(place.code))assert.ok(cat.isLongHaul(place),place.code)
+})
