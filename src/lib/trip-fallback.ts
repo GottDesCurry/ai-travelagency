@@ -73,6 +73,32 @@ export function payloadCurrency(body: Record<string, unknown>): string {
   return typeof body.currency === 'string' && /^[a-z]{3}$/i.test(body.currency) ? body.currency.toUpperCase() : 'CHF'
 }
 
+// Aviasales links carry the itinerary in their «t» parameter: a carrier code, then per direction
+// departure and arrival time (10-digit timestamps), duration (6 digits, minutes) and the airports passed, e.g.
+// «GVALGWSTNBGY». A direction with n transfers passes n + 2 airports; more means the traveller has
+// to change airports on their own (London Gatwick → Stansted), which we do not offer.
+const LEG = /(\d{10})(\d{10})(\d{6})((?:[A-Z]{3})+)/g
+
+/** Airports per direction from an Aviasales link, or null when the link has no readable itinerary. */
+export function linkAirports(link: unknown): string[][] | null {
+  if (typeof link !== 'string') return null
+  const t = link.match(/[?&]t=([A-Z0-9]+)_/)?.[1]
+  if (!t || t.length < 3) return null
+  const legs = Array.from(t.slice(2).matchAll(LEG), match => match[4].match(/[A-Z]{3}/g) ?? [])
+  return legs.length ? legs : null
+}
+
+/** True only when the link clearly shows an airport change between two flights. */
+export function changesAirport(link: unknown, transfers: unknown, returnTransfers: unknown): boolean {
+  const legs = linkAirports(link)
+  if (!legs) return false
+  const stops = [transfers, returnTransfers]
+  return legs.slice(0, 2).some((airports, index) => {
+    const count = stops[index]
+    return typeof count === 'number' && Number.isInteger(count) && count >= 0 && airports.length > count + 2
+  })
+}
+
 export interface OriginPrice { code: string; place: Destination; date: string; returnDate: string; departureAt: string; returnAt: string; price: number; link: string }
 
 /**
@@ -88,6 +114,7 @@ export function readOriginPrice(raw: unknown, origin: string, today: string, mar
   const place = known.get(code)
   if (!place || code === origin || (item.origin !== origin && item.origin_airport !== origin)) return null
   if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{4}-\d{2}-\d{2}$/.test(returnDate) || date <= today) return null
+  if (changesAirport(item.link, item.transfers, item.return_transfers)) return null
   const link = cachedAviasalesLink(item.link, marker, today)
   return link ? { code, place, date, returnDate, departureAt, returnAt, price, link } : null
 }

@@ -71,3 +71,16 @@ test('city names: interface language, English fallback, unknown codes keep the s
  const source=fs.readFileSync('src/lib/city-names.ts','utf8')
  for(const [,code] of source.matchAll(/^\s+([A-Z]{3}): \[/gm)) assert.ok(codes.has(code),code)
 })
+test('trips that make travellers change airports on their own are left out; unreadable links stay',()=>{
+ const t=(legs)=>'/search/GVA3001MIL31011?t=FR'+legs+'_654a755256bf26051e2c6d069e6f23f5_7922&expected_price=83'
+ const viaLondon=t('18012924001801335600000720GVALGWSTNBGY18013800001801383600000060LINGVA')
+ assert.deepEqual(fallback.linkAirports(viaLondon),[['GVA','LGW','STN','BGY'],['LIN','GVA']])
+ assert.equal(fallback.changesAirport(viaLondon,1,0),true)
+ const viaZurich=t('18006900001800708900000255GVAZRHATH18008226001800829800000180ATHGVA')
+ assert.equal(fallback.changesAirport(viaZurich,1,0),false)
+ const direct='/search/GVA0502LON07021?t=U218018456001801848300000105GVALTN18019839001801993200000095SENGVA_47b81fdd_3256'
+ assert.deepEqual(fallback.linkAirports(direct),[['GVA','LTN'],['SEN','GVA']])
+ assert.equal(fallback.changesAirport(direct,0,0),false)
+ assert.equal(fallback.changesAirport('/search/GVA3001MIL31011?marker=1',1,0),false)
+ assert.equal(fallback.changesAirport(viaLondon,undefined,undefined),false)
+})
