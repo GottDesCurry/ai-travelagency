@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useRef, useEffect, useMemo } from 'react'
+import Image from 'next/image'
 import Link from 'next/link'
 import { airportCode, hotelCityName, resolveCity, type CityResolution } from '@/lib/city-lookup'
 import { bookingHotelLink, type HotelLinkContext } from '@/lib/booking-deeplinks'
@@ -394,9 +395,16 @@ export default function Home() {
 
   return <>
     <section id="reise-suche" className="section-wrap search-first" aria-labelledby="search-title">
-      <div className="home-head">
-        <h1 id="search-title" tabIndex={-1}>{t('search.title')}</h1>
-        <p className="home-lead">{t('search.subtitle')}</p>
+      <div className="home-top">
+        <div className="home-head">
+          <h1 id="search-title" tabIndex={-1}>{t('search.title')}</h1>
+          <p className="home-lead">{t('search.subtitle')}</p>
+        </div>
+        <div className="home-visual" aria-hidden="true">
+          <Image src="/visuals/cloudscape-blue.webp" alt="" fill sizes="(max-width: 1000px) 0px, 34vw" className="home-visual-sky"/>
+          <div className="home-visual-sun"/>
+          <Image src="/visuals/aircraft-blue.webp" alt="" width={1774} height={887} sizes="(max-width: 1000px) 0px, 30vw" className="home-visual-plane"/>
+        </div>
       </div>
       <ServiceNotice/>
       <div className="planner-card planner-grid home-card">
