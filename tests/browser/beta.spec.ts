@@ -94,11 +94,11 @@ test('destination choice, keyboard search, sorting and round-trip direct filter 
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy()
  await page.screenshot({path:testInfo.outputPath('beta-desktop-or-mobile.png'),fullPage:true})
 })
-test('reduced-motion preference disables the decorative plane animation',async({page})=>{
+test('reduced-motion preference skips the flight intro',async({page})=>{
  await page.emulateMedia({reducedMotion:'reduce'})
  await page.goto('/')
- await expect(page.getByRole('heading',{name:'Deine nächste Reise. Eine neue Perspektive.'})).toBeVisible()
- expect(await page.locator('.hero-plane').evaluate(element=>getComputedStyle(element).animationName)).toBe('none')
+ await expect(page.getByRole('heading',{name:'Lass dich inspirieren'})).toBeVisible()
+ await expect(page.getByRole('dialog',{name:'Flugintro'})).toHaveCount(0)
 })
 
 test('flight intro plays through clouds, reveals the website and only runs once per tab',async({page},testInfo)=>{
@@ -116,7 +116,7 @@ test('flight intro plays through clouds, reveals the website and only runs once 
  await expect(page.locator('.intro-wish-text')).toHaveText('Zürich → Malaga · 10.–14. August · 4 Personen')
  await page.screenshot({path:testInfo.outputPath('flight-intro.png')})
  await expect(page.getByRole('dialog',{name:'Flugintro'})).toHaveCount(0,{timeout:10000})
- await expect(page.getByRole('heading',{name:'Deine nächste Reise. Eine neue Perspektive.'})).toBeVisible()
+ await expect(page.getByRole('heading',{name:'Lass dich inspirieren'})).toBeVisible()
  expect(await page.locator('.site-content').evaluate(element=>element.hasAttribute('inert'))).toBe(false)
  expect(await page.evaluate(()=>document.body.style.overflow)).not.toBe('hidden')
  await page.screenshot({path:testInfo.outputPath('blue-homepage.png'),fullPage:true})
@@ -160,7 +160,7 @@ test('flight intro stays out of server HTML and content works without JavaScript
   // Check the fallback in source; browser automation can disable script execution
   // without changing the HTML parser's treatment of noscript elements.
   expect(html).toContain('<noscript><p class="notice">Die Suche benötigt JavaScript.')
-  await expect(page.getByRole('heading',{name:'Deine nächste Reise. Eine neue Perspektive.'})).toBeVisible()
+  await expect(page.getByRole('heading',{name:'Lass dich inspirieren'})).toBeVisible()
   expect(await page.locator('.site-content').evaluate(element=>element.hasAttribute('inert'))).toBe(false)
   await page.getByRole('link',{name:'Hilfe & Support'}).click()
   await expect(page.getByRole('heading',{name:'Hilfe',exact:true})).toBeVisible()
@@ -282,7 +282,8 @@ test('the AI day plan uses the trip data and shows a validated plan',async({page
  const day=(n:number)=>({day:n,title:`Tag ${n} in Berlin`,morning:'Spaziergang an der Spree',afternoon:'Museumsinsel',evening:'Abendessen in Kreuzberg'})
  await page.route('**/api/itinerary',async route=>{sent=JSON.parse(route.request().postData()||'{}');await route.fulfill({json:{summary:'Fünf Tage Berlin mit Kultur.',days:[1,2,3,4,5].map(day),tips:['Wochenkarte für den ÖV lohnt sich']}})})
  await page.goto('/')
- await expect(page.getByRole('button',{name:'Tagesplan erstellen'})).toBeDisabled()
+ // Without travel dates the start page shows no day plan section yet.
+ await expect(page.getByRole('button',{name:'Tagesplan erstellen'})).toHaveCount(0)
  await fillTrip(page)
  await expect(page.getByRole('heading',{name:'KI-Tagesplan für Berlin'})).toBeVisible()
  await page.getByRole('button',{name:'Kultur'}).click()
@@ -1030,4 +1031,17 @@ test('without a connection the search says so in plain words, also in English',a
   await expect(page.getByText(/Failed to fetch|Load failed/)).toHaveCount(0)
   await context.close()
  }
+})
+test('start page puts the search first and offers discovery shortcuts below it',async({page})=>{
+ await page.route('**/api/status',route=>route.fulfill({json:{search:true,ai:true,testMode:false}}))
+ await page.goto('/');await page.waitForLoadState('networkidle')
+ // The trip field starts inside the first screen, also on phones.
+ const prompt=await page.getByLabel('Deine Reise in einem Satz').boundingBox()
+ expect(prompt!.y).toBeLessThan(page.viewportSize()!.height)
+ const order=await page.evaluate(()=>['reise-suche','entdecken','ki-reiseplaner'].map(id=>document.getElementById(id)!.getBoundingClientRect().top))
+ expect(order[0]).toBeLessThan(order[1]);expect(order[1]).toBeLessThan(order[2])
+ const discover=page.locator('#entdecken')
+ await expect(discover.getByRole('link',{name:/Wochenend-Trips/})).toHaveAttribute('href','/wochenende')
+ await expect(discover.getByRole('link',{name:/Reiseziele nach Budget/})).toHaveAttribute('href','/reiseziele')
+ await expect(discover.getByRole('link',{name:/KI-Reiseplaner/})).toHaveAttribute('href','#ki-reiseplaner')
 })
