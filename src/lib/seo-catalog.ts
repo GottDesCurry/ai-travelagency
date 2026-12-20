@@ -147,6 +147,10 @@ export function relatedDestinations(place: SeoCity, limit = 8): SeoCity[] {
   return [...sameCountry, ...next.filter(other => !sameCountry.includes(other))].slice(0, limit)
 }
 /** The normal search with only the destination filled in (origin and dates are the visitor's). */
+/** Destinations more than about six hours' flight from Switzerland: no weekend ideas (a night or two there makes no sense). */
+const LONG_HAUL = new Set(['NYC', 'DXB', 'BKK', 'MIA', 'LAX', 'SIN', 'TYO', 'HKT', 'MLE', 'MRU', 'CUN'])
+export const isLongHaul = (place: SeoCity): boolean => LONG_HAUL.has(place.code)
+
 export const destinationSearchHref = (place: SeoCity): string => `/?nach=${place.code}#reise-suche`
 
 type SeoSection = 'routes' | 'destinations'

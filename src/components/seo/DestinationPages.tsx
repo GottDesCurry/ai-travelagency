@@ -5,7 +5,7 @@ import LivePrice from '@/components/LivePrice'
 import { notFound } from 'next/navigation'
 import { BRAND } from '@/lib/brand'
 import { SHARE_IMAGE } from '@/lib/share-image'
-import { cityName, countryName, DEST_BASE, destinationBySlug, destinationPath, destinationSearchHref, destinationSlug, relatedDestinations, routePath, routesTo, SEO_BASE, SEO_DESTINATIONS, type SeoCity, type SeoLang } from '@/lib/seo-catalog'
+import { cityName, countryName, DEST_BASE, destinationBySlug, destinationPath, destinationSearchHref, destinationSlug, isLongHaul, relatedDestinations, routePath, routesTo, SEO_BASE, SEO_DESTINATIONS, type SeoCity, type SeoLang } from '@/lib/seo-catalog'
 import { cityText } from '@/lib/seo-city-facts'
 import { DESTINATION_TEXTS } from '@/lib/seo-destination-texts'
 import { cheapestDays, cheapestPerMonth, weekendDepartures, weekendReturn, type RoutePrice } from '@/lib/seo-routes'
@@ -56,7 +56,7 @@ export async function DestinationLanding({ lang, params }: { lang: SeoLang } & D
   const routes = routesTo(place)
   const [origins, tours] = await Promise.all([destinationPrices(place), destinationTours(place, lang)])
   const hasPrices = origins.some(entry => entry.prices.length > 0)
-  const weekend = origins.flatMap(entry => weekendDepartures(entry.prices, 2).map(price => ({ price, route: routes[entry.routeIndex] })))
+  const weekend = isLongHaul(place) ? [] : origins.flatMap(entry => weekendDepartures(entry.prices, 2).map(price => ({ price, route: routes[entry.routeIndex] })))
     .sort((a, b) => a.price.price - b.price.price || a.price.date.localeCompare(b.price.date)).slice(0, 4)
   const base = siteUrl()
   const breadcrumbs = {
@@ -71,7 +71,7 @@ export async function DestinationLanding({ lang, params }: { lang: SeoLang } & D
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs).replace(/</g, '\\u003c') }}/>
     <section className="section-wrap">
       <nav aria-label={shared.breadcrumbs} className="breadcrumbs"><Link href="/">{shared.home}</Link> › <Link href={DEST_BASE[lang]}>{text.destinations}</Link> › <span>{to}</span></nav>
-      <p className="eyebrow">{country} · {place.code}</p>
+      <p className="eyebrow">{country === to ? place.code : `${country} · ${place.code}`}</p>
       <h1>{text.title(to)}</h1>
       <p className="route-intro">{text.intro(to, country, place.code, originList(place, lang), hasPrices, BRAND.name)}</p>
       <p><Link href={destinationSearchHref(place)} className="primary-button">{text.searchButton(to)}</Link></p>

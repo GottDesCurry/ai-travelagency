@@ -190,3 +190,8 @@ test('destination texts do not repeat the country for city-states',()=>{
   assert.ok(text.metaDescription('Rom','Italien','Zürich',null).includes('Rom (Italien)'),lang)
  }
 })
+test('long-haul destinations get no weekend ideas',()=>{
+ assert.equal(cat.isLongHaul(cat.destinationBySlug('singapur','de')),true)
+ assert.equal(cat.isLongHaul(cat.destinationBySlug('barcelona','de')),false)
+ for(const place of cat.SEO_DESTINATIONS)if(['NYC','SIN','TYO','MLE'].includes(place.code))assert.ok(cat.isLongHaul(place),place.code)
+})
