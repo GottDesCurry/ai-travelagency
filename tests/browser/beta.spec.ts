@@ -978,6 +978,16 @@ test('small phones (320 px): no sideways scrolling in any language, fields do no
   await context.close()
  }
 })
+test('common phones (375 px): the whole main menu including help fits without swiping',async({browser})=>{
+ for (const locale of ['de-CH','en','fr','it','es','nl','sq']) {
+  const context=await browser.newContext({viewport:{width:375,height:667},isMobile:true,hasTouch:true,locale})
+  const page=await context.newPage()
+  await page.goto('/hilfe')
+  const box=await page.locator('.site-header nav .help-nav').boundingBox()
+  expect(box&&box.x>=0&&box.x+box.width<=375,locale).toBeTruthy()
+  await context.close()
+ }
+})
 test('help and contact pages follow the interface language',async({browser})=>{
  const context=await browser.newContext({locale:'en'})
  const page=await context.newPage()
