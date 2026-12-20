@@ -16,6 +16,11 @@ const homeDe = {
   chipFlight: 'Flug',
   chipHotel: 'Hotel',
   chipPlan: 'Tagesplan',
+  discoverEyebrow: 'Noch kein festes Ziel?',
+  discoverTitle: 'Lass dich inspirieren',
+  discoverText: 'Günstige Wochenenden, Ziele für dein Budget oder Vorschläge der KI, immer mit echten Angeboten.',
+  plannerCard: 'KI-Reiseplaner',
+  plannerCardText: 'Wunsch und Budget nennen, die KI schlägt passende Ziele mit echten Preisen vor',
 }
 export type HomeKey = keyof typeof homeDe
 
@@ -35,6 +40,11 @@ const HOME_MESSAGES: Record<Locale, Record<HomeKey, string>> = {
     chipFlight: 'Flight',
     chipHotel: 'Hotel',
     chipPlan: 'Day plan',
+    discoverEyebrow: 'No fixed destination yet?',
+    discoverTitle: 'Get inspired',
+    discoverText: 'Cheap weekends, destinations for your budget or AI suggestions, always with real offers.',
+    plannerCard: 'AI trip planner',
+    plannerCardText: 'Name your wish and budget, the AI suggests destinations with real prices',
   },
   fr: {
     trustLabel: 'Ce sur quoi tu peux compter',
@@ -50,6 +60,11 @@ const HOME_MESSAGES: Record<Locale, Record<HomeKey, string>> = {
     chipFlight: 'Vol',
     chipHotel: 'Hôtel',
     chipPlan: 'Programme',
+    discoverEyebrow: 'Pas encore de destination ?',
+    discoverTitle: 'Laisse-toi inspirer',
+    discoverText: 'Week-ends pas chers, destinations selon ton budget ou suggestions de l’IA, toujours avec de vraies offres.',
+    plannerCard: 'Planificateur IA',
+    plannerCardText: 'Indique ton envie et ton budget, l’IA propose des destinations avec de vrais prix',
   },
   it: {
     trustLabel: 'Su cosa puoi contare',
@@ -65,6 +80,11 @@ const HOME_MESSAGES: Record<Locale, Record<HomeKey, string>> = {
     chipFlight: 'Volo',
     chipHotel: 'Hotel',
     chipPlan: 'Programma',
+    discoverEyebrow: 'Nessuna meta ancora?',
+    discoverTitle: 'Lasciati ispirare',
+    discoverText: 'Weekend economici, mete per il tuo budget o proposte dell’IA, sempre con offerte reali.',
+    plannerCard: 'Pianificatore IA',
+    plannerCardText: 'Indica desiderio e budget, l’IA propone mete con prezzi reali',
   },
   es: {
     trustLabel: 'En qué puedes confiar',
@@ -80,6 +100,11 @@ const HOME_MESSAGES: Record<Locale, Record<HomeKey, string>> = {
     chipFlight: 'Vuelo',
     chipHotel: 'Hotel',
     chipPlan: 'Plan del día',
+    discoverEyebrow: '¿Aún sin destino fijo?',
+    discoverTitle: 'Inspírate',
+    discoverText: 'Fines de semana baratos, destinos para tu presupuesto o propuestas de la IA, siempre con ofertas reales.',
+    plannerCard: 'Planificador con IA',
+    plannerCardText: 'Indica tu deseo y presupuesto, la IA sugiere destinos con precios reales',
   },
   nl: {
     trustLabel: 'Waar je op kunt rekenen',
@@ -95,6 +120,11 @@ const HOME_MESSAGES: Record<Locale, Record<HomeKey, string>> = {
     chipFlight: 'Vlucht',
     chipHotel: 'Hotel',
     chipPlan: 'Dagplanning',
+    discoverEyebrow: 'Nog geen vaste bestemming?',
+    discoverTitle: 'Laat je inspireren',
+    discoverText: 'Goedkope weekends, bestemmingen voor je budget of voorstellen van de AI, altijd met echte aanbiedingen.',
+    plannerCard: 'AI-reisplanner',
+    plannerCardText: 'Noem je wens en budget, de AI stelt bestemmingen met echte prijzen voor',
   },
   sq: {
     trustLabel: 'Ku mund të mbështetesh',
@@ -110,6 +140,11 @@ const HOME_MESSAGES: Record<Locale, Record<HomeKey, string>> = {
     chipFlight: 'Fluturim',
     chipHotel: 'Hotel',
     chipPlan: 'Plan ditor',
+    discoverEyebrow: 'Ende pa destinacion të caktuar?',
+    discoverTitle: 'Merr frymëzim',
+    discoverText: 'Fundjava të lira, destinacione për buxhetin tënd ose propozime nga IA, gjithmonë me oferta të vërteta.',
+    plannerCard: 'Planifikuesi me IA',
+    plannerCardText: 'Thuaj dëshirën dhe buxhetin, IA propozon destinacione me çmime të vërteta',
   },
   ta: {
     trustLabel: 'நீங்கள் நம்பக்கூடியவை',
@@ -125,6 +160,11 @@ const HOME_MESSAGES: Record<Locale, Record<HomeKey, string>> = {
     chipFlight: 'விமானம்',
     chipHotel: 'ஹோட்டல்',
     chipPlan: 'நாள் திட்டம்',
+    discoverEyebrow: 'இன்னும் இலக்கு முடிவாகவில்லையா?',
+    discoverTitle: 'உத்வேகம் பெறுங்கள்',
+    discoverText: 'மலிவான வார இறுதிகள், உங்கள் பட்ஜெட்டுக்கான இடங்கள் அல்லது AI பரிந்துரைகள், எப்போதும் உண்மையான சலுகைகளுடன்.',
+    plannerCard: 'AI பயணத் திட்டமிடுபவர்',
+    plannerCardText: 'உங்கள் விருப்பம் மற்றும் பட்ஜெட்டைச் சொல்லுங்கள், AI உண்மையான விலைகளுடன் இடங்களைப் பரிந்துரைக்கும்',
   },
 }
 

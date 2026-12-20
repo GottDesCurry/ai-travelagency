@@ -35,7 +35,7 @@ import FavoritesPanel from '@/components/FavoritesPanel'
 import { useFavorites } from '@/components/useFavorites'
 import { favoriteFromFlight, favoriteFromHotel, favoriteKey } from '@/lib/favorites'
 import { cheapestCombination } from '@/lib/trip-total'
-import TravelLanding, { DestinationIdeas } from '@/components/TravelLanding'
+import { DestinationIdeas, DiscoverShortcuts } from '@/components/TravelLanding'
 import PopularRoutes from '@/components/PopularRoutes'
 import type { HotelOffer } from '@/lib/hotel-offers'
 import { flightQuery, hotelQuery, validateTravelDates, validTravelDate } from '@/lib/trip-search'
@@ -397,9 +397,6 @@ export default function Home() {
       <div className="home-head">
         <h1 id="search-title" tabIndex={-1}>{t('search.title')}</h1>
         <p className="home-lead">{t('search.subtitle')}</p>
-        <ul className="trust-list" aria-label={homeText(locale, 'trustLabel')}>
-          {(['trust1', 'trust2', 'trust3'] as const).map(key => <li key={key}><span className="trust-mark" aria-hidden="true"/>{homeText(locale, key)}</li>)}
-        </ul>
       </div>
       <ServiceNotice/>
       <div className="planner-card planner-grid home-card">
@@ -429,6 +426,9 @@ export default function Home() {
               </div>
               <p className="form-note">{t('search.hotelNote')}</p>
               <button type="submit" disabled={loading} aria-busy={loading} className="primary-button">{loading ? t('search.searching') : t('search.submit')} <span aria-hidden="true">↗</span></button>
+              <ul className="trust-list trust-under" aria-label={homeText(locale, 'trustLabel')}>
+                {(['trust1', 'trust2', 'trust3'] as const).map(key => <li key={key}><span className="trust-mark" aria-hidden="true"/>{homeText(locale, key)}</li>)}
+              </ul>
             </fieldset>
             {loading && <button type="button" onClick={() => activeSearch.current?.abort()} className="secondary-button">{t('search.cancel')}</button>}
             {promptWarning && <p role="status" className="notice notice-warning">{promptWarning}</p>}
@@ -463,7 +463,6 @@ export default function Home() {
       <p className="subtle-note" style={{ marginTop: 16 }}>{t('beta.note')}</p>
       <Link href="/kontakt#beta-feedback" className="feedback-link">{t('beta.feedback')}</Link>
     </section>
-    <TripPlanner origin={advisorOrigin} people={people} disabled={loading} request={plannerRequest} onSave={myTrip.replace} onOpenSearch={search => { setSearchFlights(true); setSearchHotels(true); searchAlternative(search) }}/>
     {combination && <section className="section-wrap" aria-labelledby="combination-title">
       <div className="combination-card">
         <p className="eyebrow">{t('combo.eyebrow')}</p>
@@ -473,8 +472,6 @@ export default function Home() {
         <p className="subtle-note">{t('combo.note')}</p>
       </div>
     </section>}
-    {searchedTrip && flightDone && <div className="section-wrap"><FlexibleDates trip={searchedTrip} disabled={loading} onSearch={searchAlternative}/></div>}
-    {searchedTrip && flightDone && <div className="section-wrap"><BestTime trip={searchedTrip} disabled={loading} onSearch={searchAlternative}/></div>}
     {flightResults.length > 0 && <section className="section-wrap" aria-labelledby="flights-title">
       <div className="section-heading"><h2 id="flights-title">{flightResults.length === 1 ? t('flights.titleOne') : t('flights.title', { count: flightResults.length })}</h2><p>{t('flights.subtitle')}</p></div>
       {searchedTrip && <PriceCheck flights={flightResults} trip={searchedTrip} disabled={loading} onSearch={searchAlternative} watch={cheapestFlight ? { saved: priceWatch.items.some(item => item.id === watchId(searchedTrip)), disabled: !priceWatch.ready, onWatch: () => priceWatch.watch({ origin: searchedTrip.origin, destination: searchedTrip.destination, date: searchedTrip.date, returnDate: searchedTrip.returnDate, people: searchedTrip.people, currency: cheapestFlight.currency }, cheapestFlight.price) } : undefined}/>}
@@ -485,6 +482,8 @@ export default function Home() {
       </div>)}</div>}
     </section>}
     {/* For one traveller Aviasales prices are part of the flight list; for more, per person here. */}
+    {searchedTrip && flightDone && <div className="section-wrap"><FlexibleDates trip={searchedTrip} disabled={loading} onSearch={searchAlternative}/></div>}
+    {searchedTrip && flightDone && <div className="section-wrap"><BestTime trip={searchedTrip} disabled={loading} onSearch={searchAlternative}/></div>}
     {hotelResults.length > 0 && <section className="section-wrap" aria-labelledby="hotels-title">
       <div className="section-heading"><h2 id="hotels-title">{hotelResults.length === 1 ? t('hotels.titleOne') : t('hotels.title', { count: hotelResults.length })}</h2><p>{t('hotels.subtitle')}</p></div>
       <HotelResultsControls hotels={hotelResults} filters={hotelFilters} onFilters={value => { setHotelFilters(value); setHotelLimit(HOTEL_PAGE) }} sort={hotelSort} onSort={setHotelSort} shown={Math.min(hotelLimit, sortedHotels.length)} filtered={sortedHotels.length}/>
@@ -500,11 +499,13 @@ export default function Home() {
     </section>}
     {toursQuery && <Tours query={toursQuery}/>}
     {toursQuery && <TripExtras city={toursQuery.city} iata={toursQuery.iata}/>}
+    {/* The day plan only helps once the trip has a destination and dates. */}
+    {planDestination && date && <DayPlan destination={planDestination} date={date} returnDate={returnDate} people={people} saved={false} onSave={plan => myTrip.add(tripContext, { plan }, 'plan')}/>}
     <PriceWatchList items={priceWatch.items} message={priceWatch.message} today={today} disabled={loading} onRecord={priceWatch.record} onRemove={priceWatch.remove} onOpen={watch => { setSearchFlights(true); searchAlternative({ origin: watch.origin, destination: watch.destination, date: watch.date, returnDate: watch.returnDate, people: watch.people }) }}/>
     <FavoritesPanel items={favorites.items} message={favorites.message} onRemove={favorites.remove} onClear={favorites.clear}/>
-    <DayPlan destination={planDestination} date={date} returnDate={returnDate} people={people} saved={false} onSave={plan => myTrip.add(tripContext, { plan }, 'plan')}/>
     <TripBar trip={myTrip.trip} message={myTrip.message}/>
-    <TravelLanding />
+    <DiscoverShortcuts/>
+    <TripPlanner origin={advisorOrigin} people={people} disabled={loading} request={plannerRequest} onSave={myTrip.replace} onOpenSearch={search => { setSearchFlights(true); setSearchHotels(true); searchAlternative(search) }}/>
     <DestinationIdeas onChoose={chooseDestination} disabled={loading}/>
     <PopularRoutes/>
   </>

@@ -146,7 +146,7 @@ export default function TripPlanner({ origin, people, disabled, request, onSave,
   const amount = pkg?.hotel && pkg.hotel.price !== null ? perPerson(pkg.flight, { price: pkg.hotel.price, currency: pkg.hotel.currency }, ideas?.people ?? people) : null
   const budgetFit = pkg && ideas ? fitsBudget(amount, pkg.flight.currency, ideas.budget) : null
 
-  return <section className="section-wrap" aria-labelledby="trip-planner-title">
+  return <section id="ki-reiseplaner" className="section-wrap" aria-labelledby="trip-planner-title">
     <div className="planner-card trip-planner">
       <p className="eyebrow">{t('tp.eyebrow')}</p>
       <h2 id="trip-planner-title" className="price-watch-title">{t('tp.title')}</h2>

@@ -577,3 +577,17 @@ h1,h2,.hero .hero-title,.planner-sidebar h3,.destination h3 { font-family:var(--
 @media(max-width:380px) { .wordmark { font-size:17px; gap:6px; } .brand-icon { width:28px; height:28px; font-size:20px; } .header-tools { min-width:0; } .language-switcher select { max-width:118px; padding:6px 4px; text-overflow:ellipsis; } }
 @media(max-width:600px) { .site-footer nav { row-gap:2px; column-gap:20px; } }
 .legal-text { overflow-wrap:anywhere; }
+/* Start page order (2026-12-20): trust points sit under the search button, discovery shortcuts as cards. */
+.trust-under { margin-top:14px; font-size:13px; gap:8px 22px; color:#c9dbef; }
+.shortcut-grid { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; }
+.shortcut-card { position:relative; display:flex; flex-direction:column; gap:8px; min-height:190px; justify-content:end; padding:26px; padding-right:52px; border:1px solid #8dbbff33; border-radius:17px; overflow:hidden; color:inherit; text-decoration:none; background:radial-gradient(ellipse at 90% 5%,#246ea755,transparent 70%),#0b1a32; transition:border-color .2s,background-color .2s; }
+.shortcut-card.dest-city { background:radial-gradient(ellipse at 90% 5%,#464aaa66,transparent 75%),#0b1a32; }
+.shortcut-card.dest-nature { background:radial-gradient(ellipse at 90% 5%,#1b787b55,transparent 75%),#0b1a32; }
+.shortcut-card:hover { border-color:#72baff77; background-color:#122b4f; }
+.shortcut-card:focus-visible { outline:3px solid var(--cyan); outline-offset:3px; }
+.shortcut-card strong { font-family:var(--font-display),var(--font-geist-sans),var(--font-tamil),sans-serif; font-size:24px; font-weight:600; letter-spacing:-.4px; line-height:1.2; }
+.shortcut-card > span:not(.destination-icon):not(.shortcut-go) { font-size:14px; line-height:1.55; color:#c9dbef; }
+.shortcut-go { position:absolute; right:24px; bottom:24px; font-size:22px; color:var(--sun); }
+@media(max-width:800px) { .shortcut-grid { grid-template-columns:1fr; gap:14px; } .shortcut-card { min-height:0; padding:72px 52px 22px 22px; } .shortcut-card .destination-icon { top:18px; left:22px; font-size:30px; } }
+@media(max-width:600px) { .home-lead { font-size:15px; line-height:1.55; margin-bottom:0; } .home-head { margin-bottom:18px; } .trust-under { flex-direction:column; } }
+@media(forced-colors:active) { .shortcut-card { border:1px solid CanvasText; } }
