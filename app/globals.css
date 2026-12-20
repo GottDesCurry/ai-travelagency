@@ -591,3 +591,22 @@ h1,h2,.hero .hero-title,.planner-sidebar h3,.destination h3 { font-family:var(--
 @media(max-width:800px) { .shortcut-grid { grid-template-columns:1fr; gap:14px; } .shortcut-card { min-height:0; padding:72px 52px 22px 22px; } .shortcut-card .destination-icon { top:18px; left:22px; font-size:30px; } }
 @media(max-width:600px) { .home-lead { font-size:15px; line-height:1.55; margin-bottom:0; } .home-head { margin-bottom:18px; } .trust-under { flex-direction:column; } }
 @media(forced-colors:active) { .shortcut-card { border:1px solid CanvasText; } }
+/* Start page colour (2026-12-20): a sky picture next to the head on wide screens, warm card palettes instead of all blue. */
+.home-top { display:grid; grid-template-columns:minmax(0,1fr) minmax(280px,36%); gap:44px; align-items:center; margin-bottom:34px; }
+.home-top .home-head { margin:0; }
+.home-visual { position:relative; aspect-ratio:16/10; border-radius:24px; overflow:hidden; border:1px solid #ffd19a33; box-shadow:0 30px 80px #00000080,0 0 60px #ff9a5722; }
+.home-visual-sky { object-fit:cover; }
+.home-visual-sun { position:absolute; inset:0; background:radial-gradient(circle at 80% 86%,#ffd9a0 0,#ffb36bcc 7%,#ff9a5755 22%,transparent 46%),linear-gradient(180deg,transparent 35%,#ff8f5a40 100%); mix-blend-mode:screen; }
+.home-visual-plane { position:absolute; width:86%; height:auto; left:6%; top:20%; filter:drop-shadow(0 18px 24px #02102a88); animation:home-float 7s ease-in-out infinite; }
+@keyframes home-float { 50% { transform:translateY(-9px) rotate(-.6deg); } }
+@media(prefers-reduced-motion:reduce) { .home-visual-plane { animation:none; } }
+@media(max-width:1000px) { .home-top { grid-template-columns:1fr; } .home-visual { display:none; } }
+@media(max-width:600px) { .home-top { margin-bottom:18px; } }
+.destination.dest-coast,.shortcut-card.dest-coast { background:radial-gradient(circle at 86% 14%,#ffc46b66 0,#ff9a5722 22%,transparent 46%),linear-gradient(165deg,#3b2c3c 0%,#13203a 58%,#0b1a32 100%); border-color:#ffc46b40; }
+.destination.dest-city,.shortcut-card.dest-city { background:radial-gradient(circle at 86% 14%,#ff7d9a55 0,#c5539a22 24%,transparent 48%),linear-gradient(165deg,#3a2341 0%,#17193a 58%,#0b1a32 100%); border-color:#ff8fae40; }
+.destination.dest-nature,.shortcut-card.dest-nature { background:radial-gradient(circle at 86% 14%,#55f0c255 0,#2fb6a822 24%,transparent 48%),linear-gradient(165deg,#103a3e 0%,#0e2338 58%,#0b1a32 100%); border-color:#6ff0c840; }
+.dest-coast .destination-icon { color:#ffc46b; } .dest-city .destination-icon { color:#ff9ab3; } .dest-nature .destination-icon { color:#7ff3cf; }
+.destination.dest-coast:hover,.shortcut-card.dest-coast:hover { border-color:#ffc46b99; }
+.destination.dest-city:hover,.shortcut-card.dest-city:hover { border-color:#ff9ab399; }
+.destination.dest-nature:hover,.shortcut-card.dest-nature:hover { border-color:#7ff3cf99; }
+.destination:before { border-color:#ffffff1f; }
