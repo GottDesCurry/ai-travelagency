@@ -1,7 +1,7 @@
 import { isoDuration, record, type FlightLeg, type FlightOffer } from './flight-offers'
 import { localAirportTime } from './airport-time'
 import { cachedAviasalesLink, type AviasalesQuery, type TravelpayoutsConfig } from './affiliate'
-import { changesAirport } from './aviasales-itinerary'
+import { changesAirport, linkAirports } from './aviasales-itinerary'
 
 // Travelpayouts APIs (free with a partner account):
 // - Aviasales Data API v3 «prices_for_dates»: cheapest prices that Aviasales users found in
@@ -87,14 +87,16 @@ const airportCode = (value: unknown) => typeof value === 'string' && /^[A-Z]{3}$
 // offset), total travel time and number of stops, but not the connecting flights: the leg has a
 // single entry from departure to arrival and the stop count. The arrival is departure plus travel
 // time, shown in the arrival airport's own time zone; without a known time zone it is dropped.
-function cachedLeg(from: string, to: string, departureAt: unknown, duration: unknown, stops: number, airline: string): FlightLeg | null {
+function cachedLeg(from: string, to: string, departureAt: unknown, duration: unknown, stops: number, airline: string, airports?: string[]): FlightLeg | null {
   const travel = minutes(duration)
   const start = typeof departureAt === 'string' ? Date.parse(departureAt) : NaN
   if (!travel || !Number.isFinite(start) || typeof departureAt !== 'string' || !/(?:Z|[+-]\d{2}:?\d{2})$/.test(departureAt)) return null
   const departure = localAirportTime(start, from), arrival = localAirportTime(start + travel * 60000, to)
   if (!departure || !arrival) return null
   const ends = { departure: { iataCode: from, at: departure }, arrival: { iataCode: to, at: arrival } }
-  return { duration: isoDuration(travel * 60), stops, ...ends, airline: airline || 'Unbekannt', airlineCode: airline, segments: [{ ...ends, airlineCode: airline }] }
+  // The link's airport chain names the connecting airports; used only when it fits this leg exactly.
+  const stopovers = stops > 0 && airports && airports.length === stops + 2 && airports[0] === from && airports[airports.length - 1] === to ? airports.slice(1, -1) : undefined
+  return { duration: isoDuration(travel * 60), stops, ...ends, airline: airline || 'Unbekannt', airlineCode: airline, segments: [{ ...ends, airlineCode: airline }], ...(stopovers ? { stopovers } : {}) }
 }
 
 /**
@@ -121,9 +123,10 @@ export function cachedFlightOffers(payload: unknown, query: AviasalesQuery, mark
     // response does not say which one, so such offers are left out rather than guessed.
     if (!from || !to || (query.returnDate && (from !== query.origin || to !== query.destination))) continue
     const airline = typeof item.airline === 'string' && /^[A-Z0-9]{2}$/.test(item.airline) ? item.airline : ''
-    const outbound = cachedLeg(from, to, item.departure_at, item.duration_to ?? (query.returnDate ? undefined : item.duration), transfers, airline)
+    const chain = linkAirports(item.link)
+    const outbound = cachedLeg(from, to, item.departure_at, item.duration_to ?? (query.returnDate ? undefined : item.duration), transfers, airline, chain?.[0])
     const returnTransfers = count(item.return_transfers)
-    const inbound = query.returnDate ? (returnTransfers === null ? null : cachedLeg(to, from, item.return_at, item.duration_back, returnTransfers, airline)) : null
+    const inbound = query.returnDate ? (returnTransfers === null ? null : cachedLeg(to, from, item.return_at, item.duration_back, returnTransfers, airline, chain?.[1])) : null
     if (!outbound || (query.returnDate && !inbound)) continue
     if (changesAirport(item.link, transfers, item.return_transfers)) continue
     const link = cachedAviasalesLink(item.link, marker)

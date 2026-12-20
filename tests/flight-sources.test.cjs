@@ -160,3 +160,13 @@ test('cached offers that need an airport change on your own (London Gatwick → 
  assert.deepEqual(tp.cachedFlightOffers({success:true,data:[self,fair]},query,'1').map(o=>o.price),[120])
  assert.deepEqual(tp.normalizeCachedPrices({success:true,data:[self,fair]},query,'1').map(o=>o.price),[120])
 })
+
+test('cached offers name the connecting airport from the Aviasales link, only when it fits the leg',()=>{
+ const query={origin:'ZRH',destination:'ATH',date:'2027-01-15',returnDate:'2027-01-18',adults:1}
+ const rt=row({destination:'ATH',destination_airport:'ATH',transfers:1,return_transfers:0,duration_to:300,return_at:'2027-01-18T20:00:00+02:00',duration_back:200,link:'/search/ZRH1501ATH18011?t=LX17993895001799395800000300ZRHMUCATH17996694001799675400000200ATHZRH_abc_420'})
+ const [offer]=tp.cachedFlightOffers({success:true,data:[rt]},query,'1')
+ assert.deepEqual(offer.outboundLeg.stopovers,['MUC']);assert.equal(offer.returnLeg.stopovers,undefined);assert.ok(offers.isFlightOffer(offer))
+ const [noChain]=tp.cachedFlightOffers({success:true,data:[{...rt,link:'/search/ZRH1501ATH18011'}]},query,'1')
+ assert.equal(noChain.outboundLeg.stopovers,undefined)
+ assert.equal(offers.isFlightOffer({...offer,outboundLeg:{...offer.outboundLeg,stopovers:['<b>']}}),false)
+})

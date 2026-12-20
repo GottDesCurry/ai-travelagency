@@ -12,6 +12,8 @@ export interface FlightLeg {
   airlineCode: string
   airlineLogo?: string
   segments: FlightSegment[]
+  /** Connecting airports when the provider names them but not the single flights (Aviasales cache). */
+  stopovers?: string[]
 }
 export interface FlightOffer {
   id: string
@@ -146,7 +148,7 @@ export function linkHost(value: string): string {
 }
 function isFlightLeg(value: unknown): value is FlightLeg {
   const leg = record(value)
-  return typeof leg.duration === 'string' && isNonNegativeInteger(leg.stops) && !!airport(leg.departure) && !!airport(leg.arrival) && typeof leg.airline === 'string' && typeof leg.airlineCode === 'string' && (leg.airlineLogo === undefined || httpsBookingLink(leg.airlineLogo) !== undefined) && Array.isArray(leg.segments) && leg.segments.length > 0 && leg.segments.every((segment: unknown) => {
+  return typeof leg.duration === 'string' && isNonNegativeInteger(leg.stops) && !!airport(leg.departure) && !!airport(leg.arrival) && typeof leg.airline === 'string' && typeof leg.airlineCode === 'string' && (leg.airlineLogo === undefined || httpsBookingLink(leg.airlineLogo) !== undefined) && (leg.stopovers === undefined || (Array.isArray(leg.stopovers) && leg.stopovers.every((stop: unknown) => typeof stop === 'string' && /^[A-Z]{3}$/.test(stop)))) && Array.isArray(leg.segments) && leg.segments.length > 0 && leg.segments.every((segment: unknown) => {
     const item = record(segment)
     return !!airport(item.departure) && !!airport(item.arrival) && typeof item.airlineCode === 'string'
   })
