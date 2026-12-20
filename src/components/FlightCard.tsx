@@ -35,7 +35,7 @@ function Leg({ leg, label }: { leg: FlightLeg; label: string }) {
   const missing = t('card.noDate')
   const shift = dayShift(leg.departure.at, leg.arrival.at)
   const duration = readableDuration(leg.duration, t('unit.hours'), t('unit.minutes'))
-  const stopovers = leg.segments.slice(0, -1).map(segment => segment.arrival.iataCode)
+  const stopovers = leg.segments.length > 1 ? leg.segments.slice(0, -1).map(segment => segment.arrival.iataCode) : leg.stopovers ?? []
   return <section className="flight-leg" aria-label={`${label}: ${leg.departure.iataCode} → ${leg.arrival.iataCode}`}>
     <p className="leg-head"><span className="leg-label">{label}</span><span>{day(leg.departure.at, format, missing)}</span></p>
     <div className="leg-row">
