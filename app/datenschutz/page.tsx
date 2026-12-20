@@ -1,7 +1,8 @@
 import { BRAND } from '@/lib/brand'
+import { pageMetadata } from '@/lib/page-metadata'
 import { GermanOnlyNotice, LegalMarkdown } from '@/components/LegalText'
 
-export const metadata = { title: `Datenschutz – ${BRAND.name}`, description: `Datenschutzerklärung von ${BRAND.name}: welche Daten bei der Reisesuche anfallen, an wen sie gehen und welche Rechte du nach DSG und DSGVO hast.` }
+export const metadata = pageMetadata('/datenschutz', `Datenschutz – ${BRAND.name}`, `Datenschutzerklärung von ${BRAND.name}: welche Daten bei der Reisesuche anfallen, an wen sie gehen und welche Rechte du nach DSG und DSGVO hast.`)
 
 export default function DatenschutzPage() {
   return (
