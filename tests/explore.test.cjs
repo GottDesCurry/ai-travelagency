@@ -1,10 +1,11 @@
 const test=require('node:test'),assert=require('node:assert/strict'),ts=require('typescript'),fs=require('node:fs'),Module=require('node:module')
 function load(p,deps={}){const m=new Module(p);m.require=name=>deps[name]||require(name);m._compile(ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText,p);return m.exports}
+const aviasalesItinerary=load('src/lib/aviasales-itinerary.ts')
 const offers=load('src/lib/flight-offers.ts'),trip=load('src/lib/trip-search.ts'),affiliate=load('src/lib/affiliate.ts')
 const itinerary=load('src/lib/itinerary.ts',{'./flight-offers':offers,'./trip-search':trip})
 const advisor=load('src/lib/advisor.ts',{'./flight-offers':offers})
 const planner=load('src/lib/trip-planner.ts',{'./flight-offers':offers,'./advisor':advisor,'./itinerary':itinerary,'./trip-search':trip,'./affiliate':affiliate})
-const fallback=load('src/lib/trip-fallback.ts',{'./flight-offers':offers,'./affiliate':affiliate,'./trip-planner':planner})
+const fallback=load('src/lib/trip-fallback.ts',{'./aviasales-itinerary':aviasalesItinerary,'./flight-offers':offers,'./affiliate':affiliate,'./trip-planner':planner})
 const explore=load('src/lib/explore.ts',{'./flight-offers':offers,'./trip-fallback':fallback,'./trip-planner':planner})
 const texts=load('src/lib/i18n-explore.ts')
 const places=[{code:'ZRH',city:'Zürich',country:'Switzerland'},{code:'LIS',city:'Lissabon',country:'Portugal'},{code:'BCN',city:'Barcelona',country:'Spain'},{code:'MLA',city:'Malta',country:'Malta'}]

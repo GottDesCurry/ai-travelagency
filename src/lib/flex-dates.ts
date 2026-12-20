@@ -1,5 +1,6 @@
 import { record } from './flight-offers'
 import { cachedAviasalesLink } from './affiliate'
+import { changesAirport } from './aviasales-itinerary'
 import { validTravelDate } from './trip-search'
 import { daysBetween, shiftDate } from './flight-calendar'
 
@@ -74,6 +75,7 @@ export function flexEntry(raw: unknown, origin: string, destination: string, nig
   if (!sameCode(item, 'origin', origin) || !sameCode(item, 'destination', destination)) return null
   const back = day(item.return_at)
   if (nights === null ? back !== null : back === null || daysBetween(date, back) !== nights) return null
+  if (changesAirport(item.link, transfers, item.return_transfers)) return null
   const link = partnerLink(item.link, marker)
   if (!link) return null
   return {

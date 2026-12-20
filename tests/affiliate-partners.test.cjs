@@ -1,9 +1,10 @@
 const test=require('node:test'),assert=require('node:assert/strict'),ts=require('typescript'),fs=require('node:fs'),Module=require('node:module')
 function load(p,deps={}){const m=new Module(p);m.require=name=>deps[name]||require(name);m._compile(ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText,p);return m.exports}
+const aviasalesItinerary=load('src/lib/aviasales-itinerary.ts')
 const offers=load('src/lib/flight-offers.ts')
 const aff=load('src/lib/affiliate.ts')
 const airportTime=load('src/lib/airport-time.ts',{'../data/airport-timezones.json':require('../src/data/airport-timezones.json')})
-const tp=load('src/lib/travelpayouts.ts',{'./flight-offers':offers,'./affiliate':aff,'./airport-time':airportTime})
+const tp=load('src/lib/travelpayouts.ts',{'./aviasales-itinerary':aviasalesItinerary,'./flight-offers':offers,'./affiliate':aff,'./airport-time':airportTime})
 const viator=load('src/lib/viator.ts',{'./flight-offers':offers})
 const json=(body,status=200)=>({ok:status>=200&&status<300,status,json:async()=>body})
 

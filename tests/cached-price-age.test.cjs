@@ -1,8 +1,9 @@
 const test=require('node:test'),assert=require('node:assert/strict'),ts=require('typescript'),fs=require('node:fs'),Module=require('node:module')
 function load(p,deps={}){const m=new Module(p);m.require=name=>deps[name]||require(name);m._compile(ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText,p);return m.exports}
+const aviasalesItinerary=load('src/lib/aviasales-itinerary.ts')
 const offers=load('src/lib/flight-offers.ts')
 const aff=load('src/lib/affiliate.ts')
-const seo=load('src/lib/seo-routes.ts',{'./flight-offers':offers,'./affiliate':aff})
+const seo=load('src/lib/seo-routes.ts',{'./aviasales-itinerary':aviasalesItinerary,'./flight-offers':offers,'./affiliate':aff})
 
 // Real link shape from the live Travelpayouts API (2026-12-15): search_date = day the price was found.
 const path=day=>`/search/ZRH1101BCN1?t=VY1799660400&search_date=${day}&expected_price_currency=chf&expected_price=39`

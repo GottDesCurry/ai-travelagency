@@ -1,8 +1,9 @@
 const test=require('node:test'),assert=require('node:assert/strict'),ts=require('typescript'),fs=require('node:fs'),Module=require('node:module')
 function load(p,deps={}){const m=new Module(p);m.require=name=>deps[name]||require(name);m._compile(ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText,p);return m.exports}
+const aviasalesItinerary=load('src/lib/aviasales-itinerary.ts')
 const offers=load('src/lib/flight-offers.ts'),aff=load('src/lib/affiliate.ts'),trip=load('src/lib/trip-search.ts')
 const airportTime=load('src/lib/airport-time.ts',{'../data/airport-timezones.json':require('../src/data/airport-timezones.json')})
-const tp=load('src/lib/travelpayouts.ts',{'./flight-offers':offers,'./affiliate':aff,'./airport-time':airportTime})
+const tp=load('src/lib/travelpayouts.ts',{'./aviasales-itinerary':aviasalesItinerary,'./flight-offers':offers,'./affiliate':aff,'./airport-time':airportTime})
 const hotelOffers=load('src/lib/hotel-offers.ts',{'./flight-offers':offers})
 const serp=load('src/lib/serpapi.ts',{'./flight-offers':offers,'./hotel-offers':hotelOffers})
 const deeplinks=load('src/lib/booking-deeplinks.ts'),failures=load('src/lib/provider-errors.ts')
@@ -150,4 +151,12 @@ test('Google Flights baggage notes: only clear statements count, the rest stays 
  assert.deepEqual(page.options[0].baggage,{checked:{included:false}})
  assert.equal(serp.googleFlightsLink('https://www.google.com/travel/flights?hl=en&tfs=abc'),'https://www.google.com/travel/flights?hl=de&tfs=abc','travellers get the German page')
  assert.equal(new URL(serp.googleFlightsUrl({origin:'ZRH',destination:'BER',date:'2027-01-15',adults:1},KEY)).searchParams.get('hl'),'en')
+})
+
+test('cached offers that need an airport change on your own (London Gatwick → Stansted) are left out',()=>{
+ const query={origin:'ZRH',destination:'BGY',date:'2027-01-15',adults:1}
+ const self=row({destination:'BGY',destination_airport:'BGY',price:80,transfers:1,duration_to:600,link:'/search/ZRH1501BGY1?t=U217993895001799395800000600ZRHLGWSTNBGY_abc_80'})
+ const fair=row({destination:'BGY',destination_airport:'BGY',price:120,transfers:1,duration_to:300,link:'/search/ZRH1501BGY1?t=U217993895001799395800000300ZRHLTNBGY_abc_120'})
+ assert.deepEqual(tp.cachedFlightOffers({success:true,data:[self,fair]},query,'1').map(o=>o.price),[120])
+ assert.deepEqual(tp.normalizeCachedPrices({success:true,data:[self,fair]},query,'1').map(o=>o.price),[120])
 })
