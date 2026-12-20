@@ -1,8 +1,9 @@
 const test=require('node:test'),assert=require('node:assert/strict'),ts=require('typescript'),fs=require('node:fs'),Module=require('node:module')
 function load(p,deps={}){const m=new Module(p);m.require=name=>deps[name]||require(name);m._compile(ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText,p);return m.exports}
+const aviasalesItinerary=load('src/lib/aviasales-itinerary.ts')
 const offers=load('src/lib/flight-offers.ts')
 const aff=load('src/lib/affiliate.ts')
-const seo=load('src/lib/seo-routes.ts',{'./flight-offers':offers,'./affiliate':aff})
+const seo=load('src/lib/seo-routes.ts',{'./aviasales-itinerary':aviasalesItinerary,'./flight-offers':offers,'./affiliate':aff})
 const cat=load('src/lib/seo-catalog.ts')
 const texts=load('src/lib/seo-texts.ts')
 const site=load('src/lib/site.ts')
@@ -194,4 +195,10 @@ test('long-haul destinations get no weekend ideas',()=>{
  assert.equal(cat.isLongHaul(cat.destinationBySlug('singapur','de')),true)
  assert.equal(cat.isLongHaul(cat.destinationBySlug('barcelona','de')),false)
  for(const place of cat.SEO_DESTINATIONS)if(['NYC','SIN','TYO','MLE'].includes(place.code))assert.ok(cat.isLongHaul(place),place.code)
+})
+
+test('route prices skip trips with an airport change on your own',()=>{
+ const row=(extra)=>({origin:'ZRH',destination:'BGY',price:40,transfers:1,airline:'U2',departure_at:'2027-01-10T07:00:00+01:00',...extra})
+ const payload={success:true,currency:'chf',data:[row({link:'/search/ZRH1001BGY1?t=U217993895001799395800000600ZRHLGWSTNBGY_abc_40'}),row({price:70,link:'/search/ZRH1001BGY1?t=U217993895001799395800000300ZRHLTNBGY_abc_70'})]}
+ assert.deepEqual(seo.normalizeMonthPrices(payload,'ZRH','BGY','1','2026-12-09').map(p=>p.price),[70])
 })

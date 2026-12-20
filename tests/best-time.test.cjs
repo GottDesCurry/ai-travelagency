@@ -1,8 +1,9 @@
 const test=require('node:test'),assert=require('node:assert/strict'),ts=require('typescript'),fs=require('node:fs'),Module=require('node:module')
 function load(p,deps={}){const m=new Module(p);m.require=name=>deps[name]||require(name);m._compile(ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText,p);return m.exports}
+const aviasalesItinerary=load('src/lib/aviasales-itinerary.ts')
 const offers=load('src/lib/flight-offers.ts'),trip=load('src/lib/trip-search.ts'),affiliate=load('src/lib/affiliate.ts')
 const calendar=load('src/lib/flight-calendar.ts',{'./flight-offers':offers,'./trip-search':trip})
-const flex=load('src/lib/flex-dates.ts',{'./flight-offers':offers,'./trip-search':trip,'./affiliate':affiliate,'./flight-calendar':calendar})
+const flex=load('src/lib/flex-dates.ts',{'./aviasales-itinerary':aviasalesItinerary,'./flight-offers':offers,'./trip-search':trip,'./affiliate':affiliate,'./flight-calendar':calendar})
 const bt=load('src/lib/best-time.ts',{'./flight-offers':offers,'./flex-dates':flex,'./flight-calendar':calendar})
 const entry=(dep,ret,price,extra={})=>({origin:'ZRH',destination:'BCN',origin_airport:'ZRH',destination_airport:'BCN',price,airline:'VY',departure_at:`${dep}T07:00:00+01:00`,...(ret?{return_at:`${ret}T19:00:00+01:00`}:{}),transfers:0,link:'/search/ZRH0101BCN1?t=x',...extra})
 const day=(date,price)=>({date,price,currency:'CHF',transfers:0,airline:'VY',link:'https://www.aviasales.com/search/x?marker=1'})

@@ -1,8 +1,9 @@
 const test=require('node:test'),assert=require('node:assert/strict'),ts=require('typescript'),fs=require('node:fs'),Module=require('node:module')
 function load(p,deps={}){const m=new Module(p);m.require=name=>deps[name]||require(name);m._compile(ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText,p);return m.exports}
+const aviasalesItinerary=load('src/lib/aviasales-itinerary.ts')
 const offers=load('src/lib/flight-offers.ts'),trip=load('src/lib/trip-search.ts'),affiliate=load('src/lib/affiliate.ts')
 const calendar=load('src/lib/flight-calendar.ts',{'./flight-offers':offers,'./trip-search':trip})
-const flex=load('src/lib/flex-dates.ts',{'./flight-offers':offers,'./trip-search':trip,'./affiliate':affiliate,'./flight-calendar':calendar})
+const flex=load('src/lib/flex-dates.ts',{'./aviasales-itinerary':aviasalesItinerary,'./flight-offers':offers,'./trip-search':trip,'./affiliate':affiliate,'./flight-calendar':calendar})
 const entry=(dep,ret,price,extra={})=>({origin:'ZRH',destination:'BCN',origin_airport:'ZRH',destination_airport:'BCN',price,airline:'VY',flight_number:'6201',departure_at:`${dep}T07:00:00+01:00`,...(ret?{return_at:`${ret}T19:00:00+01:00`}:{}),transfers:0,return_transfers:0,link:'/search/ZRH0101BCN1?t=x',...extra})
 
 test('window covers ±3 days from today on and keeps the trip length',()=>{
@@ -38,4 +39,10 @@ test('months: cheapest per month for the searched trip length, past months dropp
  assert.equal(new URL(flex.monthPricesUrl('ZRH','BCN',null)).searchParams.get('min_trip_duration'),null)
  assert.ok(flex.isFlexDatesResult({configured:true,days:[],months,roundTripMonths:true}))
  assert.ok(!flex.isFlexDatesResult({configured:true,days:[{date:'2099-01-01',price:1,currency:'CHF',transfers:0,airline:'',link:'https://example.com'}],months:[],roundTripMonths:false}))
+})
+
+test('flexible dates skip trips with an airport change on your own',()=>{
+ const self=entry('2099-01-02','2099-01-06',20,{link:'/search/ZRH0201BCN1?t=U217993895001799395800000600ZRHLGWSTNBCN17996694001799675400000100BCNZRH_abc_20'})
+ const best=flex.cheapestForDay({success:true,data:[self,entry('2099-01-02','2099-01-06',70)]},'ZRH','BCN','2099-01-02','2099-01-06','1')
+ assert.equal(best.price,70)
 })
