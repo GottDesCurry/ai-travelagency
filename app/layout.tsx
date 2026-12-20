@@ -26,7 +26,7 @@ const notoTamil = Noto_Sans_Tamil({ variable: '--font-tamil', subsets: ['tamil']
 
 // Title and description of the start page; pages without their own title use them too.
 const HOME_TITLE = `${BRAND.name} – Flüge und Hotels vergleichen, Reise mit KI planen`
-const HOME_DESCRIPTION = 'Flüge und Hotels ab der Schweiz aus mehreren Quellen vergleichen, darunter Google Flights und Booking.com. Mit KI-Reiseplaner und Tagesplan. Gebucht wird direkt beim Anbieter.'
+const HOME_DESCRIPTION = 'Flüge und Hotels ab der Schweiz aus mehreren Quellen vergleichen, darunter Google Flights und Booking.com. Mit KI-Reiseplaner. Gebucht wird direkt beim Anbieter.'
 
 export const metadata = {
   metadataBase: new URL(siteUrl()),

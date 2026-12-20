@@ -1,7 +1,7 @@
 import { BRAND } from '@/lib/brand'
 import { GermanOnlyNotice, LegalMarkdown } from '@/components/LegalText'
 
-export const metadata = { title: `AGB – ${BRAND.name}` }
+export const metadata = { title: `AGB – ${BRAND.name}`, description: `Allgemeine Geschäftsbedingungen von ${BRAND.name}: wir vergleichen Angebote, gebucht und bezahlt wird beim jeweiligen Anbieter.` }
 
 export default function AGBPage() {
   return (
