@@ -12,7 +12,7 @@ Die Beta ist live, in 8 Sprachen (DE, EN, FR, IT, ES, NL, SQ, TA). Ein Satz gen�
 |---|---|---|
 | Google Flights / Google Hotels über SerpApi | Flüge und Hotels mit Live-Preisen | live, Gratisplan 250 Suchen/Monat, rationiert (`serpapi-budget.ts`) |
 | RapidAPI «Booking COM» (booking-com15) | Flüge und Hotels | live, Basic-Kontingent bis zur Erneuerung aufgebraucht |
-| Aviasales (Travelpayouts) | Zwischengespeicherte Flugpreise: Wochenenden, Reiseziele nach Budget, flexible Daten, Routenseiten | live, gratis |
+| Aviasales (Travelpayouts) | Zwischengespeicherte Flugpreise: Wochenenden, Reiseziele nach Budget, flexible Daten, Routenseiten | live, gratis; Preise mit Flughafenwechsel auf eigene Faust (z. B. Gatwick → Stansted) werden aus dem Link erkannt und weggelassen, Umsteigeflughafen wird angezeigt (`aviasales-itinerary.ts`) |
 | Viator | Touren und Aktivitäten | live (Partnerlinks) |
 | Travelpayouts-Partner | Mietwagen, Transfer, eSIM, Eintritte, City Pass, Gepäck, Flugverspätung | live (Partnerlinks) |
 | OpenAI (gpt-6-luna) | Reisewunsch lesen, Auswahl, Reiseplaner, Tagesplan, Berater | live |
