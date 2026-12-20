@@ -14,7 +14,7 @@ export default function ImpressumPage() {
         <p>{COMPANY.street}</p>
         <p>{COMPANY.city}, {COMPANY.country}</p>
       </div>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
+      <dl className="grid grid-cols-1 sm:grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 sm:gap-y-2">
         <dt className="font-semibold">Rechtsform</dt><dd>{COMPANY.legalForm}</dd>
         <dt className="font-semibold">UID</dt><dd>{COMPANY.uid}</dd>
         <dt className="font-semibold">Vertretungsberechtigt</dt><dd>{COMPANY.representatives.join(', ')}</dd>

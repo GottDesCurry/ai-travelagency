@@ -965,7 +965,7 @@ test('small phones (320 px): no sideways scrolling in any language, fields do no
   const context=await browser.newContext({viewport:{width:320,height:568},isMobile:true,hasTouch:true,locale})
   await context.addInitScript(()=>sessionStorage.setItem('bookrepeat-flight-intro-v5','seen'))
   const page=await context.newPage()
-  for (const path of ['/','/wochenende','/reiseziele','/meine-reise']) {
+  for (const path of ['/','/wochenende','/reiseziele','/meine-reise','/impressum','/datenschutz','/agb','/hilfe','/kontakt']) {
    await page.goto(path)
    expect(await page.evaluate(()=>document.documentElement.scrollWidth),`${locale} ${path}`).toBeLessThanOrEqual(320)
    const smallFonts=await page.evaluate(()=>[...document.querySelectorAll('input:not([type=checkbox]):not([type=radio]),select,textarea')].filter(el=>el.getBoundingClientRect().width>0&&parseFloat(getComputedStyle(el).fontSize)<16).map(el=>el.id||el.getAttribute('name')||el.tagName))
