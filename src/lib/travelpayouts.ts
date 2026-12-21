@@ -2,6 +2,7 @@ import { isoDuration, record, type FlightLeg, type FlightOffer } from './flight-
 import { localAirportTime } from './airport-time'
 import { cachedAviasalesLink, type AviasalesQuery, type TravelpayoutsConfig } from './affiliate'
 import { changesAirport, linkAirports } from './aviasales-itinerary'
+import { airlineName } from './airline-names'
 
 // Travelpayouts APIs (free with a partner account):
 // - Aviasales Data API v3 «prices_for_dates»: cheapest prices that Aviasales users found in
@@ -96,7 +97,7 @@ function cachedLeg(from: string, to: string, departureAt: unknown, duration: unk
   const ends = { departure: { iataCode: from, at: departure }, arrival: { iataCode: to, at: arrival } }
   // The link's airport chain names the connecting airports; used only when it fits this leg exactly.
   const stopovers = stops > 0 && airports && airports.length === stops + 2 && airports[0] === from && airports[airports.length - 1] === to ? airports.slice(1, -1) : undefined
-  return { duration: isoDuration(travel * 60), stops, ...ends, airline: airline || 'Unbekannt', airlineCode: airline, segments: [{ ...ends, airlineCode: airline }], ...(stopovers ? { stopovers } : {}) }
+  return { duration: isoDuration(travel * 60), stops, ...ends, airline: airline ? airlineName(airline) : 'Unbekannt', airlineCode: airline, segments: [{ ...ends, airlineCode: airline }], ...(stopovers ? { stopovers } : {}) }
 }
 
 /**
