@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { record } from '@/lib/flight-offers'
 import { partnerSite } from '@/lib/affiliate'
+import { airlineName } from '@/lib/airline-names'
 import { isCachedFlightPrice, type CachedFlightPrice } from '@/lib/travelpayouts'
 import { useI18n } from './I18nProvider'
 
@@ -40,7 +41,7 @@ export default function FlightDeals({ trip }: { trip: DealsTrip }) {
         {data.deals.map(deal => <li key={deal.link}>
           <div>
             <p className="offer-price">{t('deals.from', { amount: money(deal.price, deal.currency) })}</p>
-            <p className="price-note">{[deal.airline, deal.transfers === 0 ? t('deals.direct') : t('deals.stops', { n: deal.transfers })].filter(Boolean).join(' · ')}</p>
+            <p className="price-note">{[deal.airline ? airlineName(deal.airline) : '', deal.transfers === 0 ? t('deals.direct') : t('deals.stops', { n: deal.transfers })].filter(Boolean).join(' · ')}</p>
           </div>
           <a href={deal.link} target="_blank" rel="sponsored noopener noreferrer" className="secondary-button">{t('deals.view')}</a>
         </li>)}

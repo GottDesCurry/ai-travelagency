@@ -1,9 +1,10 @@
 const test=require('node:test'),assert=require('node:assert/strict'),ts=require('typescript'),fs=require('node:fs'),Module=require('node:module')
 function load(p,deps={}){const m=new Module(p);m.require=name=>deps[name]||require(name);m._compile(ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText,p);return m.exports}
 const aviasalesItinerary=load('src/lib/aviasales-itinerary.ts')
+const airlineNames=load('src/lib/airline-names.ts')
 const offers=load('src/lib/flight-offers.ts'),aff=load('src/lib/affiliate.ts'),trip=load('src/lib/trip-search.ts')
 const airportTime=load('src/lib/airport-time.ts',{'../data/airport-timezones.json':require('../src/data/airport-timezones.json')})
-const tp=load('src/lib/travelpayouts.ts',{'./aviasales-itinerary':aviasalesItinerary,'./flight-offers':offers,'./affiliate':aff,'./airport-time':airportTime})
+const tp=load('src/lib/travelpayouts.ts',{'./aviasales-itinerary':aviasalesItinerary,'./airline-names':airlineNames,'./flight-offers':offers,'./affiliate':aff,'./airport-time':airportTime})
 const hotelOffers=load('src/lib/hotel-offers.ts',{'./flight-offers':offers})
 const serp=load('src/lib/serpapi.ts',{'./flight-offers':offers,'./hotel-offers':hotelOffers})
 const deeplinks=load('src/lib/booking-deeplinks.ts'),failures=load('src/lib/provider-errors.ts')
@@ -169,4 +170,11 @@ test('cached offers name the connecting airport from the Aviasales link, only wh
  const [noChain]=tp.cachedFlightOffers({success:true,data:[{...rt,link:'/search/ZRH1501ATH18011'}]},query,'1')
  assert.equal(noChain.outboundLeg.stopovers,undefined)
  assert.equal(offers.isFlightOffer({...offer,outboundLeg:{...offer.outboundLeg,stopovers:['<b>']}}),false)
+})
+
+test('cached Aviasales offers show the airline name, keep the code',()=>{
+  assert.equal(airlineNames.airlineName('U2'),'easyJet')
+  assert.equal(airlineNames.airlineName('ZZ'),'ZZ')
+  const [offer]=tp.cachedFlightOffers({success:true,data:[row()]},{origin:'ZRH',destination:'JFK',date:'2027-01-15',adults:1},'1')
+  assert.equal(offer.airline,'Swiss');assert.equal(offer.airlineCode,'LX');assert.equal(offer.outboundLeg.airline,'Swiss')
 })

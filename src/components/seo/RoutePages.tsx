@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import LivePrice from '@/components/LivePrice'
 import RoundTripCheck from '@/components/RoundTripCheck'
+import { airlineName } from '@/lib/airline-names'
 import { BRAND } from '@/lib/brand'
 import { SHARE_IMAGE } from '@/lib/share-image'
 import { cityName, countryName, DEST_BASE, destinationPath, relatedRoutes, routeBySlug, routePath, searchHref, SEO_BASE, SEO_LANGS, SEO_ORIGINS, SEO_ROUTES, slugify, type SeoLang, type SeoRoute } from '@/lib/seo-catalog'
@@ -93,7 +94,7 @@ export async function RouteLanding({ lang, params }: { lang: SeoLang } & RoutePa
         <table className="route-table">
           <thead><tr><th scope="col">{text.thDeparture}</th><th scope="col">{text.thStops}</th><th scope="col">{text.thAirline}</th><th scope="col">{text.thPrice}</th><th scope="col"><span className="sr-only">{text.thLink}</span></th></tr></thead>
           <tbody>{days.map(price => <tr key={price.date}>
-            <td>{dayLabel(price.date, format)}</td><td>{text.stops(price.transfers)}</td><td>{price.airline || '–'}</td><td><LivePrice compact origin={route.origin.code} destination={route.destination.code} date={price.date}/></td>
+            <td>{dayLabel(price.date, format)}</td><td>{text.stops(price.transfers)}</td><td>{price.airline ? airlineName(price.airline) : '–'}</td><td><LivePrice compact origin={route.origin.code} destination={route.destination.code} date={price.date}/></td>
             <td><a href={price.link} target="_blank" rel="sponsored noopener noreferrer" className="text-link">{text.viewAviasales}</a></td>
           </tr>)}</tbody>
         </table>
