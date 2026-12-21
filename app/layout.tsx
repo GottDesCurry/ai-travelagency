@@ -42,11 +42,11 @@ export const metadata = {
     images: [SHARE_IMAGE],
   } satisfies Partial<Metadata['openGraph']>,
   twitter: { card: 'summary_large_image', images: [SHARE_IMAGE.url] },
-  appleWebApp: { capable: true, title: BRAND.name, statusBarStyle: 'black-translucent' },
+  appleWebApp: { capable: true, title: BRAND.name, statusBarStyle: 'default' },
   icons: { icon: [{ url: '/icons/icon-192.png', type: 'image/png', sizes: '192x192' }], apple: '/icons/apple-touch-icon.png' }
 } satisfies Metadata
 
-export const viewport: Viewport = { themeColor: '#050c1c' }
+export const viewport: Viewport = { themeColor: '#f4f7fb' }
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const requestHeaders = await headers()
