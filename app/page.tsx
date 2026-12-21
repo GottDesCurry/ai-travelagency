@@ -395,16 +395,16 @@ export default function Home() {
 
   return <>
     <section id="reise-suche" className="section-wrap search-first" aria-labelledby="search-title">
+      <div className="home-band" aria-hidden="true">
+        <Image src="/visuals/cloudscape-blue.webp" alt="" fill sizes="100vw" className="home-band-sky"/>
+        <div className="home-band-shade"/>
+      </div>
       <div className="home-top">
         <div className="home-head">
           <h1 id="search-title" tabIndex={-1}>{t('search.title')}</h1>
           <p className="home-lead">{t('search.subtitle')}</p>
         </div>
-        <div className="home-visual" aria-hidden="true">
-          <Image src="/visuals/cloudscape-blue.webp" alt="" fill sizes="(max-width: 1000px) 0px, 34vw" className="home-visual-sky"/>
-          <div className="home-visual-sun"/>
-          <Image src="/visuals/aircraft-blue.webp" alt="" width={1774} height={887} sizes="(max-width: 1000px) 0px, 30vw" className="home-visual-plane"/>
-        </div>
+        <Image src="/visuals/aircraft-blue.webp" alt="" aria-hidden="true" width={1774} height={887} sizes="(max-width: 1000px) 0px, 30vw" className="home-plane"/>
       </div>
       <ServiceNotice/>
       <div className="planner-card planner-grid home-card">

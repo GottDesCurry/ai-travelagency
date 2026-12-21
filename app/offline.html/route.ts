@@ -9,15 +9,15 @@ const PAGE = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#050c1c">
+<meta name="theme-color" content="#f4f7fb">
 <title>Offline – ${BRAND.name}</title>
 <style>
-  body { margin:0; min-height:100vh; display:grid; place-items:center; background:#050c1c; color:#edf6ff; font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif; }
+  body { margin:0; min-height:100vh; display:grid; place-items:center; background:#f4f7fb; color:#0f1b2d; font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif; }
   main { max-width:520px; padding:32px 24px; }
   .mark { display:inline-grid; place-items:center; width:44px; height:44px; border-radius:12px; background:linear-gradient(145deg,#8deaff,#4478ff); color:#04162e; font-weight:700; font-size:30px; }
   h1 { font-size:28px; margin:22px 0 10px; }
-  p { color:#abc0d8; line-height:1.6; }
-  a { display:inline-block; margin-top:14px; padding:13px 20px; border-radius:12px; background:linear-gradient(135deg,#79e6ff,#4276ff); color:#04162e; font-weight:600; text-decoration:none; }
+  p { color:#4f6178; line-height:1.6; }
+  a { display:inline-block; margin-top:14px; padding:13px 20px; border-radius:12px; background:#1d4fd8; color:#ffffff; font-weight:600; text-decoration:none; }
 </style>
 </head>
 <body>

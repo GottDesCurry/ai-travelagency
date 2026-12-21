@@ -12,6 +12,7 @@ export interface HelpMessages {
   quick: readonly string[]
   faq: readonly FaqEntry[]
   toContact: string
+  moreQuestions: string
   contactTitle: string
   contactIntro: string
   contactButton: string
@@ -46,6 +47,7 @@ const de: HelpMessages = {
     ['Was ist mit Ferienwohnungen, Kindern und Direktzahlung?', 'Diese Funktionen gibt es noch nicht. Die Suche ist derzeit für Erwachsene ausgelegt.'],
     ['Wer hilft nach einer Buchung?', 'Der Anbieter, bei dem du gebucht hast. Seine Kontaktdaten stehen in der Buchungsbestätigung. Feedback zu dieser Website kannst du über unsere Kontaktseite senden.'],
   ],
+  moreQuestions: 'Weitere Fragen ({n})',
   toContact: 'Kontakt und Fehler melden',
   contactTitle: 'Kontakt',
   contactIntro: 'Fragen, Feedback oder Partneranfragen kannst du per E-Mail an uns richten.',
@@ -81,6 +83,7 @@ const en: HelpMessages = {
     ['What about holiday rentals, children and direct payment?', 'These features are not available yet. The search is currently designed for adults.'],
     ['Who helps after a booking?', 'The provider you booked with. Their contact details are in your booking confirmation. You can send feedback about this website through our contact page.'],
   ],
+  moreQuestions: 'More questions ({n})',
   toContact: 'Contact and report a problem',
   contactTitle: 'Contact',
   contactIntro: 'You can send us questions, feedback or partnership requests by email.',
@@ -116,6 +119,7 @@ const nl: HelpMessages = {
     ['En vakantiewoningen, kinderen en directe betaling?', 'Die functies zijn er nog niet. Het zoeken is momenteel bedoeld voor volwassenen.'],
     ['Wie helpt na een boeking?', 'De aanbieder bij wie je hebt geboekt. Zijn contactgegevens staan in je boekingsbevestiging. Feedback over deze website kun je via onze contactpagina sturen.'],
   ],
+  moreQuestions: 'Meer vragen ({n})',
   toContact: 'Contact en probleem melden',
   contactTitle: 'Contact',
   contactIntro: 'Vragen, feedback of partnerverzoeken kun je per e-mail naar ons sturen.',
@@ -151,6 +155,7 @@ const fr: HelpMessages = {
     ['Et les locations de vacances, les enfants et le paiement direct ?', 'Ces fonctions n’existent pas encore. La recherche est actuellement conçue pour les adultes.'],
     ['Qui m’aide après une réservation ?', 'Le prestataire chez qui tu as réservé. Ses coordonnées figurent dans ta confirmation de réservation. Tu peux envoyer tes remarques sur ce site via notre page de contact.'],
   ],
+  moreQuestions: 'Autres questions ({n})',
   toContact: 'Contact et signaler un problème',
   contactTitle: 'Contact',
   contactIntro: 'Tu peux nous envoyer tes questions, remarques ou demandes de partenariat par e-mail.',
@@ -186,6 +191,7 @@ const it: HelpMessages = {
     ['E case vacanza, bambini e pagamento diretto?', 'Queste funzioni non esistono ancora. La ricerca è pensata al momento per adulti.'],
     ['Chi mi aiuta dopo una prenotazione?', 'Il fornitore presso cui hai prenotato. I suoi contatti sono nella conferma di prenotazione. Puoi inviarci un feedback su questo sito dalla nostra pagina contatti.'],
   ],
+  moreQuestions: 'Altre domande ({n})',
   toContact: 'Contatti e segnala un problema',
   contactTitle: 'Contatti',
   contactIntro: 'Puoi inviarci domande, feedback o richieste di partnership via e-mail.',
@@ -221,6 +227,7 @@ const es: HelpMessages = {
     ['¿Y los alquileres vacacionales, los niños y el pago directo?', 'Estas funciones aún no existen. Por ahora la búsqueda está pensada para adultos.'],
     ['¿Quién me ayuda después de reservar?', 'El proveedor con el que reservaste. Sus datos de contacto están en tu confirmación de reserva. Puedes enviarnos comentarios sobre esta web desde nuestra página de contacto.'],
   ],
+  moreQuestions: 'Más preguntas ({n})',
   toContact: 'Contacto y avisar de un problema',
   contactTitle: 'Contacto',
   contactIntro: 'Puedes enviarnos preguntas, comentarios o propuestas de colaboración por correo electrónico.',
@@ -256,6 +263,7 @@ const sq: HelpMessages = {
     ['Po apartamentet e pushimeve, fëmijët dhe pagesa direkte?', 'Këto funksione nuk ekzistojnë ende. Kërkimi tani për tani është menduar për të rritur.'],
     ['Kush më ndihmon pas rezervimit?', 'Ofruesi te i cili ke rezervuar. Të dhënat e tij të kontaktit janë në konfirmimin e rezervimit. Mendimet për këtë faqe mund t’i dërgosh nga faqja jonë e kontaktit.'],
   ],
+  moreQuestions: 'Pyetje të tjera ({n})',
   toContact: 'Kontakt dhe raporto një problem',
   contactTitle: 'Kontakt',
   contactIntro: 'Pyetje, mendime ose kërkesa për partneritet mund të na i dërgosh me e-mail.',
@@ -291,6 +299,7 @@ const ta: HelpMessages = {
     ['விடுமுறை வீடுகள், குழந்தைகள், நேரடிக் கட்டணம் பற்றி என்ன?', 'இந்த வசதிகள் இன்னும் இல்லை. தற்போது தேடல் பெரியவர்களுக்காக வடிவமைக்கப்பட்டுள்ளது.'],
     ['முன்பதிவுக்குப் பிறகு யார் உதவுவார்?', 'நீங்கள் முன்பதிவு செய்த வழங்குநர். அவரது தொடர்பு விவரங்கள் முன்பதிவு உறுதிப்படுத்தலில் உள்ளன. இந்த இணையதளம் பற்றிய கருத்துகளை எங்கள் தொடர்புப் பக்கம் வழியாக அனுப்பலாம்.'],
   ],
+  moreQuestions: 'மேலும் கேள்விகள் ({n})',
   toContact: 'தொடர்பு மற்றும் பிழையைப் புகாரளி',
   contactTitle: 'தொடர்பு',
   contactIntro: 'கேள்விகள், கருத்துகள் அல்லது கூட்டாண்மைக் கோரிக்கைகளை மின்னஞ்சல் மூலம் அனுப்பலாம்.',
