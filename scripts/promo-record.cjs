@@ -52,8 +52,8 @@ async function run(browser, name, fn) {
 }
 
 ;(async () => {
-  const browser = await chromium.launch()
-  const only = (process.env.ONLY || 'weekend,planner,search').split(',')
+  const browser = await chromium.launch({ args: ['--lang=de-CH'] })
+  const only = (process.env.ONLY || 'weekend,planner,search,january').split(',')
 
   if (only.includes('weekend')) await run(browser, 'weekend', async (page, rec) => {
     await page.goto(`${BASE}/wochenende`, { waitUntil: 'networkidle' }); await prep(page); await page.waitForTimeout(800)
@@ -99,13 +99,13 @@ async function run(browser, name, fn) {
     await text(page, 'section[aria-labelledby=trip-planner-title]', 'planner-package')
   })
 
-  if (only.includes('search')) await run(browser, 'search', async (page, rec) => {
+  const searchFlow = (dest, dep, ret, tag) => async (page, rec) => {
     await page.goto(BASE, { waitUntil: 'networkidle' }); await prep(page); await page.waitForTimeout(800)
     await hold(rec, 'home', 2)
     await typeIn(page, rec, page.locator('#origin'), 'Zürich', 'typing')
-    await typeIn(page, rec, page.locator('#destination'), 'Barcelona', 'typing')
-    await page.locator('#departure-date').fill(process.env.DEP || '2027-02-12'); await hold(rec, 'dates')
-    await page.locator('#return-date').fill(process.env.RET || '2027-02-15')
+    await typeIn(page, rec, page.locator('#destination'), dest, 'typing')
+    await page.locator('#departure-date').fill(dep); await hold(rec, 'dates')
+    await page.locator('#return-date').fill(ret)
     await page.locator('#adults').fill('1'); await hold(rec, 'filled', 2)
     await page.getByRole('button', { name: 'Suche starten' }).click(); await page.waitForTimeout(800); await hold(rec, 'loading')
     await page.waitForTimeout(3000); await hold(rec, 'loading2')
@@ -118,8 +118,10 @@ async function run(browser, name, fn) {
     const hotels = page.locator('#hotels-title')
     if (await hotels.count()) { await scrollTo(page, rec, hotels, 'to-hotels', 70); await hold(rec, 'hotels', 2); await scroll(page, rec, 900, 'hotels-scroll') }
     await hold(rec, 'end')
-    await text(page, 'main', 'search')
-  })
+    await text(page, 'main', tag)
+  }
+  if (only.includes('search')) await run(browser, 'search', searchFlow('Barcelona', '2027-02-12', '2027-02-15', 'search'))
+  if (only.includes('january')) await run(browser, 'january', searchFlow('Barcelona', '2027-01-22', '2027-01-24', 'january'))
 
   await browser.close()
   fs.writeFileSync(`${OUT}/log.txt`, log.join('\n'))
