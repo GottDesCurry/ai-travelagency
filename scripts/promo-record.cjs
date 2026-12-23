@@ -68,7 +68,7 @@ async function run(browser, name, fn) {
     const ist = page.locator('.weekend-card', { hasText: 'Istanbul' })
     await scrollTo(page, rec, ist, 'to-ist', 140)
     await hold(rec, 'ist', 2)
-    await ist.getByRole('button', { name: /Live-Preis/ }).click(); await page.waitForTimeout(900)
+    await ist.getByRole('button', { name: /Live-Preis/ }).click(); await hold(rec, 'ist-loading'); await ist.locator('.live-price-amount').waitFor({ timeout: 45000 }).catch(() => note('no live price')); await page.waitForTimeout(500)
     await hold(rec, 'ist-price', 3)
     await scroll(page, rec, 1300, 'scroll')
     await hold(rec, 'end')
