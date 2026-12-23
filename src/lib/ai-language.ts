@@ -8,6 +8,8 @@ const AI_LANGUAGE: Record<Locale, string> = {
   it: 'auf Italienisch',
   es: 'auf Spanisch',
   nl: 'auf Niederländisch',
+  sq: 'auf Albanisch (Standardalbanisch)',
+  ta: 'auf Tamilisch (in tamilischer Schrift, Ortsnamen und Airline-Namen dürfen in lateinischer Schrift bleiben)',
 }
 export function aiLanguage(locale: Locale): string { return AI_LANGUAGE[locale] }
 /** Reads an optional `language` field from a request body; anything unknown falls back to German. */

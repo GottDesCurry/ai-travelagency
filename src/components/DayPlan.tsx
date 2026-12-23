@@ -4,6 +4,7 @@ import { requestJson } from '@/lib/search-client'
 import { useI18n } from './I18nProvider'
 import { localizeError } from '@/lib/error-i18n'
 import { INTERESTS, MAX_PLAN_DAYS, isItinerary, planDays, type Interest, type Itinerary } from '@/lib/itinerary'
+import { displayCity } from '@/lib/display-city'
 
 export default function DayPlan({ destination, date, returnDate, people, onSave, saved = false }: { destination: string; date: string; returnDate: string; people: number; onSave?: (plan: Itinerary) => void; saved?: boolean }) {
   const { t, locale } = useI18n()
@@ -12,6 +13,7 @@ export default function DayPlan({ destination, date, returnDate, people, onSave,
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const active = useRef<AbortController | null>(null)
+  const shownDestination = displayCity(destination, locale)
   const ready = Boolean(destination.trim() && date && returnDate && returnDate > date)
   const toggle = (item: Interest) => setInterests(list => list.includes(item) ? list.filter(value => value !== item) : [...list, item])
 
@@ -31,7 +33,7 @@ export default function DayPlan({ destination, date, returnDate, people, onSave,
   }
 
   return <section className="section-wrap" aria-labelledby="day-plan-title">
-    <div className="section-heading"><div><p className="eyebrow">{t('plan.eyebrow')}</p><h2 id="day-plan-title">{ready ? t('plan.titleFor', { destination }) : t('plan.title')}</h2></div><p>{t('plan.intro')}</p></div>
+    <div className="section-heading"><div><p className="eyebrow">{t('plan.eyebrow')}</p><h2 id="day-plan-title">{ready ? t('plan.titleFor', { destination: shownDestination }) : t('plan.title')}</h2></div><p>{t('plan.intro')}</p></div>
     <div className="planner-card day-plan">
       {!ready && <p className="subtle-note">{t('plan.needTrip', { days: MAX_PLAN_DAYS })}</p>}
       <fieldset className="interest-chips" disabled={loading}>

@@ -1,7 +1,8 @@
 import { BRAND, COMPANY } from '@/lib/brand'
+import { pageMetadata } from '@/lib/page-metadata'
 import { GermanOnlyNotice } from '@/components/LegalText'
 
-export const metadata = { title: `Impressum – ${BRAND.name}` }
+export const metadata = pageMetadata('/impressum', `Impressum – ${BRAND.name}`, `Impressum von ${BRAND.name}: Betreiber, Adresse und Kontakt. Angaben gemäss Schweizer Recht.`)
 
 export default function ImpressumPage() {
   return (
@@ -13,10 +14,7 @@ export default function ImpressumPage() {
         <p>{COMPANY.street}</p>
         <p>{COMPANY.city}, {COMPANY.country}</p>
       </div>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
-        <dt className="font-semibold">Rechtsform</dt><dd>{COMPANY.legalForm}</dd>
-        <dt className="font-semibold">UID</dt><dd>{COMPANY.uid}</dd>
-        <dt className="font-semibold">Vertretungsberechtigt</dt><dd>{COMPANY.representatives.join(', ')}</dd>
+      <dl className="grid grid-cols-1 sm:grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 sm:gap-y-2">
         <dt className="font-semibold">E-Mail</dt><dd><a href={`mailto:${COMPANY.email}`} className="underline">{COMPANY.email}</a></dd>
       </dl>
       <h2 className="text-xl font-semibold">Über diese Website</h2>

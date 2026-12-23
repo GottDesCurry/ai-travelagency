@@ -25,3 +25,9 @@
 - Leaflet (BSD-2) statt Google Maps oder Mapbox: keine Kosten, kein Konto, kein API-Schlüssel. Kacheln von `tile.openstreetmap.org` gemäss Tile Usage Policy (Quellenangabe sichtbar, normaler Browser-Referer, kein Vorladen). Bei viel Verkehr auf einen eigenen oder bezahlten Kachelanbieter wechseln – vorher den Betreiber fragen.
 - Standorte nur aus Anbieterdaten, nie geschätzt oder per Geocoding ergänzt.
 
+
+## 2026-12-16 – Weitere Travelpayouts-Programme: nur Go City eingebaut
+
+- Booking.com und Agoda sind bei Travelpayouts gesperrt, bis die Seite drei Monate in Folge mindestens 1000 Besucher pro Monat hat. Danach erneut einreichen.
+- Neu: **Go City** (City Pass, 3.4–6 %, Cookie 90 Tage), nur in den 24 Städten, in denen Go City einen Pass verkauft (Liste von gocity.com/en, Stand 16.12.2026). Link direkt auf die Pass-Seite der Stadt, keine Preise bei uns.
+- Bewusst nicht eingebaut, weil sie nur bestehende Karten doppeln oder wenig bringen: Klook, KKday, WeGoTrip (Viator und Tiqets decken Aktivitäten ab), Welcome Pickups, GetTransfer, intui.travel (Kiwitaxi), Localrent, GetRentacar, QEEQ, BikesBooking (Economybookings), Yesim, Saily, GigSky, Drimsim (Airalo), Compensair (AirHelp). Kiwi.com nur nach Rückfrage beim Betreiber (Projektregel).

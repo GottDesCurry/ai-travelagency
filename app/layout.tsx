@@ -1,4 +1,3 @@
-// Cleaned AI Reiseplaner Layout (visually refined, type-safe)
 import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import { cookies, headers } from 'next/headers'
@@ -10,32 +9,44 @@ import SiteAnalytics from '@/components/SiteAnalytics'
 import { travelpayoutsDriveScript } from '@/lib/affiliate'
 import { BRAND, COMPANY } from '@/lib/brand'
 import { siteUrl } from '@/lib/site'
-import { seoHubFor } from '@/lib/seo-catalog'
+import { SHARE_IMAGE } from '@/lib/share-image'
+import { jsonLd, siteJsonLd } from '@/lib/ai-visibility'
+import { destinationHubFor, seoHubFor } from '@/lib/seo-catalog'
 import { exploreText } from '@/lib/i18n-explore'
 import { weekendText } from '@/lib/i18n-weekend'
-import { Geist, Geist_Mono } from 'next/font/google'
+import { Bricolage_Grotesque, Geist, Geist_Mono, Noto_Sans_Tamil } from 'next/font/google'
 import './globals.css'
 
 const geistSans = Geist({ variable: '--font-geist-sans', subsets: ['latin'] })
 const geistMono = Geist_Mono({ variable: '--font-geist-mono', subsets: ['latin'] })
+// Display face for page and section headings only; running text stays in Geist.
+const display = Bricolage_Grotesque({ variable: '--font-display', subsets: ['latin', 'latin-ext'], axes: ['opsz', 'wdth'] })
+// Geist has no Tamil glyphs. The browser only downloads this font when Tamil text is on the page.
+const notoTamil = Noto_Sans_Tamil({ variable: '--font-tamil', subsets: ['tamil'], weight: ['400', '500', '600'], preload: false })
+
+// Title and description of the start page; pages without their own title use them too.
+const HOME_TITLE = `${BRAND.name} – Flüge und Hotels vergleichen, Reise mit KI planen`
+const HOME_DESCRIPTION = 'Flüge und Hotels ab der Schweiz aus mehreren Quellen vergleichen, darunter Google Flights und Booking.com. Mit KI-Reiseplaner. Gebucht wird direkt beim Anbieter.'
 
 export const metadata = {
   metadataBase: new URL(siteUrl()),
-  title: `${BRAND.name} – AI Reiseplaner`,
-  description: `${BRAND.name} – Dein smarter KI-gestützter Reiseplaner für Flüge & Hotels`,
+  title: HOME_TITLE,
+  description: HOME_DESCRIPTION,
   keywords: ['Reise', 'Flugsuche', 'Hotelsuche', 'KI', 'AI', 'Travelplanner'],
   openGraph: {
-    title: `${BRAND.name} – AI Reiseplaner`,
-    description: 'Nutze künstliche Intelligenz für optimale Flug- und Hotelangebote.',
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
     url: siteUrl(),
     siteName: BRAND.name,
-    locale: 'de_CH'
+    locale: 'de_CH',
+    images: [SHARE_IMAGE],
   } satisfies Partial<Metadata['openGraph']>,
-  appleWebApp: { capable: true, title: BRAND.name, statusBarStyle: 'black-translucent' },
-  icons: { apple: '/icons/apple-touch-icon.png' }
+  twitter: { card: 'summary_large_image', images: [SHARE_IMAGE.url] },
+  appleWebApp: { capable: true, title: BRAND.name, statusBarStyle: 'default' },
+  icons: { icon: [{ url: '/icons/icon-192.png', type: 'image/png', sizes: '192x192' }], apple: '/icons/apple-touch-icon.png' }
 } satisfies Metadata
 
-export const viewport: Viewport = { themeColor: '#050c1c' }
+export const viewport: Viewport = { themeColor: '#f4f7fb' }
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const requestHeaders = await headers()
@@ -47,7 +58,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang={locale}>
       {drive && <head><script async src={drive} data-cmp-ab="2"/></head>}
-      <body className={`${geistSans.variable} ${geistMono.variable}`}>
+      <body className={`${geistSans.variable} ${geistMono.variable} ${display.variable} ${notoTamil.variable}`}>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(siteJsonLd(siteUrl())) }}/>
         <ServiceWorker/>
         <noscript><p className="notice">{t('noscript')}</p></noscript>
         <I18nProvider locale={locale}><FlightExperience>
@@ -59,15 +71,18 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             <Link href="/#entdecken">{t('nav.discover')}</Link>
             <Link href="/meine-reise">{t('nav.myTrip')}</Link>
             <Link href="/hilfe" className="help-nav">{t('nav.help')}</Link>
+          </nav>
+          <div className="header-tools">
             <span className="beta-label">BETA</span>
             <LanguageSwitcher/>
-          </nav>
+          </div>
         </header>
         <main id="main-content" tabIndex={-1}>{children}</main>
         <footer className="site-footer">
           <div><Link href="/" className="wordmark">{BRAND.wordmark}.</Link><p>{t('footer.tagline')}</p><p>{t('footer.claim')}</p></div>
           <nav aria-label={t('footer.nav')}>
             <Link href={seoHubFor(locale)}>{t('footer.routes')}</Link>
+            <Link href={destinationHubFor(locale)}>{t('footer.destinations')}</Link>
             <Link href="/reiseziele">{exploreText(locale, 'footer')}</Link>
             <Link href="/wochenende">{weekendText(locale, 'footer')}</Link>
             <Link href="/hilfe">{t('footer.help')}</Link>

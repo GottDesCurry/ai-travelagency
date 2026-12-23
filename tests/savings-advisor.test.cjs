@@ -5,7 +5,7 @@ const split=load('src/lib/split-tickets.ts')
 const watch=load('src/lib/price-watch.ts',{'./flight-offers':offers,'./trip-search':trip})
 const advisor=load('src/lib/advisor.ts',{'./flight-offers':offers})
 const failures=load('src/lib/provider-errors.ts')
-const i18n=load('src/lib/i18n.ts',{'./brand':load('src/lib/brand.ts'),'./i18n-site':load('src/lib/i18n-site.ts'),'./i18n-trip':load('src/lib/i18n-trip.ts'),'./i18n-tools':load('src/lib/i18n-tools.ts'),'./i18n-planner':load('src/lib/i18n-planner.ts'),'./locales/fr':load('src/lib/locales/fr.ts',{'../i18n-site':load('src/lib/i18n-site.ts'),'../i18n-planner':load('src/lib/i18n-planner.ts')}),'./locales/it':load('src/lib/locales/it.ts',{'../i18n-site':load('src/lib/i18n-site.ts'),'../i18n-planner':load('src/lib/i18n-planner.ts')}),'./locales/es':load('src/lib/locales/es.ts',{'../i18n-site':load('src/lib/i18n-site.ts'),'../i18n-planner':load('src/lib/i18n-planner.ts')})}),aiLanguage=load('src/lib/ai-language.ts',{'./i18n':i18n})
+const i18n=load('src/lib/i18n.ts',{'./brand':load('src/lib/brand.ts'),'./i18n-site':load('src/lib/i18n-site.ts'),'./i18n-trip':load('src/lib/i18n-trip.ts'),'./i18n-tools':load('src/lib/i18n-tools.ts'),'./i18n-planner':load('src/lib/i18n-planner.ts'),'./locales/fr':load('src/lib/locales/fr.ts',{'../i18n-site':load('src/lib/i18n-site.ts'),'../i18n-planner':load('src/lib/i18n-planner.ts')}),'./locales/it':load('src/lib/locales/it.ts',{'../i18n-site':load('src/lib/i18n-site.ts'),'../i18n-planner':load('src/lib/i18n-planner.ts')}),'./locales/sq':load('src/lib/locales/sq.ts'),'./locales/ta':load('src/lib/locales/ta.ts'),'./locales/es':load('src/lib/locales/es.ts',{'../i18n-site':load('src/lib/i18n-site.ts'),'../i18n-planner':load('src/lib/i18n-planner.ts')})}),aiLanguage=load('src/lib/ai-language.ts',{'./i18n':i18n})
 
 const leg=(from,to,dep,arr)=>({duration:'PT2H',stops:0,departure:{iataCode:from,at:dep},arrival:{iataCode:to,at:arr},airline:'LX',airlineCode:'LX',segments:[{departure:{iataCode:from,at:dep},arrival:{iataCode:to,at:arr},airlineCode:'LX'}]})
 const flight=(id,price,from,to,dep,arr,extra={})=>({id,price,currency:'CHF',duration:'PT2H',stops:0,departure:{iataCode:from,at:dep},arrival:{iataCode:to,at:arr},airline:'LX',airlineCode:'LX',outboundLeg:leg(from,to,dep,arr),...extra})
@@ -62,12 +62,12 @@ test('advisor route sends the destination list, filters the answer and hides AI 
  const previous=process.env.OPENAI_API_KEY
  try {
   delete process.env.OPENAI_API_KEY
-  const plain=load('app/api/advisor/route.ts',{...server,'@/lib/ai-models':{AI_MODELS:{extract:'large',city:'small',rank:'small',write:'large'}},'@/lib/provider-cache':load('src/lib/provider-cache.ts'),'@/lib/advisor':advisor,'@/lib/city-lookup':city,'@/lib/provider-errors':failures,'@/lib/ai-language':aiLanguage,'@/lib/rate-limit':rate,openai:class{}})
+  const plain=load('app/api/advisor/route.ts',{...server,'@/lib/ai-models':{AI_MODELS:{extract:'large',city:'small',rank:'small',write:'large'},AI_REASONING:{extract:'none',city:'none',rank:'low',write:'none'},REASONING_HEADROOM:2000},'@/lib/provider-cache':load('src/lib/provider-cache.ts'),'@/lib/advisor':advisor,'@/lib/city-lookup':city,'@/lib/provider-errors':failures,'@/lib/ai-language':aiLanguage,'@/lib/rate-limit':rate,openai:class{}})
   assert.equal((await plain.POST({json:async()=>({wish:'warm'})})).status,503)
   process.env.OPENAI_API_KEY='test'
   let sent
   class Client{constructor(){this.chat={completions:{create:async request=>{sent=request;return {choices:[{message:{content:JSON.stringify({intro:'Sonne.',budget:null,month:3,suggestions:[{code:'MLA',reason:'Warm und nah.'},{code:'ZRH',reason:'x'}]})}}]}}}}}}
-  const route=load('app/api/advisor/route.ts',{...server,'@/lib/ai-models':{AI_MODELS:{extract:'large',city:'small',rank:'small',write:'large'}},'@/lib/provider-cache':load('src/lib/provider-cache.ts'),'@/lib/advisor':advisor,'@/lib/city-lookup':city,'@/lib/provider-errors':failures,'@/lib/ai-language':aiLanguage,'@/lib/rate-limit':rate,openai:Client})
+  const route=load('app/api/advisor/route.ts',{...server,'@/lib/ai-models':{AI_MODELS:{extract:'large',city:'small',rank:'small',write:'large'},AI_REASONING:{extract:'none',city:'none',rank:'low',write:'none'},REASONING_HEADROOM:2000},'@/lib/provider-cache':load('src/lib/provider-cache.ts'),'@/lib/advisor':advisor,'@/lib/city-lookup':city,'@/lib/provider-errors':failures,'@/lib/ai-language':aiLanguage,'@/lib/rate-limit':rate,openai:Client})
   const ok=await route.POST({json:async()=>({wish:'Im März warm',origin:'ZRH'})})
   assert.equal(ok.status,200)
   assert.deepEqual((await ok.json()).suggestions.map(s=>s.code),['MLA'])
@@ -76,7 +76,7 @@ test('advisor route sends the destination list, filters the answer and hides AI 
   assert.equal(payload.wunsch,'Im März warm');assert.ok(!payload.ziele.some(z=>z.code==='ZRH'),'origin is not offered as destination')
   assert.equal((await route.POST({json:async()=>({wish:'a'})})).status,400)
   class Failing{constructor(){this.chat={completions:{create:async()=>{throw {status:429,code:'insufficient_quota',message:'private billing detail'}}}}}}
-  const failing=load('app/api/advisor/route.ts',{...server,'@/lib/ai-models':{AI_MODELS:{extract:'large',city:'small',rank:'small',write:'large'}},'@/lib/provider-cache':load('src/lib/provider-cache.ts'),'@/lib/advisor':advisor,'@/lib/city-lookup':city,'@/lib/provider-errors':failures,'@/lib/ai-language':aiLanguage,'@/lib/rate-limit':rate,openai:Failing})
+  const failing=load('app/api/advisor/route.ts',{...server,'@/lib/ai-models':{AI_MODELS:{extract:'large',city:'small',rank:'small',write:'large'},AI_REASONING:{extract:'none',city:'none',rank:'low',write:'none'},REASONING_HEADROOM:2000},'@/lib/provider-cache':load('src/lib/provider-cache.ts'),'@/lib/advisor':advisor,'@/lib/city-lookup':city,'@/lib/provider-errors':failures,'@/lib/ai-language':aiLanguage,'@/lib/rate-limit':rate,openai:Failing})
   const denied=await failing.POST({json:async()=>({wish:'warm'})})
   assert.equal(denied.status,503);assert.ok(!JSON.stringify(await denied.json()).includes('private'))
  } finally {if(previous===undefined)delete process.env.OPENAI_API_KEY;else process.env.OPENAI_API_KEY=previous}

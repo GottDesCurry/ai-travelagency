@@ -2,7 +2,7 @@ import { record } from './flight-offers'
 import type { Destination } from './advisor'
 import { INTERESTS, MAX_PLAN_DAYS, type Interest } from './itinerary'
 import { validTravelDate } from './trip-search'
-import { withMarker } from './affiliate'
+import { cachedAviasalesLink } from './affiliate'
 
 // KI-Reiseplaner «ganze Reise aus einem Satz». Step 1 (this file + /api/trip-ideas): the AI reads
 // the wish (budget, month, length, travellers, interests, origin) and picks destinations from our
@@ -67,10 +67,25 @@ export function targetMonth(month: number | null, today: string): string {
   return `${targetYear}-${String(wanted).padStart(2, '0')}`
 }
 
-/** Proposed departure when no price says better: the 10th of the month, at least two weeks ahead. */
-export function proposedDate(month: string, today: string): string {
-  const tenth = `${month}-10`, soonest = addDays(today, 14)
-  return tenth > soonest ? tenth : soonest
+export type MonthPart = 'early' | 'mid' | 'late'
+/** Departure days (from, to) that count as early, mid or late in a month. */
+export const MONTH_PART_DAYS: Record<MonthPart, [number, number]> = { early: [1, 10], mid: [8, 22], late: [18, 31] }
+const PART_WORDS: [MonthPart, RegExp][] = [
+  ['early', /\b(?:anfang|early|beginning of|start of|début|debut|inizio|primi di|principios de|a principios|begin)\s/iu],
+  ['mid', /\b(?:mitte|mid|middle of|metà|meta|mediados de|half|midden)[\s-]|(?:^|\s)mi-/iu],
+  // «fine settimana», «fin de semaine» are the weekend, not the end of the month.
+  ['late', /\b(?:ende|end of|late|finales de|eind)\s|\b(?:fin|fine)\s(?!(?:de\s)?(?:settimana|semaine))/iu],
+]
+/** «Ende Februar», «early May», «mi-mars»: which part of the month the wish names, else null. */
+export function monthPart(wish: string): MonthPart | null {
+  for (const [part, words] of PART_WORDS) if (words.test(`${wish} `)) return part
+  return null
+}
+
+/** Proposed departure when no price says better: the 10th (or the named part) of the month, at least two weeks ahead. */
+export function proposedDate(month: string, today: string, part: MonthPart | null = null): string {
+  const target = `${month}-${part === 'early' ? '03' : part === 'mid' ? '15' : part === 'late' ? '22' : '10'}`, soonest = addDays(today, 14)
+  return target > soonest ? target : soonest
 }
 
 const day = (value: unknown) => typeof value === 'string' && Number.isFinite(Date.parse(value)) ? value.slice(0, 10) : null
@@ -83,9 +98,10 @@ export function monthPricesUrl(origin: string, destination: string, month: strin
 
 /**
  * Cheapest cached round trip of exactly `nights` nights (else one night more or less) that
- * leaves after `today`. Only values from the response; the link gets our partner marker.
+ * leaves after `today` (and in the named part of the month, «Ende Februar»). Only values from the response; the link gets our partner marker.
  */
-export function cheapestStay(payload: unknown, origin: string, destination: string, nights: number, today: string, marker: string): { date: string; returnDate: string; flight: IdeaFlight } | null {
+export function cheapestStay(payload: unknown, origin: string, destination: string, nights: number, today: string, marker: string, part: MonthPart | null = null): { date: string; returnDate: string; flight: IdeaFlight } | null {
+  const [firstDay, lastDay] = part ? MONTH_PART_DAYS[part] : [1, 31]
   const body = record(payload)
   if (body.success !== true || !Array.isArray(body.data)) throw new Error('Unexpected Travelpayouts response')
   const currency = typeof body.currency === 'string' && /^[a-z]{3}$/i.test(body.currency) ? body.currency.toUpperCase() : 'CHF'
@@ -96,11 +112,12 @@ export function cheapestStay(payload: unknown, origin: string, destination: stri
     const item = record(raw)
     const price = item.price, date = day(item.departure_at), returnDate = day(item.return_at)
     if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0 || !date || !returnDate || date <= today) continue
+    const dayOfMonth = Number(date.slice(8, 10))
+    if (dayOfMonth < firstDay || dayOfMonth > lastDay) continue
     if (item.origin !== origin && item.origin_airport !== origin) continue
     if (item.destination !== destination && item.destination_airport !== destination) continue
-    if (typeof item.link !== 'string' || !item.link.startsWith('/') || item.link.startsWith('//')) continue
-    let link: string
-    try { const url = new URL(item.link, AVIASALES); if (url.origin !== AVIASALES) continue; link = withMarker(url.href, marker) } catch { continue }
+    const link = cachedAviasalesLink(item.link, marker, today)
+    if (!link) continue
     const stay = nightsBetween(date, returnDate)
     const found: Found = { date, returnDate, flight: { price, currency, link } }
     if (stay === nights) { if (!exact || price < exact.flight.price) exact = found }

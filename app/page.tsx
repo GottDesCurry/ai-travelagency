@@ -1,9 +1,11 @@
 'use client'
 
 import { useState, useRef, useEffect, useMemo } from 'react'
+import Image from 'next/image'
 import Link from 'next/link'
 import { airportCode, hotelCityName, resolveCity, type CityResolution } from '@/lib/city-lookup'
 import { bookingHotelLink, type HotelLinkContext } from '@/lib/booking-deeplinks'
+import FlightSearchLinks from '@/components/FlightSearchLinks'
 import BookingLink from '@/components/BookingLink'
 import { localizeError } from '@/lib/error-i18n'
 import type { MessageKey } from '@/lib/i18n'
@@ -15,9 +17,9 @@ import FlexibleDates from '@/components/FlexibleDates'
 import BestTime from '@/components/BestTime'
 import PriceWatchList from '@/components/PriceWatchList'
 import TripPlanner from '@/components/TripPlanner'
-import FlightDeals from '@/components/FlightDeals'
 import Tours, { type ToursQuery } from '@/components/Tours'
 import TripExtras from '@/components/TripExtras'
+import { localCityName } from '@/lib/city-names'
 import { usePriceWatch } from '@/components/usePriceWatch'
 import { watchId } from '@/lib/price-watch'
 import HotelResultsControls from '@/components/HotelResultsControls'
@@ -34,12 +36,15 @@ import FavoritesPanel from '@/components/FavoritesPanel'
 import { useFavorites } from '@/components/useFavorites'
 import { favoriteFromFlight, favoriteFromHotel, favoriteKey } from '@/lib/favorites'
 import { cheapestCombination } from '@/lib/trip-total'
-import TravelLanding, { DestinationIdeas } from '@/components/TravelLanding'
+import { DestinationIdeas, DiscoverShortcuts } from '@/components/TravelLanding'
 import PopularRoutes from '@/components/PopularRoutes'
 import type { HotelOffer } from '@/lib/hotel-offers'
 import { flightQuery, hotelQuery, validateTravelDates, validTravelDate } from '@/lib/trip-search'
+import { weekendFromWish, type WeekendDates } from '@/lib/weekend-dates'
+import { monthTripFromWish } from '@/lib/month-dates'
 import { record, type FlightOffer } from '@/lib/flight-offers'
 import { normalizeParsedTrip } from '@/lib/parsed-trip'
+import { homeText } from '@/lib/i18n-home'
 
 import { requestJson, loadFlights, loadHotels, settleSearch } from '@/lib/search-client'
 
@@ -117,6 +122,9 @@ export default function Home() {
   const [searchedTrip, setSearchedTrip] = useState<SearchedTrip | null>(null)
   const [toursQuery, setToursQuery] = useState<ToursQuery | null>(null)
   const [pendingSearch, setPendingSearch] = useState(false)
+  // «nächstes Wochenende» on a weekday: the visitor picks which weekend; the pick is kept for this wish.
+  const [weekendChoice, setWeekendChoice] = useState<{ thisWeekend: WeekendDates; nextWeekend: WeekendDates } | null>(null)
+  const chosenWeekend = useRef<{ prompt: string; dates: WeekendDates } | null>(null)
   const [flightError, setFlightError] = useState('')
   const [hotelError, setHotelError] = useState('')
   // When the hotel search fails, a plain Booking.com search for the same stay is offered instead.
@@ -175,6 +183,7 @@ export default function Home() {
     setFlightFilters(NO_FLIGHT_FILTERS)
     setRecommendedFlightIds([])
     setPromptWarning('')
+    setWeekendChoice(null)
     setHotelResults([]); setHotelLimit(HOTEL_PAGE); setHotelFilters(NO_HOTEL_FILTERS)
 
     let newOrigin = origin.trim()
@@ -197,18 +206,39 @@ export default function Home() {
 
         if (parsed.origin) { newOrigin = parsed.origin; setOrigin(parsed.origin) }
         else if (searchFlights) notes.push(t('prompt.noOrigin', { value: newOrigin }))
-        if (parsed.destination) { newDestination = parsed.destination; setDestination(parsed.destination); destinationChosen.current = true }
+        // A destination read from an earlier wish does not count as chosen: «4 Tage Sonne im März»
+        // after «Barcelona im Mai» goes to the planner instead of searching Barcelona again.
+        if (parsed.destination) { newDestination = parsed.destination; setDestination(parsed.destination) }
         else if (!destinationChosen.current) toPlanner = true
         else notes.push(t('prompt.noDestination', { value: newDestination }))
-        if (!parsed.date) notes.push(newDate ? t('prompt.noDateUsed', { value: newDate }) : t('prompt.noDate'))
+        // «Dieses / nächstes Wochenende» is decided by fixed rules, not by the AI: the AI sometimes
+        // leaves it empty (ambiguous) and sometimes guesses. On a weekday the visitor picks one.
+        const picked = chosenWeekend.current?.prompt === prompt ? chosenWeekend.current.dates : null
+        const weekend = picked ? { kind: 'dates' as const, dates: picked } : weekendFromWish(prompt, new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Zurich' }))
+        if (weekend?.kind === 'choice') {
+          if (!parsed.people) notes.push(t('prompt.noPeople', { n: newPeople }))
+          if (typeof parsed.people === 'number' && parsed.people > 0) setPeople(parsed.people)
+          setPromptWarning(notes.join(' '))
+          setWeekendChoice({ thisWeekend: weekend.thisWeekend, nextWeekend: weekend.nextWeekend })
+          return
+        }
+        const weekendDates = weekend?.kind === 'dates' ? weekend.dates : null
+        // «Barcelona im Mai» names a month but no day: search the first Friday of that month,
+        // unless the form already holds a day in that month. The visitor sees which days.
+        const monthTrip = !parsed.date && !weekendDates ? monthTripFromWish(prompt, new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Zurich' })) : null
+        const monthDates = monthTrip && newDate.slice(0, 7) !== monthTrip.date.slice(0, 7) ? monthTrip : null
+        if (monthDates) notes.push(t('prompt.monthDates', { range: weekendLabel(monthDates), n: monthDates.nights }))
+        else if (!parsed.date && !weekendDates) notes.push(newDate ? t('prompt.noDateUsed', { value: newDate }) : t('prompt.noDate'))
         if (!parsed.people) notes.push(t('prompt.noPeople', { n: newPeople }))
 
-        if (typeof parsed?.date === 'string' && parsed.date) {
-          newDate = parsed.date
+        const wishDate = weekendDates?.date ?? parsed.date ?? monthDates?.date ?? null
+        const wishReturn = weekendDates ? weekendDates.returnDate : monthDates ? monthDates.returnDate : parsed.returnDate
+        if (wishDate) {
+          newDate = wishDate
           setDate(newDate)
         }
-        if (typeof parsed?.returnDate === 'string' && parsed.returnDate) {
-          newReturnDate = parsed.returnDate
+        if (wishReturn) {
+          newReturnDate = wishReturn
           setReturnDate(newReturnDate)
         }
 
@@ -285,7 +315,7 @@ export default function Home() {
         const cityName = destinationResult.ok ? hotelCityName(destinationResult.name) : newDestination
         tasks.push(settleSearch(
           () => loadHotels(hotelQuery(cityName, newDate, newReturnDate, newPeople), controller.signal),
-          offers => { setHotelResults(offers); setHotelDone(true) },
+          offers => { setHotelResults(offers); if (!offers.length) setHotelFallback({ city: cityName, checkin: newDate, checkout: newReturnDate, adults: newPeople }); setHotelDone(true) },
           message => { setHotelError(message); setHotelFallback({ city: cityName, checkin: newDate, checkout: newReturnDate, adults: newPeople }); setHotelDone(true) }
         ))
       }
@@ -309,6 +339,13 @@ export default function Home() {
     setPendingSearch(false)
     void latestSearch.current()
   }, [pendingSearch, loading])
+  const pickWeekend = (dates: WeekendDates) => {
+    chosenWeekend.current = { prompt, dates }
+    setDate(dates.date); setReturnDate(dates.returnDate)
+    setWeekendChoice(null)
+    setPendingSearch(true)
+  }
+  const weekendLabel = (dates: WeekendDates) => [dates.date, dates.returnDate].map(day => new Date(`${day}T12:00:00Z`).toLocaleDateString(format, { weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'UTC' })).join(' – ')
   const searchAlternative = (change: AlternativeSearch) => {
     if (loading) return
     if (change.origin) setOrigin(change.origin)
@@ -358,9 +395,19 @@ export default function Home() {
 
   return <>
     <section id="reise-suche" className="section-wrap search-first" aria-labelledby="search-title">
-      <div className="section-heading"><div><p className="eyebrow">{t('search.eyebrow')}</p><h1 id="search-title" tabIndex={-1}>{t('search.title')}</h1></div><p>{t('search.subtitle')}</p></div>
+      <div className="home-band" aria-hidden="true">
+        <Image src="/visuals/cloudscape-blue.webp" alt="" fill sizes="100vw" className="home-band-sky"/>
+        <div className="home-band-shade"/>
+      </div>
+      <div className="home-top">
+        <div className="home-head">
+          <h1 id="search-title" tabIndex={-1}>{t('search.title')}</h1>
+          <p className="home-lead">{t('search.subtitle')}</p>
+        </div>
+        <Image src="/visuals/aircraft-blue.webp" alt="" aria-hidden="true" width={1774} height={887} sizes="(max-width: 1000px) 0px, 30vw" className="home-plane"/>
+      </div>
       <ServiceNotice/>
-      <div className="planner-card planner-grid">
+      <div className="planner-card planner-grid home-card">
         <div>
           <form onSubmit={event => { event.preventDefault(); void handleSearch() }} className="planner-form">
             <fieldset disabled={loading} className="planner-form">
@@ -368,7 +415,12 @@ export default function Home() {
               <label htmlFor="trip-prompt"><span className="field-label">{t('search.prompt')}</span>
                 <textarea id="trip-prompt" maxLength={4000} value={prompt} onChange={event => setPrompt(event.target.value)} placeholder={t('search.promptPlaceholder')} className="travel-input prompt-field" rows={3}/>
               </label>
+              <div className="prompt-examples" role="group" aria-labelledby="prompt-examples-label">
+                <span id="prompt-examples-label">{homeText(locale, 'examples')}</span>
+                {(['ex1', 'ex2', 'ex3'] as const).map(key => <button key={key} type="button" className="example-chip" onClick={() => { setPrompt(homeText(locale, key)); document.getElementById('trip-prompt')?.focus() }}>{homeText(locale, key)}</button>)}
+              </div>
               <p className="form-note">{t('search.promptNote')}</p>
+              <p className="manual-divider"><span>{homeText(locale, 'manual')}</span></p>
               <div className="field-grid">
                 <label htmlFor="origin"><span className="field-label">{t('search.origin')}</span><input id="origin" {...fieldAccessibility('origin')} value={origin} maxLength={120} onChange={event => setOrigin(event.target.value)} placeholder="ZRH / Zürich" className="travel-input"/></label>
                 <label htmlFor="destination"><span className="field-label">{t('search.destination')}</span><input id="destination" {...fieldAccessibility('destination')} value={destination} maxLength={120} onChange={event => { setDestination(event.target.value); destinationChosen.current = true }} placeholder="BER / Berlin" className="travel-input"/></label>
@@ -382,16 +434,26 @@ export default function Home() {
               </div>
               <p className="form-note">{t('search.hotelNote')}</p>
               <button type="submit" disabled={loading} aria-busy={loading} className="primary-button">{loading ? t('search.searching') : t('search.submit')} <span aria-hidden="true">↗</span></button>
+              <ul className="trust-list trust-under" aria-label={homeText(locale, 'trustLabel')}>
+                {(['trust1', 'trust2', 'trust3'] as const).map(key => <li key={key}><span className="trust-mark" aria-hidden="true"/>{homeText(locale, key)}</li>)}
+              </ul>
             </fieldset>
             {loading && <button type="button" onClick={() => activeSearch.current?.abort()} className="secondary-button">{t('search.cancel')}</button>}
             {promptWarning && <p role="status" className="notice notice-warning">{promptWarning}</p>}
+            {weekendChoice && <div role="group" aria-labelledby="weekend-question" className="weekend-choice">
+              <p id="weekend-question">{t('weekend.question')}</p>
+              <button type="button" className="secondary-button" onClick={() => pickWeekend(weekendChoice.thisWeekend)}>{t('weekend.this', { range: weekendLabel(weekendChoice.thisWeekend) })}</button>
+              <button type="button" className="secondary-button" onClick={() => pickWeekend(weekendChoice.nextWeekend)}>{t('weekend.next', { range: weekendLabel(weekendChoice.nextWeekend) })}</button>
+            </div>}
             {error && <p id="search-error" ref={errorSummary} tabIndex={-1} role="alert" className="notice">{localizeError(error, locale, t)}</p>}
             <p role="status" aria-atomic="true" className="loading-state">{loading ? t(searchFlights && searchHotels ? 'search.searchingBoth' : searchFlights ? 'search.searchingFlights' : 'search.searchingHotels') : flightDone || hotelDone ? [t('search.done'), ...(flightDone ? [t('search.doneFlights', { n: flightResults.length })] : []), ...(hotelDone ? [t('search.doneHotels', { n: hotelResults.length })] : [])].join(' ') : ''}</p>
             {flightError && <p role="alert" className="notice">{t('search.flightsLabel')}: {localizeError(flightError, locale, t)}</p>}
             {hotelError && <p role="alert" className="notice">{t('search.hotelsLabel')}: {localizeError(hotelError, locale, t)}</p>}
-            {hotelError && hotelFallback && <div className="hotel-fallback"><p className="subtle-note">{t('tp.noHotel', { city: hotelFallback.city })}</p><BookingLink url={bookingHotelLink(hotelFallback.city, hotelFallback)} label={t('tp.hotelSearch')}/></div>}
+            {hotelError && hotelFallback && <div className="hotel-fallback"><p className="subtle-note">{t('tp.noHotel', { city: toursQuery?.iata ? localCityName(toursQuery.iata, hotelFallback.city, locale) : hotelFallback.city })}</p><BookingLink url={bookingHotelLink(hotelFallback.city, hotelFallback)} label={t('tp.hotelSearch')}/></div>}
             {flightDone && !flightError && flightResults.length === 0 && <p role="status" className="empty-results">{t('search.noFlights')}</p>}
+            {searchedTrip && flightDone && !loading && (flightError || flightResults.length === 0) && <FlightSearchLinks query={{ origin: searchedTrip.origin, destination: searchedTrip.destination, date: searchedTrip.date, ...(searchedTrip.returnDate ? { returnDate: searchedTrip.returnDate } : {}), adults: searchedTrip.people }} empty={!flightError}/>}
             {hotelDone && !hotelError && hotelResults.length === 0 && <p role="status" className="empty-results">{t('search.noHotels')}</p>}
+            {hotelDone && !loading && !hotelError && hotelResults.length === 0 && hotelFallback && <div className="hotel-fallback"><p className="subtle-note">{t('search.hotelFallbackEmpty')}</p><BookingLink url={bookingHotelLink(hotelFallback.city, hotelFallback)} label={t('tp.hotelSearch')}/></div>}
           </form>
           <SavedSearches current={{ origin, destination, date, returnDate, people, searchFlights, searchHotels }} disabled={loading} onRestore={value => {
             setOrigin(value.origin); setDestination(value.destination); destinationChosen.current = true; setDate(value.date); setReturnDate(value.returnDate)
@@ -409,7 +471,6 @@ export default function Home() {
       <p className="subtle-note" style={{ marginTop: 16 }}>{t('beta.note')}</p>
       <Link href="/kontakt#beta-feedback" className="feedback-link">{t('beta.feedback')}</Link>
     </section>
-    <TripPlanner origin={advisorOrigin} people={people} disabled={loading} request={plannerRequest} onSave={myTrip.replace} onOpenSearch={search => { setSearchFlights(true); setSearchHotels(true); searchAlternative(search) }}/>
     {combination && <section className="section-wrap" aria-labelledby="combination-title">
       <div className="combination-card">
         <p className="eyebrow">{t('combo.eyebrow')}</p>
@@ -419,8 +480,6 @@ export default function Home() {
         <p className="subtle-note">{t('combo.note')}</p>
       </div>
     </section>}
-    {searchedTrip && flightDone && <div className="section-wrap"><FlexibleDates trip={searchedTrip} disabled={loading} onSearch={searchAlternative}/></div>}
-    {searchedTrip && flightDone && <div className="section-wrap"><BestTime trip={searchedTrip} disabled={loading} onSearch={searchAlternative}/></div>}
     {flightResults.length > 0 && <section className="section-wrap" aria-labelledby="flights-title">
       <div className="section-heading"><h2 id="flights-title">{flightResults.length === 1 ? t('flights.titleOne') : t('flights.title', { count: flightResults.length })}</h2><p>{t('flights.subtitle')}</p></div>
       {searchedTrip && <PriceCheck flights={flightResults} trip={searchedTrip} disabled={loading} onSearch={searchAlternative} watch={cheapestFlight ? { saved: priceWatch.items.some(item => item.id === watchId(searchedTrip)), disabled: !priceWatch.ready, onWatch: () => priceWatch.watch({ origin: searchedTrip.origin, destination: searchedTrip.destination, date: searchedTrip.date, returnDate: searchedTrip.returnDate, people: searchedTrip.people, currency: cheapestFlight.currency }, cheapestFlight.price) } : undefined}/>}
@@ -431,7 +490,8 @@ export default function Home() {
       </div>)}</div>}
     </section>}
     {/* For one traveller Aviasales prices are part of the flight list; for more, per person here. */}
-    {searchedTrip && flightDone && searchedTrip.people > 1 && <FlightDeals trip={searchedTrip}/>}
+    {searchedTrip && flightDone && <div className="section-wrap"><FlexibleDates trip={searchedTrip} disabled={loading} onSearch={searchAlternative}/></div>}
+    {searchedTrip && flightDone && <div className="section-wrap"><BestTime trip={searchedTrip} disabled={loading} onSearch={searchAlternative}/></div>}
     {hotelResults.length > 0 && <section className="section-wrap" aria-labelledby="hotels-title">
       <div className="section-heading"><h2 id="hotels-title">{hotelResults.length === 1 ? t('hotels.titleOne') : t('hotels.title', { count: hotelResults.length })}</h2><p>{t('hotels.subtitle')}</p></div>
       <HotelResultsControls hotels={hotelResults} filters={hotelFilters} onFilters={value => { setHotelFilters(value); setHotelLimit(HOTEL_PAGE) }} sort={hotelSort} onSort={setHotelSort} shown={Math.min(hotelLimit, sortedHotels.length)} filtered={sortedHotels.length}/>
@@ -447,11 +507,13 @@ export default function Home() {
     </section>}
     {toursQuery && <Tours query={toursQuery}/>}
     {toursQuery && <TripExtras city={toursQuery.city} iata={toursQuery.iata}/>}
+    {/* The day plan only helps once the trip has a destination and dates. */}
+    {planDestination && date && <DayPlan destination={planDestination} date={date} returnDate={returnDate} people={people} saved={false} onSave={plan => myTrip.add(tripContext, { plan }, 'plan')}/>}
     <PriceWatchList items={priceWatch.items} message={priceWatch.message} today={today} disabled={loading} onRecord={priceWatch.record} onRemove={priceWatch.remove} onOpen={watch => { setSearchFlights(true); searchAlternative({ origin: watch.origin, destination: watch.destination, date: watch.date, returnDate: watch.returnDate, people: watch.people }) }}/>
     <FavoritesPanel items={favorites.items} message={favorites.message} onRemove={favorites.remove} onClear={favorites.clear}/>
-    <DayPlan destination={planDestination} date={date} returnDate={returnDate} people={people} saved={false} onSave={plan => myTrip.add(tripContext, { plan }, 'plan')}/>
     <TripBar trip={myTrip.trip} message={myTrip.message}/>
-    <TravelLanding />
+    <DiscoverShortcuts/>
+    <TripPlanner origin={advisorOrigin} people={people} disabled={loading} request={plannerRequest} onSave={myTrip.replace} onOpenSearch={search => { setSearchFlights(true); setSearchHotels(true); searchAlternative(search) }}/>
     <DestinationIdeas onChoose={chooseDestination} disabled={loading}/>
     <PopularRoutes/>
   </>

@@ -1,4 +1,5 @@
 'use client'
+import { localCityName } from '@/lib/city-names'
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import { record } from '@/lib/flight-offers'
@@ -28,7 +29,7 @@ export default function Tours({ query }: { query: ToursQuery }) {
   const hours = (minutes: number) => minutes < 60 ? t('tours.minutes', { n: minutes }) : t('tours.hours', { n: (Math.round(minutes / 30) / 2).toLocaleString(format) })
   const duration = (tour: Tour) => tour.durationMinutes ? (tour.durationToMinutes ? `${hours(tour.durationMinutes)} – ${hours(tour.durationToMinutes)}` : hours(tour.durationMinutes)) : ''
   return <section className="section-wrap" aria-labelledby="tours-title">
-    <div className="section-heading"><p className="eyebrow">{t('tours.eyebrow')}</p><h2 id="tours-title">{t('tours.title', { city: query.city })}</h2><p>{t('tours.note')}</p></div>
+    <div className="section-heading"><p className="eyebrow">{t('tours.eyebrow')}</p><h2 id="tours-title">{t('tours.title', { city: query.iata ? localCityName(query.iata, query.city, locale) : query.city })}</h2><p>{t('tours.note')}</p></div>
     <div className="offer-grid">{state.tours.map(tour => <article key={tour.code} className="offer-card hotel-card tour-card">
       <div className="hotel-photo">{tour.image ? <Image src={tour.image} alt="" fill unoptimized className="object-cover"/> : <span className="hotel-photo-empty" aria-hidden="true">🎟️</span>}</div>
       <h3>{tour.title}</h3>

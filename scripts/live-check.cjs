@@ -87,7 +87,7 @@ async function main() {
   if (process.argv.includes('--openai')) {
     if (!process.env.OPENAI_API_KEY) console.log('\nOPENAI_API_KEY fehlt, OpenAI-Test übersprungen.')
     else {
-      const response = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', signal: AbortSignal.timeout(20000), headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'gpt-4o', max_tokens: 1, messages: [{ role: 'user', content: 'ok' }] }) })
+      const response = await fetch('https://api.openai.com/v1/chat/completions', { method: 'POST', signal: AbortSignal.timeout(20000), headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'gpt-6-luna', reasoning_effort: 'none', max_completion_tokens: 16, messages: [{ role: 'user', content: 'ok' }] }) })
       let body = null; try { body = await response.json() } catch { /* not JSON */ }
       console.log(`\n## OpenAI: HTTP ${response.status}${response.status === 200 ? '' : ' ' + redact(JSON.stringify(body?.error?.code ?? body)).slice(0, 200)}`)
     }

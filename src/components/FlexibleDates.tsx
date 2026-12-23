@@ -9,6 +9,8 @@ import { useI18n } from './I18nProvider'
 import type { AlternativeSearch, SearchedTrip } from './PriceCheck'
 
 const amount = (value: number, currency: string, format: string) => `${currency} ${Math.round(value).toLocaleString(format)}`
+/** Stored Aviasales prices are not bookable: only the difference to the cheapest is shown. */
+const relative = (value: number, cheapest: number) => value <= cheapest ? '✓' : `+${Math.round((value / cheapest - 1) * 100)} %`
 const dayLabel = (date: string, format: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString(format, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
 const monthLabel = (month: string, format: string) => new Date(`${month}-15T12:00:00Z`).toLocaleDateString(format, { month: 'short', year: 'numeric', timeZone: 'UTC' })
 const cheapestOf = <T extends { price: number }>(items: T[]): T | null => items.length ? items.reduce((best, item) => item.price < best.price ? item : best) : null
@@ -92,7 +94,7 @@ export default function FlexibleDates({ trip, disabled, onSearch }: { trip: Sear
             const price = byDate.get(date), current = date === trip.date, best = price !== undefined && price === cheapestDay
             return <button key={date} type="button" className={`calendar-day${best ? ' is-cheapest' : ''}`} aria-pressed={current} disabled={disabled || current || !price} onClick={() => price && go(asDay(price))}>
               <span>{dayLabel(date, format)}</span>
-              <strong>{price ? amount(price.price, price.currency, format) : '–'}</strong>
+              <strong>{price && cheapestDay ? relative(price.price, cheapestDay.price) : '–'}</strong>
               {best ? <small>{t('pc.cheapestDay')}</small> : current ? <small>{t('flex.yourDay')}</small> : null}
             </button>
           })}
@@ -105,7 +107,7 @@ export default function FlexibleDates({ trip, disabled, onSearch }: { trip: Sear
             {data.months.map(month => {
               const best = month === cheapestMonth, current = month.month === trip.date.slice(0, 7)
               return <button key={month.month} type="button" className={`calendar-day${best ? ' is-cheapest' : ''}`} aria-pressed={current} disabled={disabled} title={t('flex.monthDay', { day: dayLabel(month.date, format) })} onClick={() => go(asDay(month))}>
-                <span>{monthLabel(month.month, format)}</span><strong>{amount(month.price, month.currency, format)}</strong>{best && <small>{t('flex.cheapestMonth')}</small>}
+                <span>{monthLabel(month.month, format)}</span><strong>{cheapestMonth ? relative(month.price, cheapestMonth.price) : '–'}</strong>{best && <small>{t('flex.cheapestMonth')}</small>}
               </button>
             })}
           </div>

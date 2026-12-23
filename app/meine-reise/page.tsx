@@ -9,6 +9,7 @@ import { useI18n } from '@/components/I18nProvider'
 import { myTripTotal, type MyTrip } from '@/lib/my-trip'
 import { tripFromShareHash, tripShareHash, tripToIcs } from '@/lib/trip-export'
 import type { Favorite } from '@/lib/favorites'
+import { displayCity } from '@/lib/display-city'
 
 function formatDate(value: string, format: string) {
   return value ? new Date(`${value}T12:00:00`).toLocaleDateString(format, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }) : '–'
@@ -58,7 +59,7 @@ function TripExport({ trip }: { trip: MyTrip }) {
 
 export default function MyTripPage() {
   const { trip: ownTrip, ready, message, remove, clear, replace } = useMyTrip()
-  const { t, format } = useI18n()
+  const { t, format, locale } = useI18n()
   const [shared, setShared] = useState<MyTrip | null>(null)
   useEffect(() => { setShared(tripFromShareHash(window.location.hash)) }, [])
   const closeShared = () => { setShared(null); history.replaceState(null, '', window.location.pathname) }
@@ -77,7 +78,7 @@ export default function MyTripPage() {
     {ready && !trip && !shared && <div className="planner-card"><p>{t('trip.empty', { choose: t('card.chooseForTrip') })}</p><Link href="/#reise-suche" className="primary-button">{t('nav.plan')}</Link></div>}
     {trip && <div className="my-trip">
       <div className="planner-card trip-overview">
-        <h2>{trip.destination || t('trip.fallbackName')}</h2>
+        <h2>{trip.destination ? displayCity(trip.destination, locale) : t('trip.fallbackName')}</h2>
         <p>{t('trip.dates', { from: formatDate(trip.date, format), to: formatDate(trip.returnDate, format) })} · {trip.people === 1 ? t('price.person') : t('price.people', { n: trip.people })}</p>
         {total && <p className="trip-total">{t('trip.total', { amount: money(total.total, total.currency, format) })} <span className="subtle-note">{t('trip.totalNote')}</span></p>}
         {trip.flight && trip.hotel && !total && <p className="subtle-note">{t('trip.noTotal')}</p>}

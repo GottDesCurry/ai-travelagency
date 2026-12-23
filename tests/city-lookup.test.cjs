@@ -38,3 +38,21 @@ test('country of a clearly resolved city or code, never guessed', () => {
   assert.equal(countryOf('Zurick'), null)
   assert.equal(countryOf('XQZ'), null)
 })
+
+test('country names follow the page language, every airport country has a code',()=>{
+ const ts=require('typescript'),fs=require('node:fs'),Module=require('node:module')
+ const m=new Module('src/lib/country-codes.ts');m._compile(ts.transpileModule(fs.readFileSync('src/lib/country-codes.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,'src/lib/country-codes.ts')
+ const {localCountryName,countryCode}=m.exports
+ assert.equal(localCountryName('Spain','de-CH'),'Spanien')
+ assert.equal(localCountryName('Egypt','fr-CH'),'Égypte')
+ assert.equal(localCountryName('Atlantis','de-CH'),'Atlantis')
+ const data=require('../src/data/iata-codes.json')
+ for(const item of Array.isArray(data)?data:Object.values(data)) assert.ok(countryCode(item.country),item.country)
+})
+test('stored city names are shown in the interface language', () => {
+ const load = (file, deps) => { const mod = new Module(file); mod.require = name => deps[name] || require(name); mod._compile(ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true } }).outputText, file); return mod.exports }
+ const names = load('src/lib/city-names.ts', {})
+ const { displayCity } = load('src/lib/display-city.ts', { './city-lookup': m.exports, './city-names': names })
+ assert.equal(displayCity('Rome', 'de'), 'Rom'); assert.equal(displayCity('Rome', 'it'), 'Roma'); assert.equal(displayCity('Rome', 'en'), 'Rome')
+ assert.equal(displayCity('Lisbon', 'de'), 'Lissabon'); assert.equal(displayCity('Berlin', 'fr'), 'Berlin'); assert.equal(displayCity('Kleinstadt', 'de'), 'Kleinstadt')
+})

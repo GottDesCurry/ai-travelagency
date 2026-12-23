@@ -22,10 +22,11 @@ export interface RouteTexts {
   thPrice: string
   thStops: string
   thAirline: string
+  thFound: string
   thLink: string
   viewAviasales: string
   stops: (count: number) => string
-  note: (checkedAt: string | null) => string
+  note: () => string
   disclosure: string
   noPrices: string
   tipsEyebrow: string
@@ -60,10 +61,10 @@ export const ROUTE_TEXTS: Record<SeoLang, RouteTexts> = {
     searchButton: (from, to) => `Flüge ${from}–${to} suchen`,
     monthsEyebrow: 'Preise nach Monat', monthsTitle: to => `Wann ist der Flug nach ${to} günstig?`,
     daysTitle: 'Günstigste Abflugtage (einfache Strecke)',
-    thDeparture: 'Abflug', thPrice: 'Preis pro Person', thStops: 'Umstiege', thAirline: 'Airline', thLink: 'Link',
+    thDeparture: 'Abflug', thPrice: 'Live-Preis pro Person', thStops: 'Umstiege', thAirline: 'Airline', thFound: 'Gefunden am', thLink: 'Link',
     viewAviasales: 'Bei Aviasales ansehen',
     stops: count => count === 0 ? 'Direktflug' : count === 1 ? '1 Umstieg' : `${count} Umstiege`,
-    note: checkedAt => `Zwischengespeicherte Preise von Aviasales für eine erwachsene Person, einfache Strecke${checkedAt ? `, abgefragt am ${checkedAt}` : ''}. Preise ändern sich laufend; der aktuelle Preis steht beim Anbieter.`,
+    note: () => `Die Tage wählen wir nach Preisen, die Reisende in den letzten 7 Tagen bei Aviasales gefunden haben. Eine Zahl zeigen wir nur als Live-Preis von Google Flights, den du jetzt buchen kannst (eine erwachsene Person).`,
     disclosure: 'Werbehinweis',
     noPrices: 'Für diese Strecke liegen gerade keine zwischengespeicherten Preise vor. Die Suche zeigt dir aktuelle Angebote für deine Reisedaten.',
     tipsEyebrow: 'Tipps', tipsTitle: to => `Günstig nach ${to} fliegen`,
@@ -78,8 +79,8 @@ export const ROUTE_TEXTS: Record<SeoLang, RouteTexts> = {
     reviews: (rating, count) => `${rating} ★ · ${count} Bewertungen`, viewViator: 'Bei Viator ansehen',
     moreEyebrow: 'Weitere Strecken', moreTitle: 'Ähnliche Flugrouten', flightsLink: (from, to) => `Flüge ${from}–${to}`, allRoutes: 'Alle Flugrouten',
     otherLanguages: 'Diese Seite auf',
-    hubTitle: 'Günstige Flüge ab der Schweiz',
-    hubDescription: 'Beliebte Flugrouten ab Zürich, Genf und Basel: zuletzt gefundene Preise nach Monat und Abflugtag, dazu Hotels und Aktivitäten am Ziel.',
+    hubTitle: 'Günstige Flüge ab der Schweiz und Mailand',
+    hubDescription: 'Beliebte Flugrouten ab Zürich, Genf, Basel und Mailand: zuletzt gefundene Preise nach Monat und Abflugtag, dazu Hotels und Aktivitäten am Ziel.',
     hubEyebrow: 'Flugrouten',
     hubIntro: 'Wähle eine Strecke, um die zuletzt gefundenen Preise nach Monat und Abflugtag zu sehen. Für deine eigenen Daten nutzt du die',
     hubSearch: 'Reisesuche',
@@ -95,10 +96,10 @@ export const ROUTE_TEXTS: Record<SeoLang, RouteTexts> = {
     searchButton: (from, to) => `Rechercher des vols ${from}–${to}`,
     monthsEyebrow: 'Prix par mois', monthsTitle: to => `Quand le vol pour ${to} est-il bon marché ?`,
     daysTitle: 'Jours de départ les moins chers (aller simple)',
-    thDeparture: 'Départ', thPrice: 'Prix par personne', thStops: 'Escales', thAirline: 'Compagnie', thLink: 'Lien',
+    thDeparture: 'Départ', thPrice: 'Prix en direct par personne', thStops: 'Escales', thAirline: 'Compagnie', thFound: 'Trouvé le', thLink: 'Lien',
     viewAviasales: 'Voir sur Aviasales',
     stops: count => count === 0 ? 'Vol direct' : count === 1 ? '1 escale' : `${count} escales`,
-    note: checkedAt => `Prix en cache d'Aviasales pour un adulte, aller simple${checkedAt ? `, consultés le ${checkedAt}` : ''}. Les prix changent en permanence ; le prix actuel est indiqué chez le fournisseur.`,
+    note: () => `Nous choisissons les jours d’après les prix trouvés par des voyageurs sur Aviasales ces 7 derniers jours. Nous n’affichons un montant que comme prix en direct de Google Flights, réservable maintenant (un adulte).`,
     disclosure: 'Publicité',
     noPrices: "Aucun prix en cache n'est disponible pour ce trajet en ce moment. La recherche te montre les offres actuelles pour tes dates.",
     tipsEyebrow: 'Conseils', tipsTitle: to => `Voler pas cher vers ${to}`,
@@ -113,8 +114,8 @@ export const ROUTE_TEXTS: Record<SeoLang, RouteTexts> = {
     reviews: (rating, count) => `${rating} ★ · ${count} avis`, viewViator: 'Voir sur Viator',
     moreEyebrow: 'Autres trajets', moreTitle: 'Itinéraires similaires', flightsLink: (from, to) => `Vols ${from}–${to}`, allRoutes: 'Tous les itinéraires',
     otherLanguages: 'Cette page en',
-    hubTitle: 'Vols pas chers depuis la Suisse',
-    hubDescription: 'Itinéraires populaires depuis Zurich, Genève et Bâle : derniers prix trouvés par mois et par jour de départ, ainsi que des hôtels et des activités à destination.',
+    hubTitle: 'Vols pas chers depuis la Suisse et Milan',
+    hubDescription: 'Itinéraires populaires depuis Zurich, Genève, Bâle et Milan : derniers prix trouvés par mois et par jour de départ, ainsi que des hôtels et des activités à destination.',
     hubEyebrow: 'Itinéraires',
     hubIntro: 'Choisis un trajet pour voir les derniers prix trouvés par mois et par jour de départ. Pour tes propres dates, utilise la',
     hubSearch: 'recherche de voyage',
@@ -130,10 +131,10 @@ export const ROUTE_TEXTS: Record<SeoLang, RouteTexts> = {
     searchButton: (from, to) => `Cerca voli ${from}–${to}`,
     monthsEyebrow: 'Prezzi per mese', monthsTitle: to => `Quando conviene volare a ${to}?`,
     daysTitle: 'Giorni di partenza più economici (solo andata)',
-    thDeparture: 'Partenza', thPrice: 'Prezzo a persona', thStops: 'Scali', thAirline: 'Compagnia', thLink: 'Link',
+    thDeparture: 'Partenza', thPrice: 'Prezzo in tempo reale a persona', thStops: 'Scali', thAirline: 'Compagnia', thFound: 'Trovato il', thLink: 'Link',
     viewAviasales: 'Vedi su Aviasales',
     stops: count => count === 0 ? 'Volo diretto' : count === 1 ? '1 scalo' : `${count} scali`,
-    note: checkedAt => `Prezzi in cache di Aviasales per un adulto, solo andata${checkedAt ? `, rilevati il ${checkedAt}` : ''}. I prezzi cambiano di continuo; il prezzo attuale è indicato dal fornitore.`,
+    note: () => `Scegliamo i giorni in base ai prezzi trovati dai viaggiatori su Aviasales negli ultimi 7 giorni. Mostriamo un importo solo come prezzo in tempo reale di Google Flights, prenotabile adesso (un adulto).`,
     disclosure: 'Pubblicità',
     noPrices: 'Per questa tratta al momento non ci sono prezzi in cache. La ricerca ti mostra le offerte attuali per le tue date.',
     tipsEyebrow: 'Consigli', tipsTitle: to => `Volare a ${to} spendendo poco`,
@@ -148,8 +149,8 @@ export const ROUTE_TEXTS: Record<SeoLang, RouteTexts> = {
     reviews: (rating, count) => `${rating} ★ · ${count} recensioni`, viewViator: 'Vedi su Viator',
     moreEyebrow: 'Altre tratte', moreTitle: 'Rotte simili', flightsLink: (from, to) => `Voli ${from}–${to}`, allRoutes: 'Tutte le rotte',
     otherLanguages: 'Questa pagina in',
-    hubTitle: 'Voli economici dalla Svizzera',
-    hubDescription: 'Rotte popolari da Zurigo, Ginevra e Basilea: ultimi prezzi trovati per mese e giorno di partenza, con hotel e attività a destinazione.',
+    hubTitle: 'Voli economici dalla Svizzera e da Milano',
+    hubDescription: 'Rotte popolari da Zurigo, Ginevra, Basilea e Milano: ultimi prezzi trovati per mese e giorno di partenza, con hotel e attività a destinazione.',
     hubEyebrow: 'Rotte aeree',
     hubIntro: 'Scegli una tratta per vedere gli ultimi prezzi trovati per mese e giorno di partenza. Per le tue date usa la',
     hubSearch: 'ricerca viaggi',
@@ -165,10 +166,10 @@ export const ROUTE_TEXTS: Record<SeoLang, RouteTexts> = {
     searchButton: (from, to) => `Search flights ${from} to ${to}`,
     monthsEyebrow: 'Prices by month', monthsTitle: to => `When is it cheap to fly to ${to}?`,
     daysTitle: 'Cheapest departure days (one way)',
-    thDeparture: 'Departure', thPrice: 'Price per person', thStops: 'Stops', thAirline: 'Airline', thLink: 'Link',
+    thDeparture: 'Departure', thPrice: 'Live price per person', thStops: 'Stops', thAirline: 'Airline', thFound: 'Found on', thLink: 'Link',
     viewAviasales: 'View on Aviasales',
     stops: count => count === 0 ? 'Direct flight' : count === 1 ? '1 stop' : `${count} stops`,
-    note: checkedAt => `Cached Aviasales prices for one adult, one way${checkedAt ? `, checked on ${checkedAt}` : ''}. Prices change all the time; the current price is shown by the provider.`,
+    note: () => `We pick the days from prices travellers found on Aviasales in the last 7 days. We only show an amount as a live Google Flights price you can book now (one adult).`,
     disclosure: 'Advertising notice',
     noPrices: 'There are no cached prices for this route right now. The search shows you current offers for your dates.',
     tipsEyebrow: 'Tips', tipsTitle: to => `Fly to ${to} for less`,
@@ -183,8 +184,8 @@ export const ROUTE_TEXTS: Record<SeoLang, RouteTexts> = {
     reviews: (rating, count) => `${rating} ★ · ${count} reviews`, viewViator: 'View on Viator',
     moreEyebrow: 'More routes', moreTitle: 'Similar flight routes', flightsLink: (from, to) => `Flights ${from} to ${to}`, allRoutes: 'All flight routes',
     otherLanguages: 'This page in',
-    hubTitle: 'Cheap flights from Switzerland',
-    hubDescription: 'Popular flight routes from Zurich, Geneva and Basel: recently found prices by month and departure day, plus hotels and things to do at your destination.',
+    hubTitle: 'Cheap flights from Switzerland and Milan',
+    hubDescription: 'Popular flight routes from Zurich, Geneva, Basel and Milan: recently found prices by month and departure day, plus hotels and things to do at your destination.',
     hubEyebrow: 'Flight routes',
     hubIntro: 'Pick a route to see recently found prices by month and departure day. For your own dates, use the',
     hubSearch: 'trip search',

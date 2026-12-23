@@ -1,9 +1,10 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import LivePrice from '@/components/LivePrice'
 import { useI18n } from '@/components/I18nProvider'
 import { airports } from '@/lib/city-lookup'
-import { countryCode } from '@/lib/country-codes'
+import { localCountryName } from '@/lib/country-codes'
 import { localCityName } from '@/lib/city-names'
 import { partnerRedirect } from '@/lib/affiliate'
 import { requestJson } from '@/lib/search-client'
@@ -36,9 +37,7 @@ export default function WeekendPage() {
     ...SWISS.flatMap(code => airports.filter(item => item.code === code)),
     ...airports.filter(item => !SWISS.includes(item.code)).sort((a, b) => city(a.code, a.city).localeCompare(city(b.code, b.city), format)),
   ]
-  const regions = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames([format], { type: 'region' }) : null
-  const country = (name: string) => { const code = countryCode(name); return (code && regions?.of(code)) || name }
-  const money = (amount: number, currency: string) => `${currency} ${Math.round(amount).toLocaleString(format)}`
+  const country = (name: string) => localCountryName(name, format)
   const day = (value: string) => new Date(`${value}T12:00:00Z`).toLocaleDateString(format, { day: 'numeric', month: 'short', timeZone: 'UTC' })
   const weekdayDay = (value: string, time?: string) => `${new Date(`${value}T12:00:00Z`).toLocaleDateString(format, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })}${time ? ` ${time}` : ''}`
   const weekendLabel = (friday: string) => `${day(friday)} – ${day(addDays(friday, 3))}`
@@ -99,10 +98,9 @@ export default function WeekendPage() {
           {result.trips.map(item => <li key={item.code} className="explore-card weekend-card">
             <div>
               <h2>{city(item.code, item.city)}</h2>
-              <p className="subtle-note">{country(item.country)} · {item.code}</p>
+              <p className="subtle-note">{country(item.country) === city(item.code, item.city) ? item.code : `${country(item.country)} · ${item.code}`}</p>
             </div>
-            <p className="explore-price">{w('priceFrom', { amount: money(item.flight.price, item.flight.currency) })}</p>
-            <p className="subtle-note">{w('priceNote')}</p>
+            <LivePrice origin={result.origin} destination={item.code} date={item.date} returnDate={item.returnDate}/>
             <p className="weekend-dates">{w('stay', { from: weekdayDay(item.date, item.departureTime), to: weekdayDay(item.returnDate, item.returnTime), nights: nightsText(item.nights) })}</p>
             <div className="watch-actions">
               <a className="secondary-button" href={searchLink(result.origin, item, choice.people)} aria-label={w('searchLabel', { city: city(item.code, item.city) })}>{w('search')}</a>

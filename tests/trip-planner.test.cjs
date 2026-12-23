@@ -1,13 +1,14 @@
 const test=require('node:test'),assert=require('node:assert/strict'),ts=require('typescript'),fs=require('node:fs'),Module=require('node:module')
 function load(p,deps={}){const m=new Module(p);m.require=name=>deps[name]||require(name);m._compile(ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText,p);return m.exports}
+const aviasalesItinerary=load('src/lib/aviasales-itinerary.ts')
 const offers=load('src/lib/flight-offers.ts'),trip=load('src/lib/trip-search.ts'),affiliate=load('src/lib/affiliate.ts')
 const itinerary=load('src/lib/itinerary.ts',{'./flight-offers':offers,'./trip-search':trip})
 const advisor=load('src/lib/advisor.ts',{'./flight-offers':offers})
 const planner=load('src/lib/trip-planner.ts',{'./flight-offers':offers,'./advisor':advisor,'./itinerary':itinerary,'./trip-search':trip,'./affiliate':affiliate})
 const compose=load('src/lib/trip-compose.ts',{'./flight-offers':offers})
-const fallback=load('src/lib/trip-fallback.ts',{'./flight-offers':offers,'./affiliate':affiliate,'./trip-planner':planner})
+const fallback=load('src/lib/trip-fallback.ts',{'./aviasales-itinerary':aviasalesItinerary,'./flight-offers':offers,'./affiliate':affiliate,'./trip-planner':planner})
 const failures=load('src/lib/provider-errors.ts'),cache=load('src/lib/provider-cache.ts'),models=load('src/lib/ai-models.ts')
-const i18n=load('src/lib/i18n.ts',{'./brand':load('src/lib/brand.ts'),'./i18n-site':load('src/lib/i18n-site.ts'),'./i18n-trip':load('src/lib/i18n-trip.ts'),'./i18n-tools':load('src/lib/i18n-tools.ts'),'./i18n-planner':load('src/lib/i18n-planner.ts'),'./locales/fr':load('src/lib/locales/fr.ts',{'../i18n-site':load('src/lib/i18n-site.ts'),'../i18n-planner':load('src/lib/i18n-planner.ts')}),'./locales/it':load('src/lib/locales/it.ts',{'../i18n-site':load('src/lib/i18n-site.ts'),'../i18n-planner':load('src/lib/i18n-planner.ts')}),'./locales/es':load('src/lib/locales/es.ts',{'../i18n-site':load('src/lib/i18n-site.ts'),'../i18n-planner':load('src/lib/i18n-planner.ts')})})
+const i18n=load('src/lib/i18n.ts',{'./brand':load('src/lib/brand.ts'),'./i18n-site':load('src/lib/i18n-site.ts'),'./i18n-trip':load('src/lib/i18n-trip.ts'),'./i18n-tools':load('src/lib/i18n-tools.ts'),'./i18n-planner':load('src/lib/i18n-planner.ts'),'./locales/fr':load('src/lib/locales/fr.ts',{'../i18n-site':load('src/lib/i18n-site.ts'),'../i18n-planner':load('src/lib/i18n-planner.ts')}),'./locales/it':load('src/lib/locales/it.ts',{'../i18n-site':load('src/lib/i18n-site.ts'),'../i18n-planner':load('src/lib/i18n-planner.ts')}),'./locales/sq':load('src/lib/locales/sq.ts'),'./locales/ta':load('src/lib/locales/ta.ts'),'./locales/es':load('src/lib/locales/es.ts',{'../i18n-site':load('src/lib/i18n-site.ts'),'../i18n-planner':load('src/lib/i18n-planner.ts')})})
 const aiLanguage=load('src/lib/ai-language.ts',{'./i18n':i18n})
 const destinations=[{code:'ZRH',city:'Zürich',country:'Schweiz'},{code:'LIS',city:'Lissabon',country:'Portugal'},{code:'MLA',city:'Malta',country:'Malta'}]
 
@@ -86,7 +87,7 @@ test('AI composition is accepted only with offered IDs, no amounts or links and 
 
 const server={'next/server':{NextResponse:{json:(body,options={})=>Response.json(body,options)}}}
 const rate={allowRequest:()=>true,routeClient:()=>'t',RATE_LIMIT_MESSAGE:'limit'}
-const city={airports:destinations.map(d=>({...d,airport:''}))}
+const city={airports:[...destinations,{code:'GVA',city:'Genf',country:'Schweiz'}].map(d=>({...d,airport:''})),resolveCity:text=>text==='Genf'?{kind:'found',code:'GVA'}:{kind:'none'},airportCode:r=>r.kind==='found'?r.code:null}
 function client(answer,box){return class{constructor(){this.chat={completions:{create:async request=>{box.sent=request;return {choices:[{message:{content:JSON.stringify(answer)}}]}}}}}}}
 
 test('trip-ideas route: AI picks destinations, free cached prices give dates, missing facts are flagged',async()=>{
@@ -110,6 +111,11 @@ test('trip-ideas route: AI picks destinations, free cached prices give dates, mi
   assert.ok(urls.every(u=>u.startsWith('https://api.travelpayouts.com/aviasales/v3/prices_for_dates?')),'only the free Aviasales cache is used')
   assert.ok(!JSON.stringify(box.sent.messages[1].content).includes(process.env.TRAVELPAYOUTS_TOKEN))
   assert.ok(planner.isTripIdeas(body))
+  // A departure place in the wish wins over the form's airport, even when the AI leaves origin empty.
+  const fromGeneva=await route.POST({json:async()=>({wish:'Eine Woche ans Meer im März, zu zweit ab Genf',origin:'ZRH',language:'de'})})
+  const geneva=await fromGeneva.json()
+  assert.equal(geneva.origin,'GVA');assert.deepEqual(geneva.assumed,[])
+  assert.match(box.sent.messages[0].content,/auch wenn abflug_formular etwas anderes sagt/)
   class Failing{constructor(){this.chat={completions:{create:async()=>{throw {status:429,code:'insufficient_quota',message:'private billing detail'}}}}}}
   const denied=await load('app/api/trip-ideas/route.ts',deps(Failing)).POST({json:async()=>({wish:'Sonne'})})
   assert.equal(denied.status,503);assert.ok(!JSON.stringify(await denied.json()).includes('private'))
@@ -170,4 +176,34 @@ test('trip-ideas falls back to the cheapest real trips when the AI has no credit
   assert.ok(planner.isTripIdeas(body));assert.ok(!JSON.stringify(body).includes('private'))
   assert.ok(urls[0].includes('origin=ZRH')&&!urls[0].includes('destination='))
  } finally { global.fetch=realFetch; for(const k of ['OPENAI_API_KEY','TRAVELPAYOUTS_MARKER','TRAVELPAYOUTS_TOKEN']){ if(env[k]===undefined) delete process.env[k]; else process.env[k]=env[k] } }
+})
+
+test('part of the month: «Ende Februar» picks late departures and proposals',()=>{
+ assert.equal(planner.monthPart('Eine Woche ans Meer Ende Februar'),'late')
+ assert.equal(planner.monthPart('early May, 4 nights'),'early')
+ assert.equal(planner.monthPart('Anfang März nach Lissabon'),'early')
+ assert.equal(planner.monthPart('mi-mars à Rome'),'mid')
+ assert.equal(planner.monthPart('a finales de abril'),'late')
+ assert.equal(planner.monthPart('4 Tage Sonne im März'),null)
+ assert.equal(planner.monthPart('Wochenende in Rom'),null)
+ assert.equal(planner.proposedDate('2027-02','2026-12-18','late'),'2027-02-22')
+ assert.equal(planner.proposedDate('2027-02','2026-12-18'),'2027-02-10')
+ const row=(date,price)=>({origin:'ZRH',destination:'LIS',price,departure_at:`${date}T10:00:00+01:00`,return_at:`${planner.addDays(date,7)}T10:00:00+00:00`,link:'/search/x'})
+ const payload={success:true,currency:'chf',data:[row('2027-02-12',90),row('2027-02-20',140)]}
+ assert.equal(planner.cheapestStay(payload,'ZRH','LIS',7,'2026-12-18','m').date,'2027-02-12')
+ assert.equal(planner.cheapestStay(payload,'ZRH','LIS',7,'2026-12-18','m','late').date,'2027-02-20')
+ assert.equal(planner.cheapestStay(payload,'ZRH','LIS',7,'2026-12-18','m','early'),null)
+})
+test('part of the month: weekend words are not «end of month»',()=>{
+ assert.equal(planner.monthPart('fine settimana a Roma'),null)
+ assert.equal(planner.monthPart('un fin de semaine à Paris'),null)
+ assert.equal(planner.monthPart('fine aprile al mare'),'late')
+ assert.equal(planner.monthPart('Nächstes Wochenende nach Rom'),null)
+})
+test('budget for several travellers counts for all of them unless it says per person',()=>{
+ assert.equal(fallback.budgetPerPerson('zu zweit ab Genf, höchstens 1400 CHF',2),700)
+ assert.equal(fallback.budgetPerPerson('zu zweit, 800 CHF pro Person',2),800)
+ assert.equal(fallback.budgetPerPerson('two of us, EUR 600 each',2),600)
+ assert.equal(fallback.budgetPerPerson('unter 600 CHF ab Zürich',1),600)
+ assert.equal(fallback.budgetPerPerson('Sonne im März',2),null)
 })

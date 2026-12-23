@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test'
 import fs from 'node:fs'
+import { COMPANY } from '../../src/lib/brand'
 test.beforeEach(async ({page},testInfo) => {
- if (!testInfo.title.includes('flight intro')) await page.addInitScript(() => sessionStorage.setItem('bookrepeat-flight-intro-v4','seen'))
+ if (!testInfo.title.includes('flight intro')) await page.addInitScript(() => sessionStorage.setItem('bookrepeat-flight-intro-v5','seen'))
 })
 async function fillTrip(page: import('@playwright/test').Page) {
  await page.getByLabel('Hinreise / Check-in').fill('2099-01-01')
@@ -25,6 +26,9 @@ test('missing provider configuration is visible independently for flights and ho
  await expect(page.getByText('Flüge: Die Flugsuche ist noch nicht konfiguriert.')).toBeVisible()
  await expect(page.getByText('Hotels: Die Hotelsuche ist noch nicht konfiguriert.')).toBeVisible()
  await expect(page.getByRole('button',{name:'Suche starten'})).toBeEnabled()
+ await expect(page.getByText('Live-Flugpreise sind gerade nicht abrufbar. Du kannst direkt hier suchen:')).toBeVisible()
+ await expect(page.getByRole('link',{name:'Google Flights'})).toHaveAttribute('href',/^https:\/\/www\.google\.com\/travel\/flights\?q=Flights\+from\+ZRH\+to\+BER\+on\+2099-01-01\+through\+2099-01-05/)
+ await expect(page.getByRole('link',{name:'Aviasales'})).toHaveAttribute('href',/aviasales\.com(%2F|\/)search(%2F|\/)ZRH0101BER05011/)
 })
 test('a stalled search can be cancelled',async({page})=>{
  await page.route('**/api/flights-aggregated?*',async route=>{await new Promise(resolve=>setTimeout(resolve,2000));await route.fulfill({json:[]}).catch(()=>{})})
@@ -38,7 +42,7 @@ test('a stalled search can be cancelled',async({page})=>{
 test('help and contact work and the contact page never pretends to send',async({page})=>{
  await page.goto('/hilfe');await expect(page.getByRole('heading',{name:'Hilfe',exact:true})).toBeVisible()
  await page.getByRole('link',{name:'Kontakt und Fehler melden'}).click()
- await expect(page.getByRole('link',{name:'E-Mail-Programm öffnen'})).toHaveAttribute('href','mailto:info@book-repeat.ch')
+ await expect(page.getByRole('link',{name:'E-Mail-Programm öffnen'})).toHaveAttribute('href',`mailto:${COMPANY.email}`)
  await expect(page.locator('form')).toHaveCount(0)
 })
 test('all offers remain visible when AI parsing and ranking fail',async({page})=>{
@@ -48,7 +52,7 @@ test('all offers remain visible when AI parsing and ranking fail',async({page})=
  await page.route('**/api/ai',route=>route.fulfill({status:502,json:{error:'AI unavailable'}}))
  await page.goto('/');await fillTrip(page)
  await page.getByLabel('Hotels suchen').uncheck()
- await page.getByLabel('Reisewunsch (optional)').fill('Meine Reise nach Berlin')
+ await page.getByLabel('Deine Reise in einem Satz').fill('Meine Reise nach Berlin')
  await page.getByRole('button',{name:'Suche starten'}).click()
  await expect(page.getByRole('heading',{name:'Flüge · 20 Angebote'})).toBeVisible()
  await expect(page.getByText('Empfohlen',{exact:true})).toHaveCount(3)
@@ -90,11 +94,11 @@ test('destination choice, keyboard search, sorting and round-trip direct filter 
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy()
  await page.screenshot({path:testInfo.outputPath('beta-desktop-or-mobile.png'),fullPage:true})
 })
-test('reduced-motion preference disables the decorative plane animation',async({page})=>{
+test('reduced-motion preference skips the flight intro',async({page})=>{
  await page.emulateMedia({reducedMotion:'reduce'})
  await page.goto('/')
- await expect(page.getByRole('heading',{name:'Deine nächste Reise. Eine neue Perspektive.'})).toBeVisible()
- expect(await page.locator('.hero-plane').evaluate(element=>getComputedStyle(element).animationName)).toBe('none')
+ await expect(page.getByRole('heading',{name:'Lass dich inspirieren'})).toBeVisible()
+ await expect(page.getByRole('dialog',{name:'Flugintro'})).toHaveCount(0)
 })
 
 test('flight intro plays through clouds, reveals the website and only runs once per tab',async({page},testInfo)=>{
@@ -112,7 +116,7 @@ test('flight intro plays through clouds, reveals the website and only runs once 
  await expect(page.locator('.intro-wish-text')).toHaveText('Zürich → Malaga · 10.–14. August · 4 Personen')
  await page.screenshot({path:testInfo.outputPath('flight-intro.png')})
  await expect(page.getByRole('dialog',{name:'Flugintro'})).toHaveCount(0,{timeout:10000})
- await expect(page.getByRole('heading',{name:'Deine nächste Reise. Eine neue Perspektive.'})).toBeVisible()
+ await expect(page.getByRole('heading',{name:'Lass dich inspirieren'})).toBeVisible()
  expect(await page.locator('.site-content').evaluate(element=>element.hasAttribute('inert'))).toBe(false)
  expect(await page.evaluate(()=>document.body.style.overflow)).not.toBe('hidden')
  await page.screenshot({path:testInfo.outputPath('blue-homepage.png'),fullPage:true})
@@ -123,7 +127,7 @@ test('flight intro supports skip and Escape and restores keyboard focus',async({
  await page.getByRole('button',{name:'Intro überspringen'}).click()
  await expect(page.getByRole('dialog',{name:'Flugintro'})).toHaveCount(0)
  await expect(page.locator('#search-title')).toBeFocused()
- await page.evaluate(()=>sessionStorage.removeItem('bookrepeat-flight-intro-v4'))
+ await page.evaluate(()=>sessionStorage.removeItem('bookrepeat-flight-intro-v5'))
  await page.reload();await expect(page.getByRole('dialog',{name:'Flugintro'})).toBeVisible()
  await page.keyboard.press('Escape')
  await expect(page.getByRole('dialog',{name:'Flugintro'})).toHaveCount(0)
@@ -136,7 +140,7 @@ test('flight intro is bypassed for reduced motion and unavailable assets',async(
  await page.emulateMedia({reducedMotion:'no-preference'})
  await page.route('**/visuals/**',route=>route.abort())
  await page.route('**/_next/image?*',route=>route.abort())
- await page.evaluate(()=>sessionStorage.removeItem('bookrepeat-flight-intro-v4'))
+ await page.evaluate(()=>sessionStorage.removeItem('bookrepeat-flight-intro-v5'))
  await page.reload();await expect(page.getByRole('dialog',{name:'Flugintro'})).toHaveCount(0,{timeout:6000})
  expect(await page.locator('.site-content').evaluate(element=>element.hasAttribute('inert'))).toBe(false)
 })
@@ -156,7 +160,7 @@ test('flight intro stays out of server HTML and content works without JavaScript
   // Check the fallback in source; browser automation can disable script execution
   // without changing the HTML parser's treatment of noscript elements.
   expect(html).toContain('<noscript><p class="notice">Die Suche benötigt JavaScript.')
-  await expect(page.getByRole('heading',{name:'Deine nächste Reise. Eine neue Perspektive.'})).toBeVisible()
+  await expect(page.getByRole('heading',{name:'Lass dich inspirieren'})).toBeVisible()
   expect(await page.locator('.site-content').evaluate(element=>element.hasAttribute('inert'))).toBe(false)
   await page.getByRole('link',{name:'Hilfe & Support'}).click()
   await expect(page.getByRole('heading',{name:'Hilfe',exact:true})).toBeVisible()
@@ -268,12 +272,18 @@ test('a beta notice explains before searching when the provider is not switched 
  await page.reload();await page.waitForLoadState('networkidle')
  await expect(page.locator('.service-notice')).toHaveCount(0)
 })
+test('the day plan heading shows the city name in the interface language',async({page})=>{
+ await page.goto('/');await fillTrip(page)
+ await page.getByLabel('Reiseziel',{exact:true}).fill('Rom')
+ await expect(page.getByRole('heading',{name:'KI-Tagesplan für Rom'})).toBeVisible()
+})
 test('the AI day plan uses the trip data and shows a validated plan',async({page})=>{
  let sent:Record<string,unknown>={}
  const day=(n:number)=>({day:n,title:`Tag ${n} in Berlin`,morning:'Spaziergang an der Spree',afternoon:'Museumsinsel',evening:'Abendessen in Kreuzberg'})
  await page.route('**/api/itinerary',async route=>{sent=JSON.parse(route.request().postData()||'{}');await route.fulfill({json:{summary:'Fünf Tage Berlin mit Kultur.',days:[1,2,3,4,5].map(day),tips:['Wochenkarte für den ÖV lohnt sich']}})})
  await page.goto('/')
- await expect(page.getByRole('button',{name:'Tagesplan erstellen'})).toBeDisabled()
+ // Without travel dates the start page shows no day plan section yet.
+ await expect(page.getByRole('button',{name:'Tagesplan erstellen'})).toHaveCount(0)
  await fillTrip(page)
  await expect(page.getByRole('heading',{name:'KI-Tagesplan für Berlin'})).toBeVisible()
  await page.getByRole('button',{name:'Kultur'}).click()
@@ -422,7 +432,7 @@ test('my trip exports a calendar file and a share link that another browser can 
  const link=await page.getByLabel('Link zu dieser Reise').inputValue()
  expect(link).toMatch(/\/meine-reise#reise=[A-Za-z0-9_-]+$/)
  const other=await browser.newContext({locale:'de-CH'});const friend=await other.newPage()
- await friend.addInitScript(()=>sessionStorage.setItem('bookrepeat-flight-intro-v4','seen'))
+ await friend.addInitScript(()=>sessionStorage.setItem('bookrepeat-flight-intro-v5','seen'))
  await friend.goto(link)
  await expect(friend.getByRole('region',{name:'Geteilte Reise'})).toBeVisible()
  await expect(friend.getByRole('heading',{name:'Casa Zürich'})).toBeVisible()
@@ -484,7 +494,7 @@ test('price check explains the cheapest offer and searches another airport; with
  await expect.poll(()=>flightQueries.length).toBe(3)
  expect(flightQueries[2]).toContain('origin=BSL')
 })
-test('flexible dates show cached prices for ±3 days and the cheapest months, also without flights on the searched day',async({page},testInfo)=>{
+test('flexible dates compare cached prices in % (no unbookable amount) for ±3 days and the cheapest months, also without flights on the searched day',async({page},testInfo)=>{
  const flightQueries:string[]=[];const flexQueries:string[]=[]
  await page.route('**/api/flights-aggregated?*',route=>{flightQueries.push(new URL(route.request().url()).search);return route.fulfill({json:[]})})
  const link='https://www.aviasales.com/search/x?marker=1'
@@ -496,13 +506,14 @@ test('flexible dates show cached prices for ±3 days and the cheapest months, al
  await fillTrip(page);await page.getByLabel('Hotels suchen').uncheck()
  await page.getByRole('button',{name:/Suche starten/}).click()
  const flexible=page.getByRole('region',{name:'Günstiger an einem anderen Tag?'})
- await expect(flexible.getByRole('group',{name:'Tiefstpreise pro Abflugtag'})).toContainText('CHF 61')
+ const days=flexible.getByRole('group',{name:'Tiefstpreise pro Abflugtag'})
+ await expect(days).toContainText('+56 %');await expect(days).toContainText('günstigster Tag');await expect(days).not.toContainText('CHF')
  await expect(flexible.getByRole('group',{name:'Tiefstpreise pro Monat'})).toContainText('günstigster Monat')
  await expect(flexible).toContainText('Hin und zurück, 4 Nächte')
- await expect(flexible).toContainText('pro Person')
+ await expect(flexible).toContainText('Vergleich in % zum günstigsten Tag')
  expect(flexQueries.length).toBe(1);expect(flexQueries[0]).toContain('date=2099-01-01')
  await flexible.screenshot({path:testInfo.outputPath('flexible-dates.png')})
- await flexible.getByRole('button',{name:/CHF 44/}).click()
+ await flexible.getByRole('button',{name:/Feb. 2099/}).click()
  await expect.poll(()=>flightQueries.length).toBe(2)
  expect(flightQueries[1]).toContain('date=2099-02-10');expect(flightQueries[1]).toContain('returnDate=2099-02-14')
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy()
@@ -585,7 +596,8 @@ test('one sentence becomes a whole trip from real offers and goes into «Meine R
  await planner.getByRole('button',{name:'Reise planen'}).click()
  await expect(planner).toContainText('Lissabon')
  expect(ideasBody).toEqual({wish:'4 Tage Sonne im März, unter 600 CHF ab Zürich',origin:'ZRH',people:1,language:'de'})
- await expect(planner).toContainText('Hin- und Rückflug ab CHF 180 pro Person · Flug passt ins Budget')
+ // Cached prices only choose the ideas: no amount, a live check instead.
+ await expect(planner.getByRole('button',{name:'Live-Preis prüfen'}).first()).toBeVisible();await expect(planner).not.toContainText('ab CHF 180')
  await expect(planner).toContainText('Nicht im Wunsch genannt, deshalb angenommen: Anzahl Reisende.')
  await planner.screenshot({path:testInfo.outputPath('trip-planner-ideas.png')})
  await planner.getByRole('button',{name:'Reise zusammenstellen'}).first().click()
@@ -602,13 +614,31 @@ test('one sentence becomes a whole trip from real offers and goes into «Meine R
  await expect(page.locator('.trip-bar')).toContainText('Flug · Hotel · Tagesplan')
  await expect(page.locator('.trip-bar')).toContainText(/510[.,]00 CHF/)
 })
+test('after a wish with a destination, the next wish without one still goes to the planner',async({page})=>{
+ let flightCalls=0,ideasCalls=0
+ await page.route('**/api/parse-trip',route=>{const prompt=String(JSON.parse(route.request().postData()||'{}').prompt);return route.fulfill({json:prompt.includes('Barcelona')?{origin:'Zürich',destination:'Barcelona',date:'2099-05-07',returnDate:'2099-05-11',people:2}:{origin:'Zürich',date:null,returnDate:null}})})
+ await page.route('**/api/flights-aggregated?*',route=>{flightCalls++;return route.fulfill({json:[]})})
+ await page.route('**/api/trip-ideas',route=>{ideasCalls++;return route.fulfill({json:{intro:'Sonnige Ziele im März.',budget:600,month:3,nights:4,people:1,origin:'ZRH',interests:[],assumed:[],ideas:[]}})})
+ await page.goto('/')
+ await page.getByLabel('Hotels suchen').uncheck()
+ const wish=page.getByLabel('Deine Reise in einem Satz')
+ await wish.fill('Barcelona, 7. bis 11. Mai 2099, zu zweit')
+ await page.getByRole('button',{name:'Suche starten'}).click()
+ await expect.poll(()=>flightCalls).toBe(1)
+ await expect(page.getByRole('textbox',{name:'Reiseziel'})).toHaveValue('Barcelona')
+ await wish.fill('4 Tage Sonne im März, unter 600 CHF ab Zürich')
+ await page.getByRole('button',{name:'Suche starten'}).click()
+ await expect(page.getByText(/Du hast kein konkretes Reiseziel genannt/)).toBeVisible()
+ await expect.poll(()=>ideasCalls).toBe(1)
+ expect(flightCalls).toBe(1)
+})
 test('a wish without a destination in the main search goes to the trip planner instead of the form default',async({page})=>{
  let flightCalls=0;let ideasBody:unknown=null
  await page.route('**/api/parse-trip',route=>route.fulfill({json:{origin:'Zürich',date:'2099-03-01',returnDate:'2099-03-05'}}))
  await page.route('**/api/flights-aggregated?*',route=>{flightCalls++;return route.fulfill({json:[]})})
  await page.route('**/api/trip-ideas',async route=>{ideasBody=JSON.parse(route.request().postData()||'{}');await route.fulfill({json:{intro:'Sonnige Ziele im März.',budget:600,month:3,nights:4,people:1,origin:'ZRH',interests:[],assumed:[],ideas:[{code:'LIS',city:'Lissabon',country:'Portugal',reason:'Mild und sonnig.',date:'2099-03-10',returnDate:'2099-03-14',datesFrom:'prices',flight:{price:180,currency:'CHF',link:'https://www.aviasales.com/search/x?marker=1'}}]}})})
  await page.goto('/')
- await page.getByLabel('Reisewunsch (optional)').fill('4 Tage Sonne im März, unter 600 CHF ab Zürich')
+ await page.getByLabel('Deine Reise in einem Satz').fill('4 Tage Sonne im März, unter 600 CHF ab Zürich')
  await page.getByRole('button',{name:'Suche starten'}).click()
  await expect(page.getByText(/Du hast kein konkretes Reiseziel genannt/)).toBeVisible()
  const planner=page.getByRole('region',{name:/Ein Satz genügt/})
@@ -626,7 +656,7 @@ test('when the AI is down the planner shows the cheapest real trips and says so'
  await planner.getByRole('button',{name:'Reise planen'}).click()
  await expect(planner).toContainText('Die KI ist gerade nicht erreichbar. Hier sind die günstigsten echten Hin- und Rückflüge ab ZRH im Reisemonat.')
  await expect(planner).toContainText('Einer der günstigsten Hin- und Rückflüge in diesem Monat.')
- await expect(planner).toContainText('Hin- und Rückflug ab CHF 150 pro Person · Flug passt ins Budget')
+ await expect(planner.getByRole('button',{name:'Live-Preis prüfen'}).first()).toBeVisible();await expect(planner).not.toContainText('ab CHF 150')
  await expect(planner.getByRole('button',{name:'Reise zusammenstellen'})).toBeEnabled()
 })
 test('without the AI choice the planner still builds a package by fixed rules',async({page})=>{
@@ -662,7 +692,7 @@ test('when hotels are paused the planner still offers the flight, a Booking.com 
  await expect(planner).toContainText('Hotelangebote für Lissabon sind gerade nicht verfügbar')
  const hotels=planner.getByRole('link',{name:'Hotels bei Booking.com ansehen'})
  await expect(hotels).toHaveAttribute('href',/booking\.com%2Fsearchresults\.html|booking\.com\/searchresults\.html/)
- await expect(planner).not.toContainText('keinen Flug und kein Hotel')
+ await expect(planner).not.toContainText('keinen Flug mit Live-Preis')
  await planner.getByRole('button',{name:'In «Meine Reise» übernehmen'}).click()
  await expect(planner.getByRole('button',{name:/gespeichert/})).toBeVisible()
 })
@@ -672,11 +702,11 @@ test('the interface switches between German, English and Dutch and remembers the
  await page.route('**/api/flights-aggregated?*',route=>route.fulfill({json:[{id:'f',price:200,currency:'CHF',duration:'PT2H',stops:0,departure:{iataCode:'ZRH',at},arrival:{iataCode:'BER',at},airline:'LX',airlineCode:'LX',bookingLink:'https://example.com/f'}]}))
  await page.route('**/api/ai',route=>route.fulfill({json:[]}))
  await page.goto('/')
- await expect(page.getByRole('heading',{name:'Wohin zieht es dich?'})).toBeVisible()
+ await expect(page.getByRole('heading',{name:'Ein Satz. Die ganze Reise.'})).toBeVisible()
  await page.getByLabel('Sprache').selectOption('en')
- await expect(page.getByRole('heading',{name:'Where do you want to go?'})).toBeVisible()
+ await expect(page.getByRole('heading',{name:'One sentence. Your whole trip.'})).toBeVisible()
  await expect(page.locator('html')).toHaveAttribute('lang','en')
- await page.reload();await expect(page.getByRole('heading',{name:'Where do you want to go?'})).toBeVisible()
+ await page.reload();await expect(page.getByRole('heading',{name:'One sentence. Your whole trip.'})).toBeVisible()
  await page.getByLabel('Departure / check-in').fill('2099-01-01');await page.getByLabel('Return / check-out').fill('2099-01-05')
  await page.getByLabel('Search hotels').uncheck();await page.getByRole('button',{name:'Search',exact:true}).click()
  await expect(page.getByRole('heading',{name:'Flights · 1 offer'})).toBeVisible()
@@ -691,10 +721,10 @@ test('the interface switches between German, English and Dutch and remembers the
  await page.getByLabel('Language').selectOption('nl')
  await expect(page.getByRole('heading',{name:'Boeken vanuit één overzicht'})).toBeVisible()
  await page.goto('/')
- await expect(page.getByRole('heading',{name:'Waar wil je naartoe?'})).toBeVisible()
+ await expect(page.getByRole('heading',{name:'Eén zin. Je hele reis.'})).toBeVisible()
  const dutch=await browser.newContext({locale:'nl-NL'});const fresh=await dutch.newPage()
- await fresh.addInitScript(()=>sessionStorage.setItem('bookrepeat-flight-intro-v4','seen'))
- await fresh.goto('/');await expect(fresh.getByRole('heading',{name:'Waar wil je naartoe?'})).toBeVisible()
+ await fresh.addInitScript(()=>sessionStorage.setItem('bookrepeat-flight-intro-v5','seen'))
+ await fresh.goto('/');await expect(fresh.getByRole('heading',{name:'Eén zin. Je hele reis.'})).toBeVisible()
  await dutch.close()
 })
 test('the app is installable and «Meine Reise» opens without a connection',async({page,context})=>{
@@ -716,7 +746,7 @@ test('partner links: Aviasales prices and Viator activities are marked, booking 
  await page.route('**/api/status',route=>route.fulfill({json:{search:true,ai:true,testMode:false,partners:{flightPrices:true,links:true,activities:true}}}))
  const legOf=(dep:string,arr:string,from:string,to:string)=>({duration:'PT1H35M',stops:0,departure:{iataCode:from,at:dep},arrival:{iataCode:to,at:arr},airline:'LX',airlineCode:'LX',segments:[{departure:{iataCode:from,at:dep},arrival:{iataCode:to,at:arr},airlineCode:'LX'}]})
  const out=legOf('2099-01-01T07:05:00','2099-01-01T08:40:00','ZRH','BER'),back=legOf('2099-01-05T18:40:00','2099-01-05T20:15:00','BER','ZRH')
- const aviasalesLink='https://www.aviasales.com/search/ZRH0101BER05011?t=abc&marker=123456'
+ const aviasalesLink=`https://www.aviasales.com/search/ZRH0101BER05011?t=abc&search_date=${new Date().toLocaleDateString('en-GB',{timeZone:'Europe/Zurich'}).replace(/\//g,'')}&marker=123456`
  await page.route('**/api/flights-aggregated?*',route=>route.fulfill({json:[{id:'aviasales:1',price:129,currency:'CHF',duration:out.duration,stops:0,departure:out.departure,arrival:out.arrival,airline:'LX',airlineCode:'LX',outboundLeg:out,returnLeg:back,bookingLink:aviasalesLink,provider:'aviasales',cached:true}]}))
  let dealsAsked=false
  await page.route('**/api/flight-deals?*',route=>{dealsAsked=true;return route.fulfill({json:{configured:true,deals:[]}})})
@@ -727,9 +757,11 @@ test('partner links: Aviasales prices and Viator activities are marked, booking 
  await page.getByRole('button',{name:'Suche starten'}).click()
  // One traveller: the Aviasales price is part of the shared flight list, not a separate card.
  const card=page.locator('.FlightCard').first()
- await expect(card.getByText('Preis aus den letzten 48 Std.')).toBeVisible()
+ await expect(card.getByText('Preis aus den letzten 7 Tagen')).toBeVisible()
  await expect(card.getByText(/laut Aviasales/)).toBeVisible()
- await expect(card.getByText(/in den letzten 48 Stunden gefunden/)).toBeVisible()
+ await expect(card.getByText(/in den letzten 7 Tagen gefunden/)).toBeVisible()
+ // The day the price was found comes from the link (search_date) and is shown on the card.
+ await expect(card.getByText(/Von Reisenden gefunden am \d+\. /)).toBeVisible()
  await expect(card.getByRole('link',{name:'Zum Flugangebot'})).toHaveAttribute('href','/api/go?u='+encodeURIComponent(aviasalesLink))
  await expect(page.getByRole('region',{name:'Flugpreise bei Aviasales vergleichen'})).toHaveCount(0)
  expect(dealsAsked).toBe(false)
@@ -742,6 +774,7 @@ test('partner links: Aviasales prices and Viator activities are marked, booking 
  const extras=page.getByRole('region',{name:'Alles Weitere für deine Reise nach Berlin'})
  for(const [name,link] of [['Zu Economybookings','https://www.economybookings.com/'],['Zu Kiwitaxi','https://kiwitaxi.com/'],['Zu Airalo','https://www.airalo.com/germany-esim'],['Zu Tiqets','https://www.tiqets.com/'],['Zu Radical Storage','https://radicalstorage.com/'],['Zu AirHelp','https://www.airhelp.com/']])await expect(extras.getByRole('link',{name})).toHaveAttribute('href','/api/go?u='+encodeURIComponent(link))
  await expect(extras.getByRole('heading',{name:'Flug verspätet oder annulliert?'})).toBeVisible()
+ await expect(extras.getByRole('link',{name:'Zu Go City'})).toHaveCount(0)
  await expect(extras.getByText(/Preise, Verfügbarkeit und Buchung siehst du direkt beim Anbieter/)).toBeVisible()
  await expect(page.locator('#werbehinweis')).toContainText('Partnerlinks')
 })
@@ -753,15 +786,15 @@ test('partner redirect refuses unknown sites and falls back to the plain link wi
  expect(await (await request.get('/api/flight-deals?origin=ZRH&destination=BER&date=2099-01-01&adults=1')).json()).toEqual({configured:false,deals:[]})
 })
 test('French, Italian and Spanish come from the browser language and the switcher',async({browser})=>{
- for(const [locale,heading] of [['fr-CH','Où veux-tu aller ?'],['it-CH','Dove vuoi andare?'],['es-ES','¿Adónde quieres ir?']]){
+ for(const [locale,heading] of [['fr-CH','Une phrase. Tout ton voyage.'],['it-CH','Una frase. Tutto il tuo viaggio.'],['es-ES','Una frase. Todo tu viaje.']]){
   const context=await browser.newContext({locale});const page=await context.newPage()
-  await page.addInitScript(()=>sessionStorage.setItem('bookrepeat-flight-intro-v4','seen'))
+  await page.addInitScript(()=>sessionStorage.setItem('bookrepeat-flight-intro-v5','seen'))
   await page.goto('/');await expect(page.getByRole('heading',{name:heading})).toBeVisible()
   await expect(page.locator('html')).toHaveAttribute('lang',locale.slice(0,2))
   await context.close()
  }
  const context=await browser.newContext({locale:'de-CH'});const page=await context.newPage()
- await page.addInitScript(()=>sessionStorage.setItem('bookrepeat-flight-intro-v4','seen'))
+ await page.addInitScript(()=>sessionStorage.setItem('bookrepeat-flight-intro-v5','seen'))
  await page.goto('/meine-reise');await page.getByLabel('Sprache').selectOption('it')
  await expect(page.getByRole('heading',{name:'Il mio viaggio',exact:true})).toBeVisible()
  await context.close()
@@ -800,10 +833,11 @@ test('weekend trips: Fri/Sat out, Sun/Mon back, real cached prices and prefilled
  const params=new URL(requests[0]).searchParams
  expect(params.get('budget')).toBe('200'); expect(params.get('weekend')).toBe('all'); expect(params.get('origin')).toBe('ZRH')
  await expect(page.locator('.weekend-card')).toHaveCount(2)
- await expect(page.locator('.weekend-card').first()).toContainText('CHF 89')
+ await expect(page.locator('.weekend-card').first()).not.toContainText('CHF 89')
+ await expect(page.locator('.weekend-card').first().getByRole('button',{name:'Live-Preis prüfen'})).toBeVisible()
  await expect(page.locator('.weekend-card').first()).toContainText('18:05')
  await expect(page.getByText('4 weitere Ziele liegen über deinem Budget.')).toBeVisible()
- await expect(page.getByText(/in den letzten 48 Stunden bei Aviasales/)).toBeVisible()
+ await expect(page.getByText(/in den letzten 7 Tagen bei Aviasales/)).toBeVisible()
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy()
  await page.screenshot({path:testInfo.outputPath('wochenende.png'),fullPage:true})
  await page.getByRole('link',{name:'Flüge und Hotels nach Barcelona suchen'}).click()
@@ -827,9 +861,18 @@ test('destinations for a budget: real prices only, budget filter and prefilled s
  await expect(page.getByText('2 Ziele ab Zürich')).toBeVisible()
  expect(new URL(requests[0]).searchParams.get('budget')).toBe('150')
  await expect(page.locator('.explore-card')).toHaveCount(2)
- await expect(page.locator('.explore-card').first()).toContainText('CHF 79')
+ // The cached CHF 79 only picks the destination; the number shown comes from a live check.
+ await expect(page.locator('.explore-card').first()).not.toContainText('CHF 79')
+ let liveQuery=''
+ await page.route('**/api/live-price?*',route=>{liveQuery=route.request().url();return route.fulfill({json:{status:'live',price:112,currency:'CHF',roundTrip:true,airline:'Vueling',stops:0,checkedAt:new Date().toISOString(),link:'https://www.google.com/travel/flights?hl=de&tfs=abc'}})})
+ await page.locator('.explore-card').first().getByRole('button',{name:'Live-Preis prüfen'}).click()
+ await expect(page.locator('.explore-card').first()).toContainText('CHF 112 pro Person, hin und zurück')
+ await expect(page.locator('.explore-card').first()).toContainText('Live bei Google Flights, Vueling, Direktflug')
+ await expect(page.locator('.explore-card').first().getByRole('link',{name:'Bei Google Flights buchen'})).toHaveAttribute('href','https://www.google.com/travel/flights?hl=de&tfs=abc')
+ const asked=new URL(liveQuery).searchParams
+ expect([asked.get('origin'),asked.get('destination'),asked.get('date'),asked.get('returnDate')]).toEqual(['ZRH','BCN','2099-01-10','2099-01-14'])
  await expect(page.getByText('3 weitere Ziele liegen über deinem Budget.')).toBeVisible()
- await expect(page.getByText(/in den letzten 48 Stunden bei Aviasales/)).toBeVisible()
+ await expect(page.getByText(/in den letzten 7 Tagen bei Aviasales/)).toBeVisible()
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy()
  await page.screenshot({path:testInfo.outputPath('reiseziele.png'),fullPage:true})
  await page.getByRole('link',{name:'Flüge und Hotels nach Barcelona suchen'}).click()
@@ -838,4 +881,167 @@ test('destinations for a budget: real prices only, budget filter and prefilled s
  await expect(page.getByLabel('Rückreise / Check-out')).toHaveValue('2099-01-14')
  await expect(page.getByLabel('Erwachsene (1–9)',{exact:true})).toHaveValue('2')
  await expect(page.getByText(/^Suche beendet\./)).toBeVisible()
+})
+test('«nächstes Wochenende» on a weekday asks which weekend and searches the one picked',async({page})=>{
+ // Tuesday 2 March 2027: «this weekend» is 5–7 March, «the weekend after» 12–14 March.
+ await page.clock.setFixedTime(new Date('2027-03-02T10:00:00+01:00'))
+ const flightUrls:string[]=[]
+ await page.route('**/api/parse-trip',route=>route.fulfill({json:{origin:'Zürich',destination:'Berlin',date:'2027-03-06',returnDate:null,people:1}}))
+ await page.route('**/api/flights-aggregated?*',route=>{flightUrls.push(route.request().url());return route.fulfill({json:[]})})
+ await page.goto('/')
+ await page.getByLabel('Hotels suchen').uncheck()
+ // The AI guessed a date; the rules still ask, because the wish is ambiguous on a Tuesday.
+ await page.getByLabel('Deine Reise in einem Satz').fill('nächstes Wochenende von Zürich nach Berlin')
+ await page.getByRole('button',{name:'Suche starten'}).click()
+ const choice=page.getByRole('group',{name:'Welches Wochenende meinst du?'})
+ await expect(choice.getByRole('button',{name:/^Dieses Wochenende: Fr\., 5\.3\./})).toBeVisible()
+ expect(flightUrls).toHaveLength(0)
+ await choice.getByRole('button',{name:/^Das Wochenende danach: Fr\., 12\.3\./}).click()
+ await expect(choice).toHaveCount(0)
+ await expect.poll(()=>flightUrls.length).toBe(1)
+ expect(flightUrls[0]).toContain('2027-03-12');expect(flightUrls[0]).toContain('2027-03-14')
+ await expect(page.getByLabel('Hinreise / Check-in')).toHaveValue('2027-03-12')
+ await expect(page.getByLabel('Rückreise / Check-out')).toHaveValue('2027-03-14')
+ await expect(page.getByText(/Kein Reisedatum im Reisewunsch erkannt/)).toHaveCount(0)
+})
+test('«dieses Wochenende» fills the dates without asking',async({page})=>{
+ await page.clock.setFixedTime(new Date('2027-03-02T10:00:00+01:00'))
+ const flightUrls:string[]=[]
+ await page.route('**/api/parse-trip',route=>route.fulfill({json:{origin:'Zürich',destination:'Berlin',date:null,returnDate:null,people:2}}))
+ await page.route('**/api/flights-aggregated?*',route=>{flightUrls.push(route.request().url());return route.fulfill({json:[]})})
+ await page.goto('/')
+ await page.getByLabel('Hotels suchen').uncheck()
+ await page.getByLabel('Deine Reise in einem Satz').fill('dieses Wochenende zu zweit von Zürich nach Berlin')
+ await page.getByRole('button',{name:'Suche starten'}).click()
+ await expect.poll(()=>flightUrls.length).toBe(1)
+ expect(flightUrls[0]).toContain('2027-03-05');expect(flightUrls[0]).toContain('2027-03-07')
+ await expect(page.getByRole('group',{name:'Welches Wochenende meinst du?'})).toHaveCount(0)
+})
+test('the start page example «Barcelona im Mai» searches the first Friday of May instead of stopping',async({page})=>{
+ // Thursday 17 December 2026: May 2027 starts on a Saturday, its first Friday is 7 May.
+ await page.clock.setFixedTime(new Date('2026-12-17T10:00:00+01:00'))
+ const flightUrls:string[]=[]
+ await page.route('**/api/parse-trip',route=>route.fulfill({json:{origin:null,destination:'Barcelona',date:null,returnDate:null,people:2}}))
+ await page.route('**/api/flights-aggregated?*',route=>{flightUrls.push(route.request().url());return route.fulfill({json:[]})})
+ await page.goto('/')
+ await page.getByLabel('Hotels suchen').uncheck()
+ await page.getByRole('button',{name:'Barcelona im Mai, 4 Nächte, 2 Erwachsene'}).click()
+ await page.getByRole('button',{name:'Suche starten'}).click()
+ await expect.poll(()=>flightUrls.length).toBe(1)
+ expect(flightUrls[0]).toContain('2027-05-07');expect(flightUrls[0]).toContain('2027-05-11')
+ await expect(page.getByLabel('Hinreise / Check-in')).toHaveValue('2027-05-07')
+ await expect(page.getByText(/Kein genauer Tag im Reisewunsch: Wir suchen Fr\., 7\.5\. – Di\., 11\.5\. \(4 Nächte\)/)).toBeVisible()
+ await expect(page.getByText(/Bitte das Datum im Formular wählen/)).toHaveCount(0)
+})
+test('route page checks a live round-trip price for the chosen days',async({page},testInfo)=>{
+ await page.clock.setFixedTime(new Date('2027-03-02T10:00:00+01:00'))
+ let liveQuery=''
+ await page.route('**/api/live-price?*',route=>{liveQuery=route.request().url();return route.fulfill({json:{status:'live',price:142,currency:'CHF',roundTrip:true,airline:'SWISS',stops:0,checkedAt:new Date().toISOString(),link:'https://www.google.com/travel/flights?hl=de&tfs=abc'}})})
+ await page.goto('/fluege/zuerich-barcelona')
+ const box=page.locator('.round-trip-check')
+ await expect(box.getByRole('heading',{name:'Hin- und Rückflug prüfen'})).toBeVisible()
+ // Without cached days the check starts three weeks ahead, four nights.
+ await expect(box.getByLabel('Hinflug')).toHaveValue('2027-03-23')
+ await expect(box.getByLabel('Rückflug')).toHaveValue('2027-03-27')
+ await box.getByLabel('Hinflug').fill('2027-04-02')
+ // Moving the outbound day keeps the trip length.
+ await expect(box.getByLabel('Rückflug')).toHaveValue('2027-04-06')
+ await box.getByLabel('Rückflug').fill('2027-04-05')
+ await expect(box).toContainText('3 Nächte')
+ await box.getByRole('button',{name:'Live-Preis prüfen'}).click()
+ await expect(box).toContainText('CHF 142 pro Person, hin und zurück')
+ const asked=new URL(liveQuery).searchParams
+ expect([asked.get('origin'),asked.get('destination'),asked.get('date'),asked.get('returnDate')]).toEqual(['ZRH','BCN','2027-04-02','2027-04-05'])
+ // A new day resets the result instead of showing the old price.
+ await box.getByLabel('Rückflug').fill('2027-04-07')
+ await expect(box).not.toContainText('CHF 142')
+ await expect(box.getByRole('button',{name:'Live-Preis prüfen'})).toBeVisible()
+ await box.getByLabel('Rückflug').fill('2027-04-01')
+ await expect(box.getByRole('alert')).toHaveText('Der Rückflug muss nach dem Hinflug sein.')
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy()
+ await box.screenshot({path:testInfo.outputPath('route-round-trip.png')})
+})
+test('small phones (320 px): no sideways scrolling in any language, fields do not trigger iOS zoom, all example wishes visible',async({browser})=>{
+ for (const locale of ['de-CH','es','sq','ta']) {
+  const context=await browser.newContext({viewport:{width:320,height:568},isMobile:true,hasTouch:true,locale})
+  await context.addInitScript(()=>sessionStorage.setItem('bookrepeat-flight-intro-v5','seen'))
+  const page=await context.newPage()
+  for (const path of ['/','/wochenende','/reiseziele','/meine-reise','/impressum','/datenschutz','/agb','/hilfe','/kontakt']) {
+   await page.goto(path)
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth),`${locale} ${path}`).toBeLessThanOrEqual(320)
+   const smallFonts=await page.evaluate(()=>[...document.querySelectorAll('input:not([type=checkbox]):not([type=radio]),select,textarea')].filter(el=>el.getBoundingClientRect().width>0&&parseFloat(getComputedStyle(el).fontSize)<16).map(el=>el.id||el.getAttribute('name')||el.tagName))
+   expect(smallFonts,`${locale} ${path}`).toEqual([])
+  }
+  await page.goto('/')
+  const chips=page.locator('.example-chip')
+  await expect(chips).toHaveCount(3)
+  for (let i=0;i<3;i++) { const box=await chips.nth(i).boundingBox(); expect(box&&box.x>=0&&box.x+box.width<=320).toBeTruthy() }
+  await context.close()
+ }
+})
+test('common phones (375 px): the whole main menu including help fits without swiping',async({browser})=>{
+ for (const locale of ['de-CH','en','fr','it','es','nl','sq']) {
+  const context=await browser.newContext({viewport:{width:375,height:667},isMobile:true,hasTouch:true,locale})
+  const page=await context.newPage()
+  await page.goto('/hilfe')
+  const box=await page.locator('.site-header nav .help-nav').boundingBox()
+  expect(box&&box.x>=0&&box.x+box.width<=375,locale).toBeTruthy()
+  await context.close()
+ }
+})
+test('help and contact pages follow the interface language',async({browser})=>{
+ const context=await browser.newContext({locale:'en'})
+ const page=await context.newPage()
+ await page.goto('/hilfe');await expect(page.getByRole('heading',{name:'Help',exact:true})).toBeVisible()
+ await expect(page.getByText('Can I book and pay here?')).toBeVisible()
+ await page.getByRole('link',{name:'Contact and report a problem'}).click()
+ await expect(page.getByRole('link',{name:'Open email app'})).toHaveAttribute('href',`mailto:${COMPANY.email}`)
+ await context.close()
+})
+test('flight intro does not cover a page that was already readable for a while (slow phone)',async({page})=>{
+ await page.addInitScript(()=>{const now=performance.now.bind(performance);performance.now=()=>now()+4000})
+ await page.goto('/');await expect(page.getByRole('heading',{level:1})).toBeVisible()
+ await page.waitForTimeout(500)
+ await expect(page.getByRole('dialog',{name:'Flugintro'})).toHaveCount(0)
+ expect(await page.locator('.site-content').evaluate(element=>element.hasAttribute('inert'))).toBe(false)
+})
+test('empty results offer a way on: other date or direct flight search, hotels at Booking.com',async({page})=>{
+ await page.route('**/api/status',route=>route.fulfill({json:{search:true,ai:false,testMode:false}}))
+ await page.route('**/api/flights-aggregated?*',route=>route.fulfill({json:[]}))
+ await page.route('**/api/hotels?*',route=>route.fulfill({json:{results:[]}}))
+ await page.goto('/');await fillTrip(page)
+ await page.getByRole('button',{name:'Suche starten'}).click()
+ await expect(page.getByText('Für diese Daten haben unsere Quellen keine Flüge geliefert.',{exact:false})).toBeVisible()
+ await expect(page.getByText('Live-Flugpreise sind gerade nicht abrufbar',{exact:false})).toHaveCount(0)
+ await expect(page.getByText('Für diese Daten haben unsere Quellen keine Hotels geliefert.',{exact:false})).toBeVisible()
+ await expect(page.getByRole('link',{name:/Hotels bei Booking\.com ansehen/})).toBeVisible()
+})
+test('without a connection the search says so in plain words, also in English',async({browser})=>{
+ for (const [locale,text] of [['de-CH','Keine Internetverbindung.'],['en','No internet connection.']] as const) {
+  const context=await browser.newContext({locale})
+  await context.addInitScript(()=>sessionStorage.setItem('bookrepeat-flight-intro-v5','seen'))
+  const page=await context.newPage()
+  await page.route('**/api/status',route=>route.fulfill({json:{search:true,ai:false,testMode:false}}))
+  await page.route('**/api/flights-aggregated?*',route=>route.abort('internetdisconnected'))
+  await page.route('**/api/hotels?*',route=>route.abort('internetdisconnected'))
+  await page.goto('/')
+  await page.locator('#departure-date').fill('2099-01-01');await page.locator('#return-date').fill('2099-01-05')
+  await page.locator('form button[type=submit]').first().click()
+  await expect(page.getByRole('alert').filter({hasText:text})).toHaveCount(2)
+  await expect(page.getByText(/Failed to fetch|Load failed/)).toHaveCount(0)
+  await context.close()
+ }
+})
+test('start page puts the search first and offers discovery shortcuts below it',async({page})=>{
+ await page.route('**/api/status',route=>route.fulfill({json:{search:true,ai:true,testMode:false}}))
+ await page.goto('/');await page.waitForLoadState('networkidle')
+ // The trip field starts inside the first screen, also on phones.
+ const prompt=await page.getByLabel('Deine Reise in einem Satz').boundingBox()
+ expect(prompt!.y).toBeLessThan(page.viewportSize()!.height)
+ const order=await page.evaluate(()=>['reise-suche','entdecken','ki-reiseplaner'].map(id=>document.getElementById(id)!.getBoundingClientRect().top))
+ expect(order[0]).toBeLessThan(order[1]);expect(order[1]).toBeLessThan(order[2])
+ const discover=page.locator('#entdecken')
+ await expect(discover.getByRole('link',{name:/Wochenend-Trips/})).toHaveAttribute('href','/wochenende')
+ await expect(discover.getByRole('link',{name:/Reiseziele nach Budget/})).toHaveAttribute('href','/reiseziele')
+ await expect(discover.getByRole('link',{name:/KI-Reiseplaner/})).toHaveAttribute('href','#ki-reiseplaner')
 })

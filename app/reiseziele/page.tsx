@@ -1,8 +1,9 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
+import LivePrice from '@/components/LivePrice'
 import { useI18n } from '@/components/I18nProvider'
 import { airports } from '@/lib/city-lookup'
-import { countryCode } from '@/lib/country-codes'
+import { localCountryName } from '@/lib/country-codes'
 import { localCityName } from '@/lib/city-names'
 import { partnerRedirect } from '@/lib/affiliate'
 import { requestJson } from '@/lib/search-client'
@@ -33,9 +34,7 @@ export default function ExplorePage() {
     ...SWISS.flatMap(code => airports.filter(item => item.code === code)),
     ...airports.filter(item => !SWISS.includes(item.code)).sort((a, b) => city(a.code, a.city).localeCompare(city(b.code, b.city), format)),
   ]
-  const regions = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames([format], { type: 'region' }) : null
-  const country = (name: string) => { const code = countryCode(name); return (code && regions?.of(code)) || name }
-  const money = (amount: number, currency: string) => `${currency} ${Math.round(amount).toLocaleString(format)}`
+  const country = (name: string) => localCountryName(name, format)
   const day = (value: string) => new Date(`${value}T12:00:00Z`).toLocaleDateString(format, { day: 'numeric', month: 'short', timeZone: 'UTC' })
   const monthLabel = (month: string) => new Date(`${month}-01T12:00:00Z`).toLocaleDateString(format, { month: 'long', year: 'numeric', timeZone: 'UTC' })
   const nightsText = (n: number) => n === 1 ? x('night') : x('nightsN', { n })
@@ -103,10 +102,9 @@ export default function ExplorePage() {
           {result.destinations.map(item => <li key={item.code} className="explore-card">
             <div>
               <h2>{city(item.code, item.city)}</h2>
-              <p className="subtle-note">{country(item.country)} · {item.code}</p>
+              <p className="subtle-note">{country(item.country) === city(item.code, item.city) ? item.code : `${country(item.country)} · ${item.code}`}</p>
             </div>
-            <p className="explore-price">{x('priceFrom', { amount: money(item.flight.price, item.flight.currency) })}</p>
-            <p className="subtle-note">{x('priceNote')}</p>
+            <LivePrice origin={result.origin} destination={item.code} date={item.date} returnDate={item.returnDate}/>
             <p className="subtle-note">{x('stay', { from: day(item.date), to: day(item.returnDate), nights: nightsText(item.nights) })}</p>
             {item.nights !== result.nights && <p className="subtle-note">{x('otherLength', { n: result.nights })}</p>}
             <div className="watch-actions">

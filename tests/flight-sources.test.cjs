@@ -1,8 +1,10 @@
 const test=require('node:test'),assert=require('node:assert/strict'),ts=require('typescript'),fs=require('node:fs'),Module=require('node:module')
 function load(p,deps={}){const m=new Module(p);m.require=name=>deps[name]||require(name);m._compile(ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText,p);return m.exports}
+const aviasalesItinerary=load('src/lib/aviasales-itinerary.ts')
+const airlineNames=load('src/lib/airline-names.ts')
 const offers=load('src/lib/flight-offers.ts'),aff=load('src/lib/affiliate.ts'),trip=load('src/lib/trip-search.ts')
 const airportTime=load('src/lib/airport-time.ts',{'../data/airport-timezones.json':require('../src/data/airport-timezones.json')})
-const tp=load('src/lib/travelpayouts.ts',{'./flight-offers':offers,'./affiliate':aff,'./airport-time':airportTime})
+const tp=load('src/lib/travelpayouts.ts',{'./aviasales-itinerary':aviasalesItinerary,'./airline-names':airlineNames,'./flight-offers':offers,'./affiliate':aff,'./airport-time':airportTime})
 const hotelOffers=load('src/lib/hotel-offers.ts',{'./flight-offers':offers})
 const serp=load('src/lib/serpapi.ts',{'./flight-offers':offers,'./hotel-offers':hotelOffers})
 const deeplinks=load('src/lib/booking-deeplinks.ts'),failures=load('src/lib/provider-errors.ts')
@@ -87,22 +89,17 @@ test('Google Flights round trip: return flights for the cheapest outbound flight
  await assert.rejects(serp.searchGoogleFlights(KEY,{origin:'ZRH',destination:'BER',date:'2027-01-15',adults:1},async()=>json({error:'x'},401)),error=>!String(error.message).includes(KEY)&&error.response.status===401)
 })
 
-test('shared search: cached prices fill the list when live sources fail, but never hide a live error',async()=>{
+test('shared search: only live sources, a cached Aviasales price never enters the list',async()=>{
  const previous={...process.env};process.env.RAPIDAPI_KEY='k'
- const cachedOffer=flight('aviasales:1',99,leg([seg('ZRH','BER','2099-01-01T10:00:00','2099-01-01T11:30:00')],'PT1H30M'),{provider:'aviasales',cached:true,bookingLink:'https://www.aviasales.com/search/x'})
  let cachedCalls=0
- const make=(cached,get,adultsSeen=[])=>load('src/lib/flight-search.ts',{'./serpapi-budget':{serpApiAllowed:async()=>true,noteSerpApiSearches:()=>{}},'./booking-deeplinks':deeplinks,'./trip-search':trip,'./flight-offers':offers,'./provider-errors':failures,'./provider-cache':load('src/lib/provider-cache.ts'),'./affiliate':{travelpayoutsConfig:()=>({marker:'1',token:'t'.repeat(32),trs:null})},'./travelpayouts':{searchCachedOffers:async q=>{cachedCalls++;adultsSeen.push(q.adults);return cached()}},'./serpapi':{serpApiKey:()=>null},'./sandbox-providers':{duffelTestToken:()=>null},'./duffel':{},axios:{get}}).searchFlights
+ const make=get=>load('src/lib/flight-search.ts',{'./serpapi-budget':{serpApiAllowed:async()=>true,noteSerpApiSearches:()=>{}},'./booking-deeplinks':deeplinks,'./trip-search':trip,'./flight-offers':offers,'./provider-errors':failures,'./provider-cache':load('src/lib/provider-cache.ts'),'./affiliate':{travelpayoutsConfig:()=>({marker:'1',token:'t'.repeat(32),trs:null})},'./travelpayouts':{searchCachedOffers:async()=>{cachedCalls++;return []}},'./serpapi':{serpApiKey:()=>null},'./sandbox-providers':{duffelTestToken:()=>null},'./duffel':{},axios:{get}}).searchFlights
  const quota=async()=>{throw Object.assign(Error('y'),{response:{status:429}})}
  try{
-  const filled=await make(async()=>[cachedOffer],quota)({origin:'ZRH',destination:'BER',date:'2099-01-01',adults:'1'})
-  assert.equal(filled.status,200);assert.deepEqual(filled.body.map(o=>o.id),['aviasales:1'])
-  const empty=await make(async()=>[],quota)({origin:'ZRH',destination:'BER',date:'2099-01-02',adults:'1'})
-  assert.equal(empty.status,429)
-  const cacheDown=await make(async()=>{throw Error('down')},async()=>({data:{data:{flightOffers:[]}}}))({origin:'ZRH',destination:'BER',date:'2099-01-03',adults:'1'})
-  assert.equal(cacheDown.status,200);assert.deepEqual(cacheDown.body,[])
-  const before=cachedCalls
-  await make(async()=>[cachedOffer],quota)({origin:'ZRH',destination:'BER',date:'2099-01-04',adults:'2'})
-  assert.equal(cachedCalls,before,'per-person cached prices are not used for two travellers')
+  const failed=await make(quota)({origin:'ZRH',destination:'BER',date:'2099-01-01',adults:'1'})
+  assert.equal(failed.status,429,'a live error is reported, not filled with cached prices')
+  const empty=await make(async()=>({data:{data:{flightOffers:[]}}}))({origin:'ZRH',destination:'BER',date:'2099-01-03',adults:'1'})
+  assert.equal(empty.status,200);assert.deepEqual(empty.body,[])
+  assert.equal(cachedCalls,0)
  } finally { process.env=previous }
 })
 
@@ -155,4 +152,29 @@ test('Google Flights baggage notes: only clear statements count, the rest stays 
  assert.deepEqual(page.options[0].baggage,{checked:{included:false}})
  assert.equal(serp.googleFlightsLink('https://www.google.com/travel/flights?hl=en&tfs=abc'),'https://www.google.com/travel/flights?hl=de&tfs=abc','travellers get the German page')
  assert.equal(new URL(serp.googleFlightsUrl({origin:'ZRH',destination:'BER',date:'2027-01-15',adults:1},KEY)).searchParams.get('hl'),'en')
+})
+
+test('cached offers that need an airport change on your own (London Gatwick → Stansted) are left out',()=>{
+ const query={origin:'ZRH',destination:'BGY',date:'2027-01-15',adults:1}
+ const self=row({destination:'BGY',destination_airport:'BGY',price:80,transfers:1,duration_to:600,link:'/search/ZRH1501BGY1?t=U217993895001799395800000600ZRHLGWSTNBGY_abc_80'})
+ const fair=row({destination:'BGY',destination_airport:'BGY',price:120,transfers:1,duration_to:300,link:'/search/ZRH1501BGY1?t=U217993895001799395800000300ZRHLTNBGY_abc_120'})
+ assert.deepEqual(tp.cachedFlightOffers({success:true,data:[self,fair]},query,'1').map(o=>o.price),[120])
+ assert.deepEqual(tp.normalizeCachedPrices({success:true,data:[self,fair]},query,'1').map(o=>o.price),[120])
+})
+
+test('cached offers name the connecting airport from the Aviasales link, only when it fits the leg',()=>{
+ const query={origin:'ZRH',destination:'ATH',date:'2027-01-15',returnDate:'2027-01-18',adults:1}
+ const rt=row({destination:'ATH',destination_airport:'ATH',transfers:1,return_transfers:0,duration_to:300,return_at:'2027-01-18T20:00:00+02:00',duration_back:200,link:'/search/ZRH1501ATH18011?t=LX17993895001799395800000300ZRHMUCATH17996694001799675400000200ATHZRH_abc_420'})
+ const [offer]=tp.cachedFlightOffers({success:true,data:[rt]},query,'1')
+ assert.deepEqual(offer.outboundLeg.stopovers,['MUC']);assert.equal(offer.returnLeg.stopovers,undefined);assert.ok(offers.isFlightOffer(offer))
+ const [noChain]=tp.cachedFlightOffers({success:true,data:[{...rt,link:'/search/ZRH1501ATH18011'}]},query,'1')
+ assert.equal(noChain.outboundLeg.stopovers,undefined)
+ assert.equal(offers.isFlightOffer({...offer,outboundLeg:{...offer.outboundLeg,stopovers:['<b>']}}),false)
+})
+
+test('cached Aviasales offers show the airline name, keep the code',()=>{
+  assert.equal(airlineNames.airlineName('U2'),'easyJet')
+  assert.equal(airlineNames.airlineName('ZZ'),'ZZ')
+  const [offer]=tp.cachedFlightOffers({success:true,data:[row()]},{origin:'ZRH',destination:'JFK',date:'2027-01-15',adults:1},'1')
+  assert.equal(offer.airline,'Swiss');assert.equal(offer.airlineCode,'LX');assert.equal(offer.outboundLeg.airline,'Swiss')
 })

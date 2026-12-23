@@ -50,7 +50,8 @@ export function isPartnerStatus(value: unknown): value is PartnerStatus {
 
 // Sites our partner redirect (/api/go) may lead to. Anything else is refused (no open redirect).
 // Travel extras (operator approval 2026-12-09): car rental, airport transfer, eSIM, sight tickets, luggage storage, flight delay compensation.
-export const EXTRA_SITES: readonly string[] = ['economybookings.com', 'kiwitaxi.com', 'airalo.com', 'tiqets.com', 'radicalstorage.com', 'airhelp.com']
+// Go City city passes: program joined by the operator on Travelpayouts (2026-12-16).
+export const EXTRA_SITES: readonly string[] = ['economybookings.com', 'kiwitaxi.com', 'airalo.com', 'tiqets.com', 'gocity.com', 'radicalstorage.com', 'airhelp.com']
 export const PARTNER_SITES: readonly string[] = ['booking.com', 'aviasales.com', 'viator.com', ...EXTRA_SITES]
 // Brands that Travelpayouts converts into partner links through its link API. Each brand must be
 // joined in the Travelpayouts project; otherwise the API refuses it and the plain link is used.
@@ -78,6 +79,47 @@ export function withMarker(link: string, marker: string): string {
   const url = new URL(link)
   url.searchParams.set('marker', marker)
   return url.href
+}
+
+// Cached Aviasales prices (Travelpayouts Data API) carry the day a traveller found them in the
+// link («search_date=DDMMYYYY»). The docs speak of 48 hours, but live links were up to 7 days
+// old (checked 2026-12-15). Older prices are dropped; the day is shown next to the price.
+export const MAX_CACHED_PRICE_AGE_DAYS = 7
+const AVIASALES_ORIGIN = 'https://www.aviasales.com'
+const zurichToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Zurich' })
+
+/** Day (YYYY-MM-DD) a cached Aviasales price was found, read from its link; null when unknown. */
+export function aviasalesFoundDay(link: string): string | null {
+  let value: string | null
+  try { value = new URL(link, AVIASALES_ORIGIN).searchParams.get('search_date') } catch { return null }
+  const match = value ? /^(\d{2})(\d{2})(\d{4})$/.exec(value) : null
+  if (!match) return null
+  const iso = `${match[3]}-${match[2]}-${match[1]}`
+  const parsed = new Date(`${iso}T00:00:00Z`)
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === iso ? iso : null
+}
+
+/** «9. Dezember» etc.: the found day for the page language. */
+export const foundDayLabel = (day: string, locale: string): string => new Date(`${day}T12:00:00Z`).toLocaleDateString(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' })
+
+/** Whole days between the day a price was found and `today` (both YYYY-MM-DD). */
+export function cachedPriceAgeDays(foundDay: string, today: string): number {
+  return Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${foundDay}T00:00:00Z`)) / 86400000)
+}
+
+/**
+ * Link of a cached Aviasales price (a path like «/search/ZRH1101BCN1?…»), with our marker.
+ * Null when it is not an Aviasales path, or when the price was found more than
+ * MAX_CACHED_PRICE_AGE_DAYS days ago (then it is not shown at all). Unknown day: kept.
+ */
+export function cachedAviasalesLink(path: unknown, marker: string, today: string = zurichToday()): string | null {
+  if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//')) return null
+  let url: URL
+  try { url = new URL(path, AVIASALES_ORIGIN) } catch { return null }
+  if (url.origin !== AVIASALES_ORIGIN) return null
+  const found = aviasalesFoundDay(url.href)
+  if (found && cachedPriceAgeDays(found, today) > MAX_CACHED_PRICE_AGE_DAYS) return null
+  return withMarker(url.href, marker)
 }
 
 const ddmm = (date: string) => `${date.slice(8, 10)}${date.slice(5, 7)}`

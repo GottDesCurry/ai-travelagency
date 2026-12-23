@@ -1,5 +1,6 @@
 import { record } from './flight-offers'
-import { withMarker } from './affiliate'
+import { cachedAviasalesLink } from './affiliate'
+import { changesAirport } from './aviasales-itinerary'
 import { MAX_NIGHTS, nightsBetween, type IdeaFlight } from './trip-planner'
 import type { Destination } from './advisor'
 
@@ -33,6 +34,17 @@ export interface LocalWish { budget: number | null; month: number | null; nights
 const count = (value: string) => /^\d+$/.test(value) ? Number(value) : NUMBER_WORDS[value.toLowerCase()] ?? null
 const range = (value: number | null, min: number, max: number) => value !== null && Number.isInteger(value) && value >= min && value <= max ? value : null
 
+const PER_PERSON = /\b(?:pro person|pro kopf|p\.\s?p\.|pp\b|per person|per head|each|par personne|chacun|a persona|a testa|cada uno|por persona|per persoon|p\.p\.)/iu
+/**
+ * Budget per person from a wish: an amount for several travellers without «pro Person» counts for
+ * all of them together («zu zweit, höchstens 1400 CHF» = 700 per person). Null without an amount.
+ */
+export function budgetPerPerson(wish: string, people: number): number | null {
+  const { budget } = readWishLocally(wish)
+  if (budget === null) return null
+  return people > 1 && !PER_PERSON.test(wish) ? Math.round(budget / people) : budget
+}
+
 /** Reads budget, month, length, travellers and the origin's name from a wish, without AI. */
 export function readWishLocally(wish: string): LocalWish {
   const text = wish.toLowerCase()
@@ -62,6 +74,8 @@ export function payloadCurrency(body: Record<string, unknown>): string {
   return typeof body.currency === 'string' && /^[a-z]{3}$/i.test(body.currency) ? body.currency.toUpperCase() : 'CHF'
 }
 
+export { changesAirport, linkAirports } from './aviasales-itinerary'
+
 export interface OriginPrice { code: string; place: Destination; date: string; returnDate: string; departureAt: string; returnAt: string; price: number; link: string }
 
 /**
@@ -77,12 +91,9 @@ export function readOriginPrice(raw: unknown, origin: string, today: string, mar
   const place = known.get(code)
   if (!place || code === origin || (item.origin !== origin && item.origin_airport !== origin)) return null
   if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{4}-\d{2}-\d{2}$/.test(returnDate) || date <= today) return null
-  if (typeof item.link !== 'string' || !item.link.startsWith('/') || item.link.startsWith('//')) return null
-  try {
-    const url = new URL(item.link, 'https://www.aviasales.com')
-    if (url.origin !== 'https://www.aviasales.com') return null
-    return { code, place, date, returnDate, departureAt, returnAt, price, link: withMarker(url.href, marker) }
-  } catch { return null }
+  if (changesAirport(item.link, item.transfers, item.return_transfers)) return null
+  const link = cachedAviasalesLink(item.link, marker, today)
+  return link ? { code, place, date, returnDate, departureAt, returnAt, price, link } : null
 }
 
 /**

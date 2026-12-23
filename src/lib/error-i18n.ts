@@ -4,6 +4,7 @@
 import type { Locale, MessageKey } from './i18n'
 
 const PATTERNS: ReadonlyArray<readonly [RegExp, MessageKey]> = [
+  [/Internetverbindung/, 'error.offline'],
   [/abgebrochen/, 'error.cancelled'],
   [/Reisewunsch in 3 bis 500/, 'error.wishLength'],
   [/keine passenden Ziele/, 'error.noIdeas'],
@@ -17,7 +18,7 @@ const PATTERNS: ReadonlyArray<readonly [RegExp, MessageKey]> = [
   [/Reisedatum ab heute/, 'error.dateFuture'],
   [/Abreisedatum/, 'error.checkout'],
   [/Enddatum/, 'error.dateOrder'],
-  [/nicht konfiguriert|nicht verfügbar|keine gültige/, 'error.unavailable'],
+  [/nicht konfiguriert|nicht verfügbar|keine gültige|nicht richtig geantwortet/, 'error.unavailable'],
 ]
 const LOOKS_GERMAN = /[äöüßÄÖÜ]|\b(Bitte|bitte|nicht|Ungültig|ungültig|erneut|derzeit|Anfrage|Suche|eingeben|wählen|Fehler)\b/
 

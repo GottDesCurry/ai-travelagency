@@ -1,9 +1,11 @@
 const test=require('node:test'),assert=require('node:assert/strict'),ts=require('typescript'),fs=require('node:fs'),Module=require('node:module')
 function load(p,deps={}){const m=new Module(p);m.require=name=>deps[name]||require(name);m._compile(ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText,p);return m.exports}
+const aviasalesItinerary=load('src/lib/aviasales-itinerary.ts')
+const airlineNames=load('src/lib/airline-names.ts')
 const offers=load('src/lib/flight-offers.ts')
 const aff=load('src/lib/affiliate.ts')
 const airportTime=load('src/lib/airport-time.ts',{'../data/airport-timezones.json':require('../src/data/airport-timezones.json')})
-const tp=load('src/lib/travelpayouts.ts',{'./flight-offers':offers,'./affiliate':aff,'./airport-time':airportTime})
+const tp=load('src/lib/travelpayouts.ts',{'./aviasales-itinerary':aviasalesItinerary,'./airline-names':airlineNames,'./flight-offers':offers,'./affiliate':aff,'./airport-time':airportTime})
 const viator=load('src/lib/viator.ts',{'./flight-offers':offers})
 const json=(body,status=200)=>({ok:status>=200&&status<300,status,json:async()=>body})
 
@@ -171,4 +173,19 @@ test('eSIM card opens the Airalo page of the destination country, else the start
  assert.equal(list.find(extra=>extra.id==='esim').link,'https://www.airalo.com/germany-esim')
  assert.equal(list.length,extras.TRIP_EXTRAS.length)
  for(const extra of list)assert.ok(aff.partnerSite(extra.link))
+})
+
+test('city pass card appears only where Go City sells a pass, right after the tickets card',()=>{
+ const extras=load('src/lib/trip-extras.ts')
+ assert.equal(extras.goCityLink('Rome'),'https://gocity.com/en/rome')
+ assert.equal(extras.goCityLink('new york'),'https://gocity.com/en/new-york')
+ assert.equal(extras.goCityLink('Honolulu'),'https://gocity.com/en/oahu')
+ for(const none of [null,undefined,'','Berlin','Zurich','constructor','__proto__','Romeo'])assert.equal(extras.goCityLink(none),null)
+ const rome=extras.tripExtras('Italy','Rome')
+ assert.deepEqual(rome.map(extra=>extra.id),['car','transfer','esim','tickets','citypass','luggage','delay'])
+ const pass=rome.find(extra=>extra.id==='citypass')
+ assert.equal(pass.link,'https://gocity.com/en/rome');assert.equal(pass.brand,'Go City')
+ assert.equal(aff.partnerSite(pass.link),'gocity.com');assert.ok(aff.TRAVELPAYOUTS_BRANDS.includes('gocity.com'))
+ assert.equal(extras.tripExtras('Germany','Berlin').some(extra=>extra.id==='citypass'),false)
+ assert.equal(extras.tripExtras(null).some(extra=>extra.id==='citypass'),false)
 })

@@ -15,6 +15,8 @@ Live-Beta: **Booking.com über RapidAPI** und **OpenAI**. Seit 28.11.2026 vom Be
 | `TRAVELPAYOUTS_TRS` | Projekt-ID (Zahl) bei Travelpayouts, nötig für Partnerlinks (Booking.com) | ebenso |
 | `TRAVELPAYOUTS_DRIVE` | `on` lädt das Travelpayouts-«Drive»-Skript (tpembars.com, URL aus der Projekt-ID `TRAVELPAYOUTS_TRS`) im `<head>` | ebenso |
 | `VIATOR_API_KEY` | Aktivitäten von Viator (Affiliate-API, Basic access) | ebenso |
+| `SENTRY_DSN` | Fehlerüberwachung Sentry (Projekt `visnujan-baskaran/ai-travelagency`, EU-Region). Öffentlicher Client-Schlüssel, kein Geheimnis. Ohne ihn ist Sentry aus. | Vercel Production + Preview |
+| `SENTRY_AUTH_TOKEN` | optional: lädt beim Build Quellcode-Karten zu Sentry hoch (lesbare Fehlerstellen im Browser-Code). Geheim. | Vercel Production (nur Build) |
 | `SERPAPI_KEY` | Google Flights über SerpApi (Gratisplan, 250 Suchen/Monat) als Live-Quelle der gemeinsamen Flugsuche | Vercel Production + Preview |
 
 Nur serverseitig, nie mit `NEXT_PUBLIC_`. `.env.example` enthält nur leere Platzhalter. `.env*` ist in `.gitignore`.
@@ -38,7 +40,7 @@ Gleiche Markennamen auf RapidAPI bedeuten nicht dieselbe API. Vor der Live-Beta 
 |---|---|---|---|
 | Booking.com (RapidAPI) | live | `RAPIDAPI_KEY` | siehe oben |
 | Google Flights (SerpApi) `GET https://serpapi.com/search.json?engine=google_flights` | live, vergleicht Airlines und Buchungsseiten bei Google | `SERPAPI_KEY`, alle Personenzahlen (`adults`) | Einfach: 1 Suche. Hin und zurück: 1 Suche + je 1 für die 2 günstigsten Hinflüge (`departure_token`), also 3 von 250 Gratissuchen; 15 min zwischengespeichert. Link: dieselbe Suche auf google.com/travel/flights. Felder live bestätigt am 09.12.2026 (ZRH→BER, ZRH→BCN einfach). `price` bei mehreren Personen = Gesamtpreis wie bei Google Flights; Abgleich 1 vs. 2 Personen live nach dem Merge. |
-| Aviasales-Zwischenspeicher (Travelpayouts Data API) | Preise der letzten 48 h, Badge «Preis aus den letzten 48 Std.» | `TRAVELPAYOUTS_TOKEN`, nur 1 Person (Preis pro Person) | Ankunftszeit = Abflug + `duration_to` in der Zeitzone des Zielflughafens (`src/data/airport-timezones.json`, aus [mwgg/Airports](https://github.com/mwgg/Airports), MIT). Umsteigeorte unbekannt, nur Anzahl. Hin und zurück ab Stadtcodes (z. B. LON) wird weggelassen, weil der Rückflughafen nicht feststeht. Ein Live-Preis steht immer vor einem gespeicherten Preis desselben Flugs. Bei 2+ Personen bleibt die separate Aviasales-Karte (pro Person). |
+| Aviasales-Zwischenspeicher (Travelpayouts Data API) | Preise laut Doku der letzten 48 h, live bis 7 Tage alt (Fundtag `search_date` im Link, Prüfung 15.12.2026); älter als 7 Tage wird verworfen, Fundtag wird angezeigt, seit 15.12.2026 nur noch Auswahl von Tagen/Zielen, keine Preisanzeige; Zahl nur als Live-Preis (Google Flights, `/api/live-price`) | `TRAVELPAYOUTS_TOKEN`, nur 1 Person (Preis pro Person) | Ankunftszeit = Abflug + `duration_to` in der Zeitzone des Zielflughafens (`src/data/airport-timezones.json`, aus [mwgg/Airports](https://github.com/mwgg/Airports), MIT). Umsteigeorte unbekannt, nur Anzahl. Hin und zurück ab Stadtcodes (z. B. LON) wird weggelassen, weil der Rückflughafen nicht feststeht. Ein Live-Preis steht immer vor einem gespeicherten Preis desselben Flugs. Bei 2+ Personen bleibt die separate Aviasales-Karte (pro Person). |
 | Duffel | Testdaten | `DUFFEL_ACCESS_TOKEN` (`duffel_test_…`) | siehe unten |
 
 Fällt eine Live-Quelle aus (z. B. RapidAPI-Kontingent) und findet keine andere Quelle etwas, kommt deren Fehlermeldung statt «keine Flüge». Echtzeit-Suche über Aviasales (Travelpayouts Flights Search API, viele Portale) braucht laut Travelpayouts 50 000 Nutzer pro Monat; nicht eingebaut.
@@ -83,12 +85,12 @@ Freigabe Betreiber «Stufe 1»: Geld über Provisionen, ohne eigene Zahlung. Ein
 | Route | Modell | Zweck | Grenzen |
 |---|---|---|---|
 | `/api/parse-trip` | gpt-4 | Reiseangaben aus Text | 4000 Zeichen, 15 s, keine Retries, Ausgabe validiert |
-| `/api/ai-correct-city` | gpt-4o | Rechtschreibkorrektur von Städten | 120 Zeichen, nur für lokal unbekannte Städte, Cache pro Instanz |
-| `/api/ai` | gpt-4o | 3 beste Flüge aus max. 15 Angeboten | nur IDs, Fallback ohne KI |
-| `/api/itinerary` | gpt-4o | KI-Tagesplan (bis 14 Tage) | nur auf Knopfdruck, 30 s, max. 4000 Tokens, keine Preise/Links, Ausgabe validiert (Tageszahl, Längen, keine URLs) |
-| `/api/advisor` | gpt-4o | KI-Reiseberater: 3–5 Ziele aus `src/data/iata-codes.json` | nur auf Knopfdruck, 30 s, max. 1200 Tokens; Antworten mit Preisen, Links oder unbekannten Codes werden verworfen |
-| `/api/trip-ideas` | gpt-4o | KI-Reiseplaner Schritt 1: liest Budget, Monat, Nächte, Personen, Abflugort, Interessen aus einem Satz und wählt 3–4 Ziele aus der Flughafenliste; Daten und Flugpreis pro Ziel aus dem Aviasales-Zwischenspeicher (gratis, kein SerpApi) | nur auf Knopfdruck, 30 s, max. 1200 Tokens; Antworten mit Preisen, Links oder unbekannten Codes werden verworfen; ohne Travelpayouts-Token Datenvorschlag ohne Preis |
-| `/api/trip-compose` | gpt-4o | KI-Reiseplaner Schritt 2: wählt aus echten Suchergebnissen je 1 Flug, 1 Hotel und 0–2 Aktivitäten und begründet die Wahl | nur IDs aus der gesendeten Liste (max. 8 Flüge, 10 Hotels, 6 Aktivitäten), 25 s, max. 500 Tokens; Begründung ohne Beträge/Links; Wahl über Budget wird verworfen, wenn ein Paket im Budget existiert; Fallback ohne KI nach festen Regeln |
+| `/api/ai-correct-city` | gpt-6-luna | Rechtschreibkorrektur von Städten | 120 Zeichen, nur für lokal unbekannte Städte, Cache pro Instanz |
+| `/api/ai` | gpt-6-luna | 3 beste Flüge aus max. 15 Angeboten | nur IDs, Fallback ohne KI |
+| `/api/itinerary` | gpt-6-luna | KI-Tagesplan (bis 14 Tage) | nur auf Knopfdruck, 30 s, max. 4000 Tokens, keine Preise/Links, Ausgabe validiert (Tageszahl, Längen, keine URLs) |
+| `/api/advisor` | gpt-6-luna | KI-Reiseberater: 3–5 Ziele aus `src/data/iata-codes.json` | nur auf Knopfdruck, 30 s, max. 1200 Tokens; Antworten mit Preisen, Links oder unbekannten Codes werden verworfen |
+| `/api/trip-ideas` | gpt-6-luna | KI-Reiseplaner Schritt 1: liest Budget, Monat, Nächte, Personen, Abflugort, Interessen aus einem Satz und wählt 3–4 Ziele aus der Flughafenliste; Daten und Flugpreis pro Ziel aus dem Aviasales-Zwischenspeicher (gratis, kein SerpApi) | nur auf Knopfdruck, 30 s, max. 1200 Tokens; Antworten mit Preisen, Links oder unbekannten Codes werden verworfen; ohne Travelpayouts-Token Datenvorschlag ohne Preis |
+| `/api/trip-compose` | gpt-6-luna | KI-Reiseplaner Schritt 2: wählt aus echten Suchergebnissen je 1 Flug, 1 Hotel und 0–2 Aktivitäten und begründet die Wahl | nur IDs aus der gesendeten Liste (max. 8 Flüge, 10 Hotels, 6 Aktivitäten), 25 s, max. 500 Tokens; Begründung ohne Beträge/Links; Wahl über Budget wird verworfen, wenn ein Paket im Budget existiert; Fallback ohne KI nach festen Regeln |
 
 Kosten pro Suche (Richtwert): 1 parse-trip (nur mit Prompt), 0–2 Korrekturen (nur bei unbekannten Städten), 1 Ranking. Kein echter Kostenwert gemessen, da kein Guthaben.
 

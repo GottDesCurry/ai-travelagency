@@ -7,7 +7,8 @@ import { localizeError } from '@/lib/error-i18n'
 import { useI18n } from './I18nProvider'
 import type { AlternativeSearch, SearchedTrip } from './PriceCheck'
 
-const amount = (value: number, currency: string, format: string) => `${currency} ${Math.round(value).toLocaleString(format)}`
+/** Stored Aviasales prices are not bookable: only the difference to the cheapest is shown. */
+const relative = (value: number, cheapest: number) => value <= cheapest ? '✓' : `+${Math.round((value / cheapest - 1) * 100)} %`
 const dayLabel = (date: string, format: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString(format, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
 // 2024-01-01 was a Monday, so day i of that week is weekday i (Monday = 0).
 const weekdayName = (weekday: number, format: string, style: 'short' | 'long') => new Date(Date.UTC(2024, 0, 1 + weekday, 12)).toLocaleDateString(format, { weekday: style, timeZone: 'UTC' })
@@ -39,7 +40,6 @@ export default function BestTime({ trip, disabled, onSearch }: { trip: SearchedT
   }
 
   const analysis = data?.configured ? { ...analyseBestTime(data), from: data.from, to: data.to } : null
-  const currency = data?.days[0]?.currency ?? 'CHF'
   const widest = analysis ? Math.max(...analysis.weekdays.map(stat => Math.abs(stat.relative)), 1) : 1
   const signed = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : '±'}${Math.abs(value)}%`
   const route = `${trip.origin}–${trip.destination}`
@@ -67,7 +67,7 @@ export default function BestTime({ trip, disabled, onSearch }: { trip: SearchedT
             {analysis.weekdays.map(stat => {
               const best = analysis.cheapestWeekday?.weekday === stat.weekday
               const name = weekdayName(stat.weekday, format, 'short')
-              const detail = stat.count ? t('bt.barDetail', { day: weekdayName(stat.weekday, format, 'long'), relative: signed(stat.relative), min: amount(stat.min, currency, format), n: stat.count }) : t('bt.barEmpty', { day: weekdayName(stat.weekday, format, 'long') })
+              const detail = stat.count ? t('bt.barDetail', { day: weekdayName(stat.weekday, format, 'long'), relative: signed(stat.relative), n: stat.count }) : t('bt.barEmpty', { day: weekdayName(stat.weekday, format, 'long') })
               return <li key={stat.weekday} className={best ? 'is-cheapest' : undefined} title={detail}>
                 <span className="weekday-bar-track" aria-hidden="true"><span className={`weekday-bar${stat.relative < 0 ? ' is-below' : ''}`} style={{ height: stat.count ? `${Math.max(Math.round(Math.abs(stat.relative) / widest * 50), 2)}%` : '0' }}/></span>
                 <span className="weekday-name">{name}</span>
@@ -85,7 +85,7 @@ export default function BestTime({ trip, disabled, onSearch }: { trip: SearchedT
             {analysis.cheapestDays.map((day, index) => {
               const current = day.date === trip.date
               return <button key={day.date} type="button" className={`calendar-day${index === 0 ? ' is-cheapest' : ''}`} aria-pressed={current} disabled={disabled || current} onClick={() => onSearch({ date: day.date, returnDate: day.returnDate ?? '' })}>
-                <span>{dayLabel(day.date, format)}</span><strong>{amount(day.price, day.currency, format)}</strong>{current ? <small>{t('flex.yourDay')}</small> : index === 0 ? <small>{t('pc.cheapestDay')}</small> : null}
+                <span>{dayLabel(day.date, format)}</span><strong>{relative(day.price, analysis.cheapestDays[0].price)}</strong>{current ? <small>{t('flex.yourDay')}</small> : index === 0 ? <small>{t('pc.cheapestDay')}</small> : null}
               </button>
             })}
           </div>

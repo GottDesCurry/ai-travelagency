@@ -1,10 +1,11 @@
 const test=require('node:test'),assert=require('node:assert/strict'),ts=require('typescript'),fs=require('node:fs'),Module=require('node:module')
 function load(p,deps={}){const m=new Module(p);m.require=name=>deps[name]||require(name);m._compile(ts.transpileModule(fs.readFileSync(p,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText,p);return m.exports}
+const aviasalesItinerary=load('src/lib/aviasales-itinerary.ts')
 const offers=load('src/lib/flight-offers.ts'),trip=load('src/lib/trip-search.ts'),affiliate=load('src/lib/affiliate.ts')
 const itinerary=load('src/lib/itinerary.ts',{'./flight-offers':offers,'./trip-search':trip})
 const advisor=load('src/lib/advisor.ts',{'./flight-offers':offers})
 const planner=load('src/lib/trip-planner.ts',{'./flight-offers':offers,'./advisor':advisor,'./itinerary':itinerary,'./trip-search':trip,'./affiliate':affiliate})
-const fallback=load('src/lib/trip-fallback.ts',{'./flight-offers':offers,'./affiliate':affiliate,'./trip-planner':planner})
+const fallback=load('src/lib/trip-fallback.ts',{'./aviasales-itinerary':aviasalesItinerary,'./flight-offers':offers,'./affiliate':affiliate,'./trip-planner':planner})
 const explore=load('src/lib/explore.ts',{'./flight-offers':offers,'./trip-fallback':fallback,'./trip-planner':planner})
 const texts=load('src/lib/i18n-explore.ts')
 const places=[{code:'ZRH',city:'Zürich',country:'Switzerland'},{code:'LIS',city:'Lissabon',country:'Portugal'},{code:'BCN',city:'Barcelona',country:'Spain'},{code:'MLA',city:'Malta',country:'Malta'}]
@@ -70,4 +71,17 @@ test('city names: interface language, English fallback, unknown codes keep the s
  const codes=new Set(require('../src/data/iata-codes.json').map(item=>item.code))
  const source=fs.readFileSync('src/lib/city-names.ts','utf8')
  for(const [,code] of source.matchAll(/^\s+([A-Z]{3}): \[/gm)) assert.ok(codes.has(code),code)
+})
+test('trips that make travellers change airports on their own are left out; unreadable links stay',()=>{
+ const t=(legs)=>'/search/GVA3001MIL31011?t=FR'+legs+'_654a755256bf26051e2c6d069e6f23f5_7922&expected_price=83'
+ const viaLondon=t('18012924001801335600000720GVALGWSTNBGY18013800001801383600000060LINGVA')
+ assert.deepEqual(fallback.linkAirports(viaLondon),[['GVA','LGW','STN','BGY'],['LIN','GVA']])
+ assert.equal(fallback.changesAirport(viaLondon,1,0),true)
+ const viaZurich=t('18006900001800708900000255GVAZRHATH18008226001800829800000180ATHGVA')
+ assert.equal(fallback.changesAirport(viaZurich,1,0),false)
+ const direct='/search/GVA0502LON07021?t=U218018456001801848300000105GVALTN18019839001801993200000095SENGVA_47b81fdd_3256'
+ assert.deepEqual(fallback.linkAirports(direct),[['GVA','LTN'],['SEN','GVA']])
+ assert.equal(fallback.changesAirport(direct,0,0),false)
+ assert.equal(fallback.changesAirport('/search/GVA3001MIL31011?marker=1',1,0),false)
+ assert.equal(fallback.changesAirport(viaLondon,undefined,undefined),false)
 })

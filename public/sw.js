@@ -1,4 +1,4 @@
-// Book Repeat service worker: makes the app installable and keeps pages usable offline.
+// Service worker: makes the app installable and keeps pages usable offline.
 // API calls (search, AI) are never cached here: prices must always come fresh from the provider.
 const VERSION = 'v1'
 const PAGES = `pages-${VERSION}`

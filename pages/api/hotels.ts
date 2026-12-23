@@ -27,6 +27,8 @@ function destination(payload: unknown): { dest_id: string; search_type: string }
 function isHotelList(value: unknown): value is HotelOffer[] {
   return Array.isArray(value) && value.every(isHotelOffer)
 }
+// Google Flights/Hotels via SerpApi can need up to 25 s per search (round trip: two in a row).
+export const config = { maxDuration: 60 }
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'GET') { res.setHeader('Allow', 'GET'); return res.status(405).json({ error: 'Nur GET wird unterstützt.' }) }
   const { city, checkin, checkout, adults = '1' } = req.query

@@ -3,6 +3,7 @@ import Image from 'next/image'
 import BookingLink from './BookingLink'
 import FavoriteButton from './FavoriteButton'
 import { useI18n } from './I18nProvider'
+import { aviasalesFoundDay, foundDayLabel } from '@/lib/affiliate'
 import { PROVIDER_LABELS, type BagAllowance, type FlightOffer, type FlightLeg } from '@/lib/flight-offers'
 
 function valid(value: string): Date | null {
@@ -34,7 +35,7 @@ function Leg({ leg, label }: { leg: FlightLeg; label: string }) {
   const missing = t('card.noDate')
   const shift = dayShift(leg.departure.at, leg.arrival.at)
   const duration = readableDuration(leg.duration, t('unit.hours'), t('unit.minutes'))
-  const stopovers = leg.segments.slice(0, -1).map(segment => segment.arrival.iataCode)
+  const stopovers = leg.segments.length > 1 ? leg.segments.slice(0, -1).map(segment => segment.arrival.iataCode) : leg.stopovers ?? []
   return <section className="flight-leg" aria-label={`${label}: ${leg.departure.iataCode} → ${leg.arrival.iataCode}`}>
     <p className="leg-head"><span className="leg-label">{label}</span><span>{day(leg.departure.at, format, missing)}</span></p>
     <div className="leg-row">
@@ -82,6 +83,7 @@ export default function FlightCard({ flight, recommended = false, favorite, trip
   const { t, format } = useI18n()
   const money = (value: number) => `${value.toLocaleString(format, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${flight.currency}`
   const flightLabel = t('card.flightLabel', { from: flight.departure.iataCode, to: flight.arrival.iataCode })
+  const foundDay = flight.cached && flight.bookingLink ? aviasalesFoundDay(flight.bookingLink) : null
   const outbound = flight.outboundLeg || { duration: flight.duration, stops: flight.stops, departure: flight.departure, arrival: flight.arrival, airline: flight.airline, airlineCode: flight.airlineCode, segments: [] }
   return <article className="FlightCard offer-card flight-card">
     {(recommended || favorite || flight.testData || flight.cached) && <div className="offer-card-top">
@@ -95,7 +97,7 @@ export default function FlightCard({ flight, recommended = false, favorite, trip
       <div>
         <p className="offer-price">{money(flight.price)}</p>
         <p className="price-note">{t('price.total')}{flight.returnLeg ? t('price.roundTrip') : ''}{adults ? `, ${adults === 1 ? t('price.person') : t('price.people', { n: adults })}` : ''} {t('price.by', { provider: flight.provider ? PROVIDER_LABELS[flight.provider] : t('price.provider') })}{adults && adults > 1 ? ` · ${t('price.perPerson', { amount: money(flight.price / adults) })}` : ''}</p>
-        {flight.cached && <p className="price-note">{t('card.cachedNote')}</p>}
+        {flight.cached && <p className="price-note">{t('card.cachedNote')}{foundDay ? ` ${t('card.cachedFound', { date: foundDayLabel(foundDay, format) })}` : ''}</p>}
         {flight.alsoAt?.map(other => {
           const text = t(other.cached ? 'price.sameFlightCached' : 'price.sameFlight', { provider: PROVIDER_LABELS[other.provider], amount: `${other.price.toLocaleString(format, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${other.currency}` })
           return <p key={other.provider} className="price-note price-elsewhere">{other.link ? <a href={other.link} target="_blank" rel="sponsored noopener noreferrer" className="text-link">{text}</a> : text}</p>

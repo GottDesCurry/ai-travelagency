@@ -14,6 +14,7 @@
     "live-check": "node scripts/live-check.cjs"
   },
   "dependencies": {
+    "@sentry/nextjs": "11.27.0",
     "@tailwindcss/typography": "^0.5.16",
     "@vercel/analytics": "2.0.1",
     "@vercel/speed-insights": "2.1.1",
@@ -21,7 +22,7 @@
     "leaflet": "1.9.4",
     "lucide-react": "^0.524.0",
     "next": "15.5.29",
-    "openai": "^5.1.0",
+    "openai": "^7.74.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-markdown": "^10.1.0"

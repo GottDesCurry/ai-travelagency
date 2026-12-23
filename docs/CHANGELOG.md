@@ -1,5 +1,53 @@
 # Changelog
 
+## 2026-12-16 – Für Google und KI-Assistenten lesbar
+
+- Neu `/llms.txt` mit Fakten, Hauptseiten und allen Reiseziel-Seiten; `robots.txt` nennt die KI-Crawler (GPTBot, ClaudeBot, PerplexityBot u. a.) mit denselben Regeln wie alle.
+- schema.org `Organization`/`WebSite` auf jeder Seite, `FAQPage` auf `/hilfe` (Fragen jetzt in `src/lib/help-faq.ts`); Hilfe mit Beschreibung und höherer Priorität in der Sitemap.
+- Startseite: aussagekräftiger Titel und Beschreibung.
+- Tests `tests/ai-visibility.test.cjs`, Smoke-Test prüft `/llms.txt`, KI-Crawler und die Strukturdaten.
+
+## 2026-12-16 – Fehlerüberwachung mit Sentry
+
+- `@sentry/nextjs` 11.27.0: Fehler aus Browser, API-Routen, Server-Komponenten und Middleware gehen an das Sentry-Projekt `visnujan-baskaran/ai-travelagency` (EU-Region Frankfurt, Gratisplan). Dazu Tracing (Browser 10 %, Server 20 %) und die vorhandenen Server-Logzeilen (`console.info/warn/error`) als Sentry-Logs.
+- Datenschutz (`src/lib/sentry-privacy.ts`): keine Nutzerdaten, IP, Cookies, Formular- oder KI-Eingaben, keine Query-Strings oder #reise=-Links (auch nicht in Breadcrumbs und Spans, wichtig wegen API-Schlüsseln in Anbieter-URLs), kein Session Replay, kein Feedback-Widget. Browser-Ereignisse laufen über einen Tunnel auf unserer eigenen Domain, die CSP bleibt unverändert.
+- Ohne `SENTRY_DSN` ist Sentry aus (lokal, Tests). Quellcode-Karten nur mit `SENTRY_AUTH_TOKEN` im Build.
+- `app/global-error.tsx`: letzte Fehlerseite meldet den Fehler an Sentry.
+- Datenschutzerklärung: Sentry als Empfänger und Abschnitt «Fehlerüberwachung».
+
+## 2026-12-16 – Kurze Stadttexte auf den Reiseziel-Seiten
+
+- Neu `src/lib/seo-city-facts.ts`: für alle 50 Reiseziele ein kurzer, sachlicher Text in 4 Sprachen (Sehenswürdigkeiten, Lage, Sprache bei Bedarf, Einreisehinweis ESTA für die USA) plus Währung. Keine Preise, Öffnungszeiten, Reisezeiten oder Bewertungen. Abschnitt «{Ziel} kurz erklärt» direkt unter dem Seitenkopf, damit Google die Seiten nicht als dünnen Inhalt wertet.
+- Test: jedes Ziel und jede Sprache hat einen Text, Länge 120–520 Zeichen, keine Beträge oder Preiswörter.
+
+## 2026-12-16 – Wochenend-Ideen auf den Reiseziel-Seiten hin und zurück
+
+- «Wochenende in …» (Reiseziel-Seiten, 4 Sprachen): Freitag oder Samstag hin, Sonntag zurück (`weekendReturn` in `src/lib/seo-routes.ts`); «Live-Preis prüfen» fragt den Hin- und Rückflug ab statt nur die einfache Strecke. Die Umstiegszahl aus dem Zwischenspeicher (nur Hinflug) wird dort nicht mehr gezeigt.
+- Live-Preis ohne Treffer bei Hin und zurück: eigener Text «für diese Daten … kein Hin- und Rückflug» (6 Sprachen).
+
+## 2026-12-16 – Hin- und Rückflug auf den Routenseiten
+
+- `/api/live-price` mit `returnDate` live geprüft (16.12.2026, Produktion): ZRH→BCN 15.–18.01.2027 = CHF 142 pro Person hin und zurück, SWISS direkt, Link auf Google Flights mit beiden Daten. 1 SerpApi-Suche.
+- Neu `src/components/RoundTripCheck.tsx` auf allen Routenseiten (4 Sprachen): Hin- und Rückflugdatum wählen (Start: günstigster gespeicherter Tag, sonst in 3 Wochen; 4 Nächte), dann «Live-Preis prüfen». Ein neues Datum setzt das Ergebnis zurück. Abfrage erst auf Knopfdruck, kein Kontingent beim Seitenaufruf.
+
+## 2026-12-15 – Nur buchbare Preise zeigen (Live-Preis prüfen)
+
+- Entscheid Betreiber: Eine Zahl erscheint nur, wenn man zu diesem Preis buchen kann. Gespeicherte Aviasales-Preise wählen nur noch Tage und Ziele aus.
+- Neu `/api/live-price` (`src/lib/live-price.ts`, `src/components/LivePrice.tsx`): 1 SerpApi-Abfrage Google Flights pro Strecke und Tag (auch hin und zurück), 3 Std. im Vercel-Datencache für alle Besucher, Budget-Schutz `serpApiAllowed`. Ohne Kontingent: Hinweis plus Aviasales-Suchlink ohne Zahl.
+- Hauptsuche: Aviasales-Cache nicht mehr in der Ergebnisliste (nur Booking, Google Flights, Duffel-Test). Aviasales-Karte für mehrere Personen entfernt.
+- Routen-/Zielseiten (Titel ohne «ab CHF»), Reiseziele, Wochenende, Reiseplaner: «Live-Preis prüfen» statt Zahl. Flexible Daten und Beste Reisezeit vergleichen nur noch in % zum günstigsten Tag.
+- SerpApi Gratisplan (Entscheid 15.12.): 250 Abfragen/Monat für Suche, Hotels und Live-Preise zusammen.
+
+## 2026-12-15 – Preisprüfung: Alter der Aviasales-Preise ehrlich zeigen
+
+- Live-Stichprobe (Routenseite Zürich–Barcelona, /reiseziele ab ZRH): Preis, Währung (CHF), Datum, Strecke und 1 Person stimmen mit dem Aviasales-Link überein (`expected_price`, `expected_price_currency`, Suchpfad). Aber: Die Preise waren laut `search_date` im Link bis 7 Tage alt, die Seite schrieb «letzte 48 Stunden».
+- Neu: `cachedAviasalesLink` (src/lib/affiliate.ts) liest den Fundtag, verwirft Preise älter als 7 Tage (alle Aviasales-Quellen: Suche, Routen-/Zielseiten, Reiseziele, Wochenende, flexible Daten, Reiseplaner). Fundtag sichtbar auf Flugkarten, Routentabellen («Gefunden am»), Zielseiten, Reiseziele- und Wochenend-Karten. Texte «48 Stunden» in allen 6 Sprachen auf «7 Tage» berichtigt.
+
+## 2026-12-15 – Reiseziel-Seiten für Google
+
+- Neue Seiten «Reisen nach Barcelona» für alle 50 Ziele der Routenseiten in Deutsch, Französisch, Italienisch und Englisch (`/reisen/…`, `/fr/voyages/…`, `/it/viaggi/…`, `/en/travel/…`) plus Übersicht nach Land. Flugpreise ab Zürich/Genf/Basel, günstigster Monat, Wochenend-Ideen, Viator-Aktivitäten, Hotel-Suche. Nur Daten aus dem Aviasales-Zwischenspeicher und von Viator (gleicher Cache wie die Routenseiten), nie RapidAPI/SerpApi, ohne Daten keine Preise.
+- hreflang, Canonical, Sitemap, Brotkrumen; Sprachumschalter springt aufs gleiche Ziel. Links von Routenseiten, Footer und Startseite. Routen-URLs unverändert.
+
 ## 2026-12-12 – Beste Reisezeit pro Strecke
 
 - Nach jeder Flugsuche neuer Bereich «Wann fliegst du am günstigsten?» (`src/components/BestTime.tsx`). Auf Knopfdruck lädt `/api/best-time` die günstigsten gespeicherten Aviasales-Preise pro Abflugtag für diesen und die nächsten drei Monate (4 Aufrufe `grouped_prices?group_by=departure_at`, gleiche Reisedauer wie die Suche; ohne Treffer Rückfall auf die Monatsliste `prices_for_dates`). Gratis, kein SerpApi-/RapidAPI-Kontingent, 1 Stunde zwischengespeichert.

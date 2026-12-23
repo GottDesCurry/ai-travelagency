@@ -4,23 +4,31 @@ import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useI18n } from './I18nProvider'
+import { BRAND } from '@/lib/brand'
+import { homeText } from '@/lib/i18n-home'
 
-const SESSION_KEY = 'bookrepeat-flight-intro-v4'
+const SESSION_KEY = 'bookrepeat-flight-intro-v5'
 type Phase = 'checking' | 'loading' | 'playing' | 'exiting' | 'done'
-const PLAY_MS = 6400
+const PLAY_MS = 5600
 const EXIT_MS = 700
 const PLANE_SRC = '/visuals/aircraft-blue.webp'
+// On a slow phone the page is already readable long before this script runs. Covering it then
+// would interrupt the visitor (and push Google's Largest Contentful Paint back), so the intro only
+// starts while the page is still fresh and untouched.
+const LATE_START_MS = 3500
 
-// Story: a travel wish is typed at night, the route appears, and the jet flies it into the sunrise.
+// Story (5.6 s): a travel wish is typed at night, the AI ticks off flight, hotel and day plan,
+// the jet flies the route into the sunrise and the promise appears: one sentence, the whole trip.
 // The aircraft and its contrail share one SVG path, so they stay in sync at every screen size.
 interface Scene { viewBox: string; route: string; from: { x: number; y: number }; to: { x: number; y: number }; planeWidth: number }
-const LANDSCAPE: Scene = { viewBox: '0 0 1600 900', route: 'M 150 720 C 520 470, 900 190, 1320 270', from: { x: 150, y: 720 }, to: { x: 1320, y: 270 }, planeWidth: 520 }
-const PORTRAIT: Scene = { viewBox: '0 0 900 1600', route: 'M 110 1180 C 240 900, 460 680, 640 600', from: { x: 110, y: 1180 }, to: { x: 640, y: 600 }, planeWidth: 560 }
-// Flight starts at 1.9 s and reaches the destination at 6.2 s of the 6.4 s scene.
-const FLIGHT = { begin: '1.9s', dur: '4.3s', spline: '.45 0 .25 1' }
+// End points stay inside the part of the scene that every screen shape shows, so the jet is never cut off.
+const LANDSCAPE: Scene = { viewBox: '0 0 1600 900', route: 'M 190 720 C 520 500, 860 250, 1180 290', from: { x: 190, y: 720 }, to: { x: 1180, y: 290 }, planeWidth: 460 }
+const PORTRAIT: Scene = { viewBox: '0 0 900 1600', route: 'M 150 1180 C 260 920, 430 720, 560 660', from: { x: 150, y: 1180 }, to: { x: 560, y: 660 }, planeWidth: 500 }
+// Flight starts at 1.8 s and reaches the destination at 5.0 s of the 5.6 s scene.
+const FLIGHT = { begin: '1.8s', dur: '3.2s', spline: '.45 0 .25 1' }
 
 export default function FlightExperience({ children }: { children: React.ReactNode }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const pathname = usePathname()
   const [phase, setPhase] = useState<Phase>('checking')
   const [planeReady, setPlaneReady] = useState(false)
@@ -43,7 +51,9 @@ export default function FlightExperience({ children }: { children: React.ReactNo
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
     let seen = false
     try { seen = sessionStorage.getItem(SESSION_KEY) === 'seen' } catch { /* Storage is optional. */ }
-    if (motion.matches || connection?.saveData || ['slow-2g', '2g'].includes(connection?.effectiveType || '') || seen) { setPhase('done'); return }
+    const late = performance.now() > LATE_START_MS
+    const touched = window.scrollY > 0 || (document.activeElement !== null && document.activeElement !== document.body)
+    if (motion.matches || connection?.saveData || ['slow-2g', '2g'].includes(connection?.effectiveType || '') || seen || late || touched) { setPhase('done'); return }
     try { sessionStorage.setItem(SESSION_KEY, 'seen') } catch { /* Playback still has a time limit. */ }
     setScene(window.matchMedia('(orientation: portrait)').matches ? PORTRAIT : LANDSCAPE)
     setPhase('loading')
@@ -108,6 +118,7 @@ export default function FlightExperience({ children }: { children: React.ReactNo
       <div className="intro-wish" aria-hidden="true">
         <span className="intro-wish-label">{t('intro.wishLabel')}</span>
         <span className="intro-wish-text">{t('intro.wish')}</span>
+        <span className="intro-chips">{(['chipFlight', 'chipHotel', 'chipPlan'] as const).map(key => <span key={key} className="intro-chip"><span aria-hidden="true">✓</span> {homeText(locale, key)}</span>)}</span>
       </div>
 
       {animating && <svg ref={stage} className="intro-stage" viewBox={scene.viewBox} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -122,7 +133,7 @@ export default function FlightExperience({ children }: { children: React.ReactNo
         {/* Planned route, shown before take-off */}
         <path className="intro-route" d={scene.route} pathLength={1}/>
         <g className="intro-city intro-city-from"><circle cx={scene.from.x} cy={scene.from.y} r="9"/><circle className="intro-ping" cx={scene.from.x} cy={scene.from.y} r="9"/><text x={scene.from.x + 22} y={scene.from.y + 38}>ZRH</text></g>
-        <g className="intro-city intro-city-to"><circle cx={scene.to.x} cy={scene.to.y} r="9"/><text x={scene.to.x - 22} y={scene.to.y - 26} textAnchor="end">AGP</text></g>
+        <g className="intro-city intro-city-to"><circle cx={scene.to.x} cy={scene.to.y} r="9"/><text x={scene.to.x + 24} y={scene.to.y - 24}>AGP</text></g>
         {/* Contrail grows exactly as far as the aircraft has flown */}
         <path d={scene.route} pathLength={1} fill="none" stroke="url(#intro-trail)" strokeWidth="18" strokeLinecap="round" filter="url(#intro-soft)" strokeDasharray="1 1" strokeDashoffset="1">
           <animate attributeName="stroke-dashoffset" from="1" to="0" {...timing}/>
@@ -134,7 +145,7 @@ export default function FlightExperience({ children }: { children: React.ReactNo
           <set attributeName="opacity" to="1" begin={FLIGHT.begin} fill="freeze"/>
           <animateMotion path={scene.route} keyPoints="0;1" {...timing}/>
           <g>
-            <animateTransform attributeName="transform" type="scale" from=".28" to=".92" {...timing}/>
+            <animateTransform attributeName="transform" type="scale" from=".3" to=".78" {...timing}/>
             <g className="intro-attitude">
               <image href={PLANE_SRC} x={-scene.planeWidth / 2} y={-planeHeight / 2} width={scene.planeWidth} height={planeHeight}/>
             </g>
@@ -143,7 +154,7 @@ export default function FlightExperience({ children }: { children: React.ReactNo
       </svg>}
 
       <div className="intro-vignette" aria-hidden="true"/>
-      <div className="intro-heading"><span className="intro-kicker">BOOK REPEAT · {t('intro.kicker')}</span><p id="flight-intro-description">{t('intro.text')}</p><span className="intro-line" aria-hidden="true"/></div>
+      <div className="intro-heading"><span className="intro-kicker">{BRAND.name.toUpperCase()} · {t('intro.kicker')}</span><div id="flight-intro-description"><p>{t('intro.text')}</p><p className="intro-sub">{homeText(locale, 'introSub')}</p></div><span className="intro-line" aria-hidden="true"/></div>
       <button ref={skipButton} onClick={finish} className="intro-skip" type="button">{t('intro.skip')} <span aria-hidden="true">↗</span></button>
     </div>}
   </>
