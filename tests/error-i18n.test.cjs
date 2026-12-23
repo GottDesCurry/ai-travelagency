@@ -6,6 +6,7 @@ const e=load('src/lib/error-i18n.ts')
 test('German server messages are shown in the visitor language, German stays German',()=>{
  const en=key=>i.translate('en',key)
  assert.equal(e.localizeError('Die Flugsuche ist noch nicht konfiguriert.','en',en),en('error.unavailable'))
+ assert.equal(e.localizeError('Die Preise sind gerade nicht erreichbar. Bitte später nochmals versuchen.','fr',en),en('error.unavailable'))
  assert.equal(e.localizeError('Der Suchanbieter hat sein Anfragelimit erreicht. Bitte später erneut versuchen.','en',en),en('error.busy'))
  assert.equal(e.localizeError('Der KI-Reiseberater ist derzeit nicht verfügbar.','en',en),en('error.ai'))
  assert.equal(e.localizeError('Zu viele Anfragen in kurzer Zeit. Bitte in einigen Minuten erneut versuchen.','en',en),en('error.busy'))
