@@ -20,7 +20,7 @@ import './globals.css'
 const geistSans = Geist({ variable: '--font-geist-sans', subsets: ['latin'] })
 const geistMono = Geist_Mono({ variable: '--font-geist-mono', subsets: ['latin'] })
 // Display face for page and section headings only; running text stays in Geist.
-const display = Bricolage_Grotesque({ variable: '--font-display', subsets: ['latin', 'latin-ext'], axes: ['opsz', 'wdth'] })
+const display = Bricolage_Grotesque({ variable: '--font-display', subsets: ['latin'], axes: ['opsz', 'wdth'] })
 // Geist has no Tamil glyphs. The browser only downloads this font when Tamil text is on the page.
 const notoTamil = Noto_Sans_Tamil({ variable: '--font-tamil', subsets: ['tamil'], weight: ['400', '500', '600'], preload: false })
 
