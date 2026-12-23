@@ -18,7 +18,7 @@ const PATTERNS: ReadonlyArray<readonly [RegExp, MessageKey]> = [
   [/Reisedatum ab heute/, 'error.dateFuture'],
   [/Abreisedatum/, 'error.checkout'],
   [/Enddatum/, 'error.dateOrder'],
-  [/nicht konfiguriert|nicht verfügbar|keine gültige|nicht richtig geantwortet/, 'error.unavailable'],
+  [/nicht konfiguriert|nicht verfügbar|nicht erreichbar|keine gültige|nicht richtig geantwortet/, 'error.unavailable'],
 ]
 const LOOKS_GERMAN = /[äöüßÄÖÜ]|\b(Bitte|bitte|nicht|Ungültig|ungültig|erneut|derzeit|Anfrage|Suche|eingeben|wählen|Fehler)\b/
 
