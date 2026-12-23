@@ -10,6 +10,8 @@ button,a,input,textarea,select { touch-action:manipulation; }
 button { cursor:pointer; }
 button:disabled { cursor:wait; opacity:.6; }
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible,.notice:focus-visible { outline:3px solid var(--cyan); outline-offset:4px; }
+/* Chromium keeps keyboard focus inside the date field's own parts, so :focus-visible never matches the input itself. */
+input[type=date]:focus-within { outline:3px solid var(--cyan); outline-offset:4px; }
 input,textarea,select { font:inherit; }
 h1,h2,h3,p { margin-top:0; }
 main,.site-content { min-width:0; }
@@ -543,8 +545,8 @@ h1,h2,.hero .hero-title,.planner-sidebar h3,.destination h3 { font-family:var(--
 @media(max-width:900px) { .site-header { grid-template-columns:auto auto; row-gap:6px; } .site-header nav { grid-column:1/-1; grid-row:2; justify-content:start; } .header-tools { justify-self:end; } }
 @media(max-width:600px) {
   .site-header { padding:14px 5%; column-gap:12px; }
-  .site-header nav { gap:12px; font-size:13px; -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 16px),transparent); mask-image:linear-gradient(to right,#000 calc(100% - 16px),transparent); overflow-x:auto; flex-wrap:nowrap; scrollbar-width:none; margin:0 -5%; padding:0 5%; white-space:nowrap; }
-  .site-header nav::-webkit-scrollbar { display:none; }
+  /* Wrap the four links on narrow phones and long words (Tamil, French) instead of hiding «Hilfe» behind a scroll fade. */
+  .site-header nav { column-gap:14px; row-gap:0; font-size:13px; flex-wrap:wrap; white-space:nowrap; }
   .header-tools { gap:8px; }
   .beta-label { padding:5px 8px; font-size:9px; }
   .home-head { margin-bottom:24px; }
