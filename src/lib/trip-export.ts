@@ -8,7 +8,7 @@ import { BRAND } from './brand'
 // browsers never send to the server.
 
 function escapeText(value: string): string {
-  return value.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n')
+  return value.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r\n|\r|\n/g, '\\n')
 }
 // RFC 5545: lines longer than 75 octets are folded; continuation lines start with a space.
 function fold(line: string): string {

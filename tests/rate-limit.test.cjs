@@ -23,3 +23,10 @@ test('client key uses the first forwarded address and tolerates missing headers'
  assert.equal(routeClient({ headers: new Headers({ 'x-real-ip': '192.0.2.9' }) }), '192.0.2.9')
  assert.equal(pagesClient({}), 'unknown')
 })
+test('IPv6 visitors are counted per /64 network, IPv4 per address', () => {
+ assert.equal(clientKey('2001:db8:1:2:aaaa::1'), clientKey('2001:0db8:0001:0002:bbbb:0:0:9'))
+ assert.notEqual(clientKey('2001:db8:1:2::1'), clientKey('2001:db8:1:3::1'))
+ assert.equal(clientKey('2001:db8::1'), clientKey('2001:db8:0:0:5::'))
+ assert.equal(clientKey('::ffff:203.0.113.5'), '203.0.113.5')
+ assert.notEqual(clientKey('203.0.113.5'), clientKey('203.0.113.6'))
+})

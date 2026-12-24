@@ -6,6 +6,7 @@
 |---|---|
 | `npm test` | Node-Tests (`tests/*.test.cjs`): Validierung, Adapter, Fehlerklassen, KI-ID-Auswahl, Buchungslinks, Stadterkennung, Rate Limit, Hotel-/Trip-Parameter |
 | `npm run smoke` | startet den Production-Build ohne Schlüssel und prüft Seite + API-Fehlerfälle |
+| `npm run security-check` | greift den Production-Build lokal an (12 Angriffe, OpenAI lokal ersetzt, keine Kosten) |
 | `npm run e2e` | Playwright Desktop + iPhone 13; alle `/api/*`-Antworten gemockt |
 
 Stand 08.12.2026: 82 Node-Tests, Smoke, 46 Browsertests grün. CI (`.github/workflows/ci.yml`) führt dieselben Schritte bei jedem PR aus.

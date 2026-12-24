@@ -40,11 +40,29 @@ function prune(now: number) {
   }
 }
 
+/**
+ * One internet connection usually owns a whole IPv6 /64 network and can change its address for every
+ * request, so IPv6 visitors are counted per /64. IPv4 (also written as ::ffff:1.2.3.4) stays as it is.
+ */
+function addressKey(address: string): string {
+  if (!address.includes(':')) return address
+  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(address)
+  if (mapped) return mapped[1]
+  const [head, tail] = address.toLowerCase().split('%')[0].split('::')
+  const groups = head ? head.split(':') : []
+  if (tail !== undefined) {
+    const end = tail ? tail.split(':') : []
+    while (groups.length + end.length < 8) groups.push('0')
+    groups.push(...end)
+  }
+  return `${groups.slice(0, 4).map(group => group.replace(/^0+(?=.)/, '')).join(':')}::/64`
+}
+
 /** Returns the client identifier from proxy headers, as set by Vercel. */
 export function clientKey(forwardedFor: string | string[] | null | undefined, realIp?: string | string[] | null): string {
   const pick = (value: string | string[] | null | undefined) => (Array.isArray(value) ? value[0] : value) ?? ''
   const first = pick(forwardedFor).split(',')[0]?.trim()
-  return first || pick(realIp).trim() || 'unknown'
+  return addressKey(first || pick(realIp).trim()) || 'unknown'
 }
 
 /** Client key for a Pages API request (NextApiRequest). */

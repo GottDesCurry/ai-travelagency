@@ -44,3 +44,10 @@ test('shared trips keep only links to known provider sites',()=>{
  assert.equal(offers.trustedProviderLink('https://flights.booking.com/x'),'https://flights.booking.com/x');assert.equal(offers.trustedProviderLink('http://www.booking.com/'),undefined);assert.equal(offers.trustedProviderLink('https://notbooking.com/'),undefined)
  assert.equal(offers.linkHost('https://www.booking.com/a'),'booking.com')
 })
+test('a shared trip cannot smuggle extra calendar lines through line breaks in names',()=>{
+ for(const lineBreak of ['\r','\n','\r\n']){
+  const evil={...full,hotel:{...full.hotel,title:`Hotel${lineBreak}URL:https://evil.example/`}}
+  const shared=ex.tripFromShareHash(ex.tripShareHash(evil))
+  assert.ok(!ex.tripToIcs(shared??evil,now).split(/\r\n|\r|\n/).some(line=>line.startsWith('URL:https://evil')),JSON.stringify(lineBreak))
+ }
+})
