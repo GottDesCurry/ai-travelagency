@@ -15,7 +15,7 @@ Ohne Schlüssel startet die Seite trotzdem; Suchen melden dann verständlich, da
 ## Prüfen
 
 ```bash
-npm test && npx tsc --noEmit && npx eslint . && npm run build && npm run smoke && npm run e2e
+npm test && npx tsc --noEmit && npx eslint . && npm run build && npm run smoke && npm run security-check && npm run e2e
 ```
 
 ## Dokumentation
