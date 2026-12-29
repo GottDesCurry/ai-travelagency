@@ -18,6 +18,8 @@ Am 24.12.2026 gefunden und behoben:
 - **Rate-Limit mit IPv6**: Ein Anschluss hat Billionen Adressen. Gezählt wird jetzt pro /64-Netz.
 - **Kalenderdatei**: Ein einzelnes Wagenrücklauf-Zeichen in einem geteilten Reisenamen konnte eine eigene Zeile einfügen.
 
+Wiederholung am 29.12.2026: keine neue Lücke. Neu geprüft: Umgehen der Sperre für fremde Webseiten über andere Schreibweisen der Adresse oder `x-middleware-subrequest` (jetzt fester Teil des Tests) und Texte, die reguläre Ausdrücke ausbremsen (langsamster Fall 13 ms).
+
 ## Offen (Betreiber)
 - **Alter RapidAPI-Schlüssel ist in der öffentlichen Git-Historie** (Präfix `77e2e7…`). RapidAPI-Schlüssel gelten pro RapidAPI-App für alle abonnierten APIs. Schlüssel in RapidAPI unter *Apps → Authorization* neu erzeugen und in Vercel sowie im GitHub-Secret `RAPIDAPI_KEY` ersetzen. Das Entfernen aus der Historie reicht nicht (Kopien existieren).
 - **Rate-Limits** gelten pro Serverless-Instanz, nicht global. Vor einem grossen Start: gemeinsamer Speicher (z. B. Upstash/Vercel KV, Kosten → Betreiber fragen) und Budget-Limits bei OpenAI und RapidAPI setzen.
