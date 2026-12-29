@@ -78,6 +78,10 @@ const attacks = [
   ['Fremde Webseite lässt Browser ihrer Besucher unsere Limits verbrauchen', async () => {
     const before = ai.calls, headers = { 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'no-cors' }
     for (const path of ['/api/flights?origin=ZRH&destination=BER&date=2099-01-01', '/api/hotels?city=Berlin&checkin=2099-01-01&checkout=2099-01-03', '/api/live-price?origin=ZRH&destination=BER&date=2099-01-01', '/api/hotels-location?name=Berlin']) assert.equal((await call(path, { headers })).status, 403, path)
+    // Other spellings of the same address and headers that once switched off Next.js middleware.
+    const query = '?origin=ZRH&destination=BER&date=2099-01-01'
+    for (const path of ['/api/%66lights', '/api/go/../flights', '/api/go%2f..%2fflights', '//api/flights', '/api/flights/', '/%61pi/flights', '/API/flights']) assert.ok([308, 403, 404].includes((await call(path + query, { headers })).status), path)
+    for (const value of ['middleware', 'src/middleware', Array(5).fill('middleware').join(':')]) assert.equal((await call(`/api/flights${query}`, { headers: { ...headers, 'x-middleware-subrequest': value } })).status, 403, 'x-middleware-subrequest')
     ai.reply = '{}'
     assert.equal((await call('/api/parse-trip', { json: { prompt: 'Berlin' }, headers })).status, 403)
     assert.equal(ai.calls, before, 'the AI was called')
